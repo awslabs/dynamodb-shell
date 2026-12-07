@@ -33,7 +33,7 @@
 #   devtools/run-tests                     # full suite (label: all)
 #   devtools/run-tests -R isel             # ctest regex filter (label derived)
 #   devtools/run-tests --suite select -R isel
-#   devtools/run-tests --full-engine       # the full suite as a measurement (exit 0)
+#   devtools/run-tests --full-engine       # the full suite as a measurement (tests exit 0)
 #   devtools/run-tests --web-golden        # the golden suite through the
 #                                          # browser edition (devtools/run-web-golden)
 #   devtools/run-tests --web-smoke         # the browser edition's quick gates
@@ -60,8 +60,8 @@
 #                  propagates (a golden or native failure fails the run).
 #                  This is the gate.
 #   --full-engine  same registration (all families on the shipping ddbsh), but a
-#                  MEASUREMENT: the exit code is forced to 0 so the parity
-#                  figure is read from the printed counts / artifact rather than
+#                  MEASUREMENT: the tests' exit code is forced to 0 so the
+#                  parity figure is read from the printed counts / artifact rather than
 #                  the gate. It registers the same families as the default
 #                  gate and differs only in exit semantics and its suite
 #                  label (`full-engine`).
@@ -90,8 +90,9 @@ usage() {
 }
 
 # --- Argument parsing -------------------------------------------------------
-# Optional --suite <label>; --full-engine forces the exit code to 0. -h / --help
-# print the usage and exit 0 before anything is built, echoed or written.
+# Optional --suite <label>; --full-engine forces the tests' exit code to 0.
+# -h / --help print the usage and exit 0 before anything is built, echoed or
+# written.
 SUITE=""
 FULL_ENGINE=0
 # --live-sample (opt-in): additionally build + run the LIVE embedding tests —
@@ -421,8 +422,9 @@ benign "$RC_ENGINE" || RC=$RC_ENGINE
 # the deterministic fidelity signal, so a regression there must not pass the
 # gate even if the golden families are green.
 benign "$RC_NATIVE" || RC=$RC_NATIVE
-# Full-engine is a MEASUREMENT, not a gate: it always exits 0 explicitly (the
-# parity figure is read from the printed counts / artifact, not the exit code).
+# Full-engine is a MEASUREMENT, not a gate: the tests' exit code is forced to
+# 0 (the parity figure is read from the printed counts / artifact, not the exit
+# code).
 # It registers the same families as the default gate; it differs only in
 # this forced-zero exit and its suite label.
 [ "$FULL_ENGINE" -eq 1 ] && RC=0

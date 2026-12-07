@@ -193,7 +193,7 @@ struct MultiOutcome;  // defined below (recursive variant member)
 /// TransactReadOutcome and write-transaction SUCCESS renders `COMMIT` via
 /// StatusOutcome — so this arm carries the ABORT cases:
 ///   * pre-flight abort (ROLLBACK terminator, a non-reducible inner SELECT, or
-///     an inner write lacking a full key): emitted as success data, exit 0; and
+///     an inner UPDATE or DELETE lacking a full key): emitted as success data, exit 0; and
 ///   * a failed transaction call (for example a service cancellation):
 ///     emitted via the sink THEN the executor returns the client's Error
 ///     (exit nonzero) — the ABORT
