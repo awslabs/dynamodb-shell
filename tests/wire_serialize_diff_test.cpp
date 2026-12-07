@@ -5,8 +5,7 @@
 //
 // The SDK-free ddbsh::wire codec becomes a PRODUCTION serializer the live
 // browser transport depends on. This test asserts, for a corpus covering
-// every AttributeValue type and most fields of every data-plane op (and, further down,
-// the control-plane, backup/restore, transaction and vector ops), that
+// every AttributeValue type and most fields of every data-plane op, that
 //
 //     ddbsh::wire::serialize(in).body  ==  AwsDDBClient::explain_request(in)
 //

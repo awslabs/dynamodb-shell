@@ -29,7 +29,7 @@
 # ${RD} is the single golden results dir (tests/golden/results).
 #
 # WARNING: creates/loads/drops REAL DynamoDB tables (ddbsh_mgsi_a/b/c/d/e) on
-# each run (us-east-1). Self-cleaning: each table is created+loaded in a setup
+# each run (us-east-1 by default). Self-cleaning: each table is created+loaded in a setup
 # test and dropped in a teardown test at the end of the family.
 
 # --- setup: drop any leftovers, then create + load the five fixtures ---------

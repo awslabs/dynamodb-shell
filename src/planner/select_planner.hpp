@@ -8,7 +8,7 @@
 // dynamodb/select_helper.cpp + the CSelectCommand::run() dispatch. Given a
 // parsed SelectCmd and the injected IDDBClient (used only to describe the
 // table), it decides the cheapest access pattern and builds the
-// matching SDK-free request struct.
+// matching SDK-free request struct(s).
 // It does not execute — the executors drive the chosen request against the
 // client and the Renderer renders the result/EXPLAIN.
 //

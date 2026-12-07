@@ -43,7 +43,7 @@
 //                             as throttling.
 //
 // No engine logic crosses into JS: the shell text is produced
-// by the engine's Renderer; this module only arranges, prefixes, and bounds it
+// by the engine's Renderer; this module only arranges and prefixes it
 // for presentation.
 
 /**

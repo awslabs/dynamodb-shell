@@ -314,9 +314,7 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
         }
         case StatementKind::connect: {
             // CONNECT updates the session's region/endpoint AND reconnects the
-            // injected client so every later statement (in this batch and
-            // across batches) targets the new region/endpoint when the client
-            // accepts the reconnect.
+            // injected client.
             // The original's reconnect() was non-fatal (it logged and
             // continued, still emitting CONNECT), so a connect() failure is
             // deliberately NOT surfaced as this statement's Error (matching the

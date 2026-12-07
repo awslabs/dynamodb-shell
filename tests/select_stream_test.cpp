@@ -7,11 +7,10 @@
 // via FakeDDBClient's canned multi-page reads:
 //   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded
 //     memory);
-//   * empty pages are drained (capacity totalized; an all-empty result emits
-//     one empty fragment carrying the column hint);
+//   * empty pages are drained (an all-empty result emits one empty fragment
+//     carrying the column hint);
 //   * consumed capacity is totalized across pages and emitted as a FINAL
-//     capacity-only fragment, only when the user asked (RETURN CONSUMED
-//     CAPACITY);
+//     capacity-only fragment;
 //   * the concatenation of the streamed fragments renders BYTE-IDENTICALLY to
 //     the single buffered SelectOutcome the buffering overload produces — the
 //     golden fidelity contract.

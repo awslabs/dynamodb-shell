@@ -195,8 +195,8 @@ struct MultiOutcome;  // defined below (recursive variant member)
 ///   * pre-flight abort (ROLLBACK terminator, a non-reducible inner SELECT, or
 ///     an inner write lacking a full key): emitted as success data, exit 0; and
 ///   * a failed transaction call (for example a service cancellation):
-///     emitted via the sink THEN the executor returns the
-///     composed "Transaction failed. ..." Error (exit nonzero) — the ABORT
+///     emitted via the sink THEN the executor returns the client's Error
+///     (exit nonzero) — the ABORT
 ///     token on stdout precedes the CLI's stderr error render.
 /// `diagnostics` are byte-exact messages the CLI writes to STDERR (the
 /// message saying why an inner SELECT cannot be used); the `token` (`ABORT`)

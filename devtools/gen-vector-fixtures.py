@@ -129,7 +129,7 @@ FAMILY_HEADER = """# Copyright 2026 ddbsh reimplementation contributors.
 # ${{RD}} is the golden results dir; ${{DATA}} is the seed dir.
 #
 # WARNING: creates/loads/drops REAL DynamoDB tables (ddbsh_vec_<D>) on each run
-# (us-east-1).
+# (us-east-1 by default).
 # Self-cleaning (each dimension drops its table before the next).
 """
 

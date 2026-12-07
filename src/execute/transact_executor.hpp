@@ -19,8 +19,8 @@
 //     aborts likewise.
 //   * ABORT has two paths, both printing `ABORT` to stdout: the pre-flight
 //     abort is success DATA (TransactOutcome, exit 0); a service cancellation
-//     emits ABORT via the sink THEN returns the composed "Transaction failed."
-//     Error (exit nonzero).
+//     emits ABORT via the sink THEN returns the client's Error (exit
+//     nonzero).
 //   * Read success -> items via TransactReadOutcome, NO status token; write
 //     success -> StatusOutcome{"COMMIT"}.
 //   * EXPLAIN -> one serialized batch block (TransactGetItems /
@@ -45,9 +45,9 @@ namespace ddbsh::engine {
 /// Execute a transaction, emitting its outcome(s) to `sink`. `next_prefix`
 /// mints alias prefixes (Session::next_alias_prefix), consumed in parse order
 /// by the sub-items that need one. When `explain` is true the one
-/// serialized batch request is emitted as an ExplainOutcome and the batch
-/// request is not sent. Returns success, or the Error that aborted the
-/// command.
+/// serialized batch request is emitted as an ExplainOutcome (ABORT instead when
+/// the transaction aborts) and the batch request is not sent. Returns success,
+/// or the Error that aborted the command.
 Result<void> execute_transact(const TransactCmd& cmd, IDDBClient& client,
                               const std::function<std::string()>& next_prefix, bool explain,
                               OutcomeSink& sink);

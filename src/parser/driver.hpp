@@ -4,14 +4,11 @@
 // driver.hpp — per-parse driver for the reentrant flex + bison C++ parser.
 //
 // PRIVATE engine header (not installed): it references the reentrant flex
-// scanner handle, which must never reach include/ddbsh/. One Driver instance
-// backs one Session::parse() or parse_batch() call (or one debug_lex() scan):
-// it owns the flex scanner
-// handle (via RAII init/destroy), carries the in-progress result and error
-// state, tracks scan position for error locations, and never outlives the
-// parse. No global
-// scanner/parser state exists, so multiple Sessions parse concurrently without
-// interference.
+// scanner handle, which must never reach include/ddbsh/. A Driver owns the
+// flex scanner handle (via RAII init/destroy), carries the in-progress result
+// and error state, tracks scan position for error locations, and never
+// outlives the parse. No global scanner/parser state exists, so multiple
+// Sessions parse concurrently without interference.
 
 #ifndef DDBSH_SRC_PARSER_DRIVER_HPP
 #define DDBSH_SRC_PARSER_DRIVER_HPP
@@ -28,8 +25,7 @@
 namespace ddbsh::engine {
 
 /// Per-parse state shared between the scanner, the generated parser, and the
-/// grammar actions. Constructed and destroyed entirely within one
-/// Session::parse() or parse_batch() call, or one debug_lex() scan.
+/// grammar actions.
 class Driver {
 public:
     /// @param input  the whole command text to scan (borrowed for the parse).

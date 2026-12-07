@@ -84,7 +84,7 @@ add_test(NAME iexp-restore-pitr COMMAND ddbshtest -q -T ${RD}/iexp-restore-pitr.
 # ACTIVE), runs the EXPLAIN form(s), then drops it (self-contained lifecycle).
 #
 # WARNING: creates and drops REAL DynamoDB tables (ddbsh_iexp_insert,
-# ddbsh_ttl) on each run (us-east-1). Self-cleaning.
+# ddbsh_ttl) on each run (us-east-1 by default). Self-cleaning.
 
 add_test(NAME iexp-insert-replace COMMAND ddbshtest -q -T ${RD}/iexp-insert-replace.exp -c "create table ddbsh_iexp_insert ( pk number ) primary key (pk hash); explain insert into ddbsh_iexp_insert (pk, a) values (1, 2); explain replace into ddbsh_iexp_insert (pk, a) values (1, 2); drop table ddbsh_iexp_insert;")
 
@@ -110,5 +110,5 @@ add_test(NAME iexp-alter-ttl COMMAND ddbshtest -q -T ${RD}/iexp-alter-ttl.exp -c
 # EXPLAIN output is deterministic (no -s).
 #
 # WARNING: creates and drops a REAL DynamoDB table (ddbsh_mpgsi_sel) on each run
-# (us-east-1). Self-cleaning.
+# (us-east-1 by default). Self-cleaning.
 add_test(NAME iexp-select-mpgsi COMMAND ddbshtest -q -T ${RD}/iexp-select-mpgsi.exp -c "create table ddbsh_mpgsi_sel ( a number, b number, c number, d number, e number ) primary key ( a hash ) gsi ( firstgsi on ( (a, b, c) hash, (d, e) range ) projecting all ); explain select * from ddbsh_mpgsi_sel.firstgsi where a = 3; explain select * from ddbsh_mpgsi_sel.firstgsi where a = 3 and b = 4; explain select * from ddbsh_mpgsi_sel.firstgsi where a = 3 and b = 4 and c = 5; explain select * from ddbsh_mpgsi_sel.firstgsi where a = 3 and b = 4 and c = 5 and d = 6; drop table ddbsh_mpgsi_sel;")
