@@ -89,8 +89,9 @@ ctest --preset linux-debug
 # also linux-release and linux-sanitize (ASan, UBSan, LSan); test presets
 # exist for linux-debug and linux-sanitize
 
-# formatting check, as CI runs it (clang-format 15; the repo's .clang-format)
-git ls-files -z '*.cpp' '*.hpp' '*.h' '*.cc' '*.c' | xargs -0 clang-format-15 --dry-run --Werror
+# formatting check (clang-format 15 and the repo's .clang-format; CI runs the
+# same command with its clang-format-15)
+git ls-files -z '*.cpp' '*.hpp' '*.h' '*.cc' '*.c' | xargs -0 clang-format --dry-run --Werror
 ```
 
 The build uses warnings-as-errors (`-Wall -Wextra -Werror`, option
