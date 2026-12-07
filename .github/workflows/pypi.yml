@@ -1,8 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# pypi.yml — publish the Python packages `ddbsh` and its alias `libddbsh`
-# (P13 T3(c), D-P13-4, D-P13-9).
+# pypi.yml — publish the Python packages `ddbsh` and its alias `libddbsh`.
 #
 #   build     the reusable python.yml: the sdist, every wheel, the alias.
 #   check     before any upload: the version is the CMake project version (and
@@ -19,7 +18,7 @@
 #             Both environments accept only tags matching v[0-9]*.
 # Each project has its own environment on each index because PyPI allows one
 # pending trusted publisher per (owner, repository, workflow, environment); two
-# projects cannot share one (D-P13-20). The `libddbsh` job on each index runs
+# projects cannot share one. The `libddbsh` job on each index runs
 # after the `ddbsh` job, because `libddbsh` depends on `ddbsh`. Uploads use
 # PyPI trusted publishing (OpenID Connect): no token is stored on GitHub. A
 # file already on the index is skipped, so a failed publish can be re-run.

@@ -103,7 +103,7 @@ and no `AWS_CA_BUNDLE`: with `AWS_PROFILE=extenddb` and that profile carrying
 ```
 # ~/.aws/config
 [profile extenddb]
-ca_bundle = /home/you/.extenddb/tls/cert.pem
+ca_bundle = /path/to/.extenddb/tls/cert.pem
 ```
 
 `ddbsh` trusts ExtendDB's cert purely from the profile key.

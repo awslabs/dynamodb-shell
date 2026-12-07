@@ -303,8 +303,7 @@ Usage: ddbsh [-q] [-e] [-d] [-t[TERM]] [--ca-bundle <file>] [--show-retries] [--
 - `-d` — debug. Accepted for flag-surface parity with the original `ddbsh`, but
   currently a no-op/reserved: the engine has no logging subsystem yet, so the
   flag sets nothing. It is retained so scripts that pass `-d` keep working and
-  so the behavior is wired in a future phase without a CLI surface change
-  (`TODO(phase-N)`).
+  so debug output can be added later without a CLI surface change.
 - `-t[STR]` / `--terminator[=STR]` — set the batch terminator (see above).
 - `--ca-bundle <file>` — trust a custom/self-signed TLS CA bundle (PEM) for the
   DynamoDB endpoint, mirroring the AWS CLI's `--ca-bundle`. CA-bundle trust has

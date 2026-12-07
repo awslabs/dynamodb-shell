@@ -67,11 +67,11 @@ accounts, so a local run and a CI run never delete each other's tables.
 
 `ddbsh` publishes through `pypi` and `testpypi`, and `libddbsh` through
 `pypi-libddbsh` and `testpypi-libddbsh`; the reason is in
-[The Python packages](#the-python-packages). The maintainer creates the four
-environments with
-`devtools/github/setup-pypi-environment.sh` in the orchestration repository
-(`--check` only reads). PyPI and TestPyPI accept an upload from them through
-the projects' trusted publishers (see [The Python packages](#the-python-packages)).
+[The Python packages](#the-python-packages). A maintainer with admin rights on
+the repository creates the four environments in its settings, with the
+protection rules in the table above; none has variables or secrets. PyPI and
+TestPyPI accept an upload from them through the projects' trusted publishers
+(see [The Python packages](#the-python-packages)).
 
 The workflows also fix the accounts themselves: the credentials step accepts
 only 291751120739 in `test.yml` and only 321345175056 in `publish-site.yml`,
@@ -335,8 +335,8 @@ and the first upload creates the project. An index accepts only one pending
 publisher for each owner, repository, workflow and environment, so two new
 projects cannot share an environment. That is why `libddbsh` has environments
 of its own.
-`devtools/github/setup-pypi-environment.sh --check` prints the values and
-whether each project exists yet.
+A maintainer adds each trusted publisher by hand on pypi.org and
+test.pypi.org, with the values above.
 
 ## Releasing a version
 

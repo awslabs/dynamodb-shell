@@ -2,7 +2,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# devtools/run-python-golden — the Python package's gates (P13 T3).
+# devtools/run-python-golden — the Python package's gates.
 #
 # Builds the `ddbsh` Python package from this tree, then runs, against REAL
 # DynamoDB:
@@ -24,8 +24,7 @@
 # Credentials, region and profiles come from the standard AWS chain, as for
 # the native suite (the cross-account family uses the `cross-acct` profile).
 #
-# Artifacts (test-results/, named by HEAD short hash; the orchestration repo's
-# devtools/run-tests copies them back):
+# Artifacts (test-results/, named by HEAD short hash):
 #   test-python-<hash>.log   build + pytest + full ctest output
 #   test-python-<hash>.txt   target echo + counts
 #

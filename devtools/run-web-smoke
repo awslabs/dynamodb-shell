@@ -2,8 +2,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# devtools/run-web-smoke — build the browser edition and run its quick gates
-# (P9 §4.5).
+# devtools/run-web-smoke — build the browser edition and run its quick gates.
 #
 # The browser edition is ddbsh.wasm + the vendored AWS SDK for JavaScript v3,
 # calling DynamoDB directly from the tab with user-supplied short-term
@@ -16,9 +15,9 @@
 #      same set CI runs): glue no-eval check (the page CSP has no
 #      'unsafe-eval'), app-core.test.mjs, sdk-bridge.test.mjs (real SDK, stub
 #      HTTP handler), streaming.test.mjs (the built engine, stub transport
-#      hooks), package.test.mjs, the browser-storage grep gate
-#      (D-P9-4), and the check that deploy.sh and docs/HOSTING.md carry the
-#      same seven upload commands (P10);
+#      hooks), package.test.mjs, the browser-storage grep gate, and the
+#      check that deploy.sh and docs/HOSTING.md carry the same seven upload
+#      commands;
 #   3. a LIVE UI-path smoke (web/live-smoke.mjs, DdbshSession.run and
 #      runStreaming) against real DynamoDB with STS-minted short-term
 #      credentials for the default profile: creates and drops one

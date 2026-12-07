@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/vendor-aws-sdk-js — rebuild (or verify) the vendored, pinned AWS SDK
-# for JavaScript v3 bundle the browser edition loads (P9, D-P9-5 / D-P9-02-8).
+# for JavaScript v3 bundle the browser edition loads.
 #
 # Inputs (committed, web/vendor/aws-sdk/):
 #   package.json        exact pins: @aws-sdk/client-dynamodb, esbuild
@@ -48,7 +48,7 @@ esac
 
 # --- Node >= 20 -------------------------------------------------------------
 # The same rule as the other web devtools: a Node 20+ on PATH wins, and emsdk's
-# newest bundled Node is the fallback. CI's emsdk brings Node 18 (P11 F1).
+# newest bundled Node is the fallback. CI's emsdk brings Node 18.
 # shellcheck source=devtools/lib-web.sh
 . "$REPO_DIR/devtools/lib-web.sh"
 web_select_node "${EMSDK:-$HOME/emsdk}" || exit 1

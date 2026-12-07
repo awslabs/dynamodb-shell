@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/check-web-hosting — verify a deployed ddbsh-web-hosting.yaml stack
-# (P10 T1 checks a-e) and record the result.
+# (checks a-e below) and record the result.
 #
 # Usage:
 #   AWS_PROFILE=<hosting profile> devtools/check-web-hosting <stack-name> [label]
@@ -25,7 +25,7 @@
 #      grants only cloudfront.amazonaws.com for this distribution; ownership is
 #      BucketOwnerEnforced; the objects are exactly the allowlist.
 #
-# --anonymous (D-P11-31) checks a site by its address with no credentials and
+# --anonymous checks a site by its address with no credentials and
 # no AWS call, for a caller that cannot read the stack or the bucket (the site
 # publish workflow). It runs a-d against <site-url>, which must be the origin
 # root (https://<host>/). With --bucket-domain <bucket>.s3.<region>.amazonaws.com

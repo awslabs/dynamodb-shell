@@ -2,17 +2,18 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# devtools/run-extenddb-native-smoke — the P7 config-2 integration smoke:
-# the NATIVE ddbsh binary against a REAL local ExtendDB server (SQLite, HTTPS),
-# exercising the human-ratified --ca-bundle / AWS_CA_BUNDLE TLS-trust path (D1).
+# devtools/run-extenddb-native-smoke — the integration smoke for configuration
+# 2 (docs/configurations/02-native-extenddb.md): the NATIVE ddbsh binary
+# against a REAL local ExtendDB server (SQLite, HTTPS), exercising the
+# --ca-bundle / AWS_CA_BUNDLE TLS-trust path.
 #
 # THIS script proves config 2 end-to-end: the shipped `ddbsh` executable, an
 # endpoint override, an ExtendDB-issued SigV4 key in a dedicated AWS profile,
 # and the self-signed TLS cert supplied via --ca-bundle.
 #
 # It is an INTEGRATION SMOKE, not a golden test: ExtendDB is a web-backend
-# integration target and is never added to the real-DDB golden oracle (the P6f
-# decision). The golden suite stays real-DynamoDB-only (devtools/run-tests).
+# integration target and is never added to the real-DDB golden oracle. The
+# golden suite stays real-DynamoDB-only (devtools/run-tests).
 #
 # What it does:
 #   1. build the native release ddbsh (cmake --preset linux-release),
@@ -30,7 +31,7 @@
 #   6. re-run one command with AWS_CA_BUNDLE (instead of --ca-bundle) to prove
 #      the env path, once with NEITHER to prove it fails closed on the
 #      self-signed cert, and once with the CA bundle set ONLY via the profile's
-#      `ca_bundle` config key (no flag, no env) to prove the P8 profile path,
+#      `ca_bundle` config key (no flag, no env) to prove the profile path,
 #   7. capture everything into
 #      test-results/test-extenddb-native-<HEAD-short>.log.
 #
@@ -298,11 +299,11 @@ else
     FAILS=$((FAILS + 1))
 fi
 
-# --- Profile ca_bundle path (P8): no flag, no env — trust via the profile ----
+# --- Profile ca_bundle path: no flag, no env — trust via the profile ---------
 # Write `ca_bundle` into the isolated AWS CONFIG file under the dedicated
 # profile (exactly what `aws configure set ca_bundle --profile <p>` does), then
 # run with NEITHER --ca-bundle NOR AWS_CA_BUNDLE and assert the handshake
-# succeeds purely from the profile key (D-P8-1..3). The real ~/.aws is never
+# succeeds purely from the profile key. The real ~/.aws is never
 # touched (AWS_CONFIG_FILE points at the temp file).
 echo "=== native ExtendDB smoke: profile ca_bundle path ===" | tee -a "$LOG_FILE"
 cat >>"$AWS_CFG_FILE" <<EOF

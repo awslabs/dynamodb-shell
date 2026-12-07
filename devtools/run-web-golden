@@ -2,8 +2,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# devtools/run-web-golden — the browser edition's fidelity gate (P9 §4,
-# D-P9-02-4).
+# devtools/run-web-golden — the browser edition's fidelity gate.
 #
 # Runs the WHOLE golden suite (tests/golden, every family) through the browser
 # code path — ddbsh.wasm + web/sdk-bridge.mjs + the vendored AWS SDK for
@@ -30,8 +29,7 @@
 # descriptor pattern via DDBSH_GOLDEN_BACKEND_REGEX; the native default is
 # unchanged (tests/golden/CMakeLists.txt).
 #
-# Artifacts (test-results/, named by HEAD short hash; the orchestration repo's
-# devtools/run-tests copies them back):
+# Artifacts (test-results/, named by HEAD short hash):
 #   test-webgolden-<hash>.log   full ctest output + offline gate output
 #   test-webgolden-<hash>.txt   target echo + counts
 #
@@ -68,7 +66,7 @@ export AWS_STS_REGIONAL_ENDPOINTS="${AWS_STS_REGIONAL_ENDPOINTS:-regional}"
 web_golden_lock "$REPO_DIR"
 
 # A stray config file would make the native and web suites differ: the native
-# CLI executes ~/.ddbsh_config at startup, the shim never does (A4).
+# CLI executes ~/.ddbsh_config at startup, the shim never does.
 if [ -n "${DDBSH_CONFIG_FILE:-}" ] || [ -e "$HOME/.ddbsh_config" ]; then
     echo "error: DDBSH_CONFIG_FILE is set or ~/.ddbsh_config exists; the golden suites assume no config file." >&2
     exit 1
