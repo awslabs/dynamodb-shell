@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // entry.mjs — the esbuild entry point for the vendored AWS SDK for JavaScript v3
-// bundle (P9, D-P9-5 / D-P9-02-8). devtools/vendor-aws-sdk-js bundles this into
-// aws-sdk-dynamodb.mjs, the only SDK file the browser edition loads.
+// bundle. devtools/vendor-aws-sdk-js bundles this into aws-sdk-dynamodb.mjs, the
+// only SDK file the browser edition loads.
 //
 // It exports the DynamoDB client plus exactly the command classes for the
 // operations the ddbsh-wire codec emits. web/sdk-bridge.mjs keeps the matching

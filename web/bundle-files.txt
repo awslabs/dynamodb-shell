@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # web/bundle-files.txt - the allowlist of files a host publishes for the
-# browser edition (P10, G4). The packaging step (web/package.cmake, CMake
+# browser edition. The packaging step (web/package.cmake, CMake
 # target ddbsh-web-package) copies exactly these files, relative to the staged
 # build output (build-preset/wasm-release/web/), into
 # build-preset/wasm-release/dist/ddbsh-web-<version>/. Nothing else in the build

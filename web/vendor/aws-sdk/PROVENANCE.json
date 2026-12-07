@@ -4,10 +4,10 @@
   "esbuild_version": "0.28.2",
   "build_command": "esbuild entry.mjs --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=none --outfile=aws-sdk-dynamodb.mjs",
   "rebuild": "devtools/vendor-aws-sdk-js (verify: devtools/vendor-aws-sdk-js --check)",
-  "built_utc": "2026-11-20T23:08:04Z",
+  "built_utc": "2026-12-07T05:53:09Z",
   "sha256": {
     "aws-sdk-dynamodb.mjs": "f1dafaa4ac68a4ede3ce232189683febe76b303819cb4de69c4e16a9a42e8f8b",
-    "allowed-hosts.mjs": "1ee18c7c2577c627cdc25aa038999e176255e2f18bccf817cd76b69d1a23834b",
+    "allowed-hosts.mjs": "6f9fecaeba0cc26e224bc2f5e8d15ebe51bd8519069a45198d44174cb7448f26",
     "THIRD-PARTY-NOTICES.txt": "97422cc51d1010e6aadb3f91c1b2abfc96b868f494e88f08e5fb9352f9734f42"
   }
 }

@@ -1,61 +1,60 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// app.js — the thin DOM wiring for the ddbsh browser edition (P6e UI; P9).
+// app.js — the thin DOM wiring for the ddbsh browser edition.
 //
 // This file owns ONLY the browser side: instantiate the WASM engine, create the
 // AWS SDK bridge (sdk-bridge.mjs) and wire its hooks onto the module, run the
 // credentials panel, bind editor events, call the DOM-free app-core.mjs for all
 // real logic, and paint results with Text nodes and textContent (never
-// innerHTML — D-P6e-6). No lexing, parsing, planning, execution or rendering
+// innerHTML). No lexing, parsing, planning, execution or rendering
 // happens here: the faithful shell text comes out of the engine's Renderer,
-// delivered piece by piece by DdbshSession.runStreaming (tenet 3).
+// delivered piece by piece by DdbshSession.runStreaming.
 //
-// Timely output (P12, D-P12-17): a submission's prompt echo is painted first,
+// Timely output: a submission's prompt echo is painted first,
 // then each piece of output as the engine emits it. The page repaints while
 // the engine waits for its next DynamoDB response, so SHOW TABLES row k is on
 // screen while row k+1 is being described. The event callback touches only
-// the transcript, never the module or the session (D-P6e-2).
+// the transcript, never the module or the session.
 //
-// Output formats (P12, D-P12-26 / D-P12-25): two dropdowns by the Run button
+// Output formats: two dropdowns by the Run button
 // pick the output (Default, JSON, CSV, Table (text), Table (HTML)) and the JSON
 // flavor; app-core's outputOptions turns them into runStreaming's options at
 // submit. Table (HTML) arrives as rows events, and the page builds a <table>
 // from them with createElement and textContent (the model is app-core's
 // createTableModel); every other format is engine text.
 //
-// Throttling (P12, D-P12-18 / D-P12-19): the SDK bridge reports each retry
+// Throttling: the SDK bridge reports each retry
 // the SDK decides to make; the busy indicator shows "throttled, retrying" (or
 // "retrying") in its own color until that request settles.
 //
 // Requests go from this tab straight to Amazon DynamoDB: the engine serializes
-// each request, the vendored AWS SDK for JavaScript signs and sends it (P9,
-// D-P9-1). Credentials (D-P9-3 / D-P9-4; P10):
+// each request, the vendored AWS SDK for JavaScript signs and sends it.
+// Credentials:
 //   * short-term only (ASIA… + session token); pasted into the credentials
 //     panel, parsed + validated by app-core, held only inside the bridge;
 //   * the textarea is cleared after every "Use credentials", whatever the
 //     outcome; nothing credential-related is stored, logged or put in the URL;
 //   * the textarea and "Use credentials" ship disabled in index.html, so a
 //     page whose script never runs never invites a paste; start() enables
-//     them only in a secure context (https:// or http://localhost,
-//     D-P9-02-7), outside any frame, and when no other page's script opened
-//     this window (P10, G1; app-core credentialEnvironmentProblem).
+//     them only in a secure context (https:// or http://localhost),
+//     outside any frame, and when no other page's script opened this window
+//     (app-core credentialEnvironmentProblem).
 //     "Use credentials" checks again and fails closed;
-//   * wiped on pagehide, so the back/forward cache never restores them (P10).
+//   * wiped on pagehide, so the back/forward cache never restores them.
 //   * held, after the checks pass, until the user accepts the "experimental
-//     software" notice (P14, B9; D-P14-2 / D-P14-3): a modal <dialog> shown on
-//     every "Use credentials", with one Accept button and no other way out.
+//     software" notice: a modal <dialog> shown on every "Use credentials",
+//     with one Accept button and no other way out.
 //     Nothing records that it was seen. Credentials that fail a check are
 //     refused as before, without the notice.
 // The only localStorage use is the command history (editor submissions only),
 // which the "Clear history" button removes, in this tab and, through the
-// storage event, in the page's other open tabs (P10, D-P10-6).
+// storage event, in the page's other open tabs.
 //
-// The header (P10): the title carries the engine's version (versionLabel,
-// D-P10-14); the backend label reads "Amazon DynamoDB" (D-P10-15); a busy
-// indicator counts the seconds while a submission runs and announces its start
-// and finish to screen readers (createBusyClock, D-P10-16); the Help link is
-// static markup in index.html (D-P10-17).
+// The header: the title carries the engine's version (versionLabel); the
+// backend label reads "Amazon DynamoDB"; a busy indicator counts the seconds
+// while a submission runs and announces its start and finish to screen readers
+// (createBusyClock); the Help link is static markup in index.html.
 
 import {
     JSON_FLAVOR_CHOICES,
@@ -130,8 +129,8 @@ const bridge = createSdkBridge({
     region: DEFAULT_REGION,
 });
 
-// The header's busy indicator (D-P10-16; retry states P12, D-P12-19).
-// textContent and classList only (Trusted Types, D-P6e-6). performance.now()
+// The header's busy indicator, with its retry states.
+// textContent and classList only (Trusted Types). performance.now()
 // is monotonic, so a change of the system clock does not skew the count;
 // animation frames, not a timer, drive the re-render (see createBusyClock).
 const busyClock = createBusyClock({
@@ -149,9 +148,9 @@ const busyClock = createBusyClock({
     },
 });
 
-// Retries the SDK has decided to make, and the settling of each request
-// (P12, D-P12-18). They arrive from the SDK's retry loop while the engine is
-// suspended, and touch only the busy indicator.
+// Retries the SDK has decided to make, and the settling of each request.
+// They arrive from the SDK's retry loop while the engine is suspended, and
+// touch only the busy indicator.
 bridge.onRetryEvent((ev) => {
     if (ev.type === "retry") {
         busyClock.setRetrying(ev.throttled ? "throttled" : "retrying");
@@ -179,7 +178,7 @@ function persistHistory() {
     }
 }
 
-// "Clear history" (D-P10-6): forget the stored copy and the in-memory ring.
+// "Clear history": forget the stored copy and the in-memory ring.
 // Saving stays on; the next command starts a new history.
 function onClearHistory() {
     history.clear();
@@ -205,7 +204,7 @@ function onStorageChanged(ev) {
     }
 }
 
-// ---- transcript painting (Text nodes and textContent only — D-P6e-6) -------
+// ---- transcript painting (Text nodes and textContent only) -----------------
 // Run `change` (which adds to the transcript), then keep the transcript
 // scrolled to its end if it was there before; if the user has scrolled up to
 // read, leave their position alone.
@@ -224,7 +223,7 @@ function paintTranscript(change) {
 // innerHTML, because item data is untrusted, and never `textContent +=`, which
 // copies the whole block on every event.
 //
-// The `html` output's result sets are <table> elements (P12, D-P12-25), built
+// The `html` output's result sets are <table> elements, built
 // with createElement and textContent only: the page's CSP requires Trusted
 // Types with no policy (so no innerHTML) and allows styles from styles.css
 // only (so classes, never a style attribute). A table block is
@@ -261,7 +260,7 @@ function createDomTranscriptAppender() {
 
 // One appender for the page, not one per submission: it remembers the
 // completion prompt the last submission painted, so the next submission's echo
-// is typed onto that line instead of under it (B10, D-P15-1).
+// is typed onto that line instead of under it.
 let transcript = null;
 function pageTranscript() {
     if (transcript === null) {
@@ -297,7 +296,7 @@ function applyTablePlan({ headRow, body }, plan) {
     }
 }
 
-// ---- output format dropdowns (P12, D-P12-26) ---------------------------------
+// ---- output format dropdowns -------------------------------------------------
 // Read at submit; not persisted (the page's only storage is the command
 // history). The JSON flavor does not apply to Default, so it is disabled then.
 function fillSelect(select, choices) {
@@ -350,7 +349,7 @@ function setCredMessage(text, isError) {
     els.credMessage.className = isError ? "cred-message error" : "cred-message";
 }
 
-// The notice (P14, B9). request() holds the checked credentials and opens
+// The "experimental software" notice. request() holds the checked credentials and opens
 // the dialog; Accept applies them (applyCredentials). The dialog is modal, so
 // the rest of the page is inert while it is open.
 const notice = createCredentialNotice({
@@ -476,7 +475,7 @@ function ensureSession() {
     els.regionSelect.disabled = true;
 }
 
-// ---- submission (serialized; Asyncify re-entrancy safe — D-P6e-2) ----------
+// ---- submission (serialized; Asyncify re-entrancy safe) --------------------
 async function submit(text, { addToHistory }) {
     if (typeof text !== "string" || text.trim() === "") {
         return;
@@ -499,15 +498,15 @@ async function submit(text, { addToHistory }) {
         // Capture the prompt BEFORE running: a CONNECT inside the submission
         // may change the region, but the echo reflects the region as typed.
         // streamSubmission paints the echo first, then each piece of output
-        // as it arrives, then any internal error (P12, D-P12-17).
-        // The completion prompt (B10, D-P15-1) is read after the run, so it
+        // as it arrives, then any internal error.
+        // The completion prompt is read after the run, so it
         // shows the region a CONNECT in the submission switched to.
         const prompt = buildPrompt(session.region(), session.endpointOverridden());
         const options = outputOptions(els.outputSelect.value, els.flavorSelect.value);
         await streamSubmission({ session, prompt, text, options, appender: pageTranscript(), nextPrompt });
         // History keeps the input even when runStreaming itself threw
         // (streamSubmission reported it and returned null): the user typed
-        // it, and recalling it to retry is the useful behavior (P12 N9).
+        // it, and recalling it to retry is the useful behavior.
         if (addToHistory) {
             history.push(text);
             persistHistory();
@@ -516,7 +515,7 @@ async function submit(text, { addToHistory }) {
         // An unexpected JS failure outside the run (engine errors arrive as
         // stderr events; streamSubmission reports a failure of the run
         // itself). Surface it rather than losing it.
-        // The submission still ends with a completion prompt (B10).
+        // The submission still ends with a completion prompt.
         const appender = pageTranscript();
         appender.write("stderr", `internal error: ${e && e.message ? e.message : e}\n`);
         appender.idlePrompt(completionPromptText(nextPrompt, ""));
@@ -577,7 +576,7 @@ function runFromEditor() {
     // Don't consume the buffer while a submission is in flight: run() is
     // Asyncify-suspending, so the event loop is live during a submission and a
     // second Ctrl/Cmd-Enter would otherwise clear the editor before submit()'s
-    // guard refuses the re-entrant call (D-P6e-2).
+    // guard refuses the re-entrant call.
     if (guard.busy) {
         return;
     }
@@ -647,7 +646,7 @@ function onClear() {
 // ---- startup ---------------------------------------------------------------
 async function start() {
     // WASM + ES modules cannot load from file:// — show the guard banner and
-    // stop before attempting the module fetch (D-P6e-4).
+    // stop before attempting the module fetch.
     if (window.location.protocol === "file:") {
         els.fileBanner.hidden = false;
         els.backendLabel.textContent = "unavailable";

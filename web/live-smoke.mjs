@@ -1,9 +1,9 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// live-smoke.mjs — the browser edition's live UI-path smoke (P9 §4.5).
+// live-smoke.mjs — the browser edition's live UI-path smoke.
 //
-// Drives DdbshSession.run and runStreaming (the page's editor path, P12; both
+// Drives DdbshSession.run and runStreaming (the page's editor path; both
 // run_batch) through the same bridge, vendored SDK and credential validation as
 // the page, against REAL DynamoDB: create a `ddbsh_web_smoke_<pid>` table and
 // wait for ACTIVE, insert, a Query-selecting SELECT (also through
@@ -72,7 +72,7 @@ try {
     check(r.ok && r.stdout === "{pk: 1, rk: 1, v: a}\n{pk: 1, rk: 2, v: b}\n", "Query-selecting SELECT", show(r));
 
     {
-        // The page's path (P12, D-P12-17): the same text as run(), as events.
+        // The page's path: the same text as run(), as events.
         const evs = [];
         let s = session.runStreaming(`select * from ${table} where pk = 1; select * from no_such_table_${process.pid};`,
             {}, (ev) => evs.push(ev));
@@ -87,7 +87,7 @@ try {
     }
 
     {
-        // Output formats through the page's path (P12 S5, D-P12-25).
+        // Output formats through the page's path.
         const streamOf = async (text, options) => {
             const evs = [];
             let s = session.runStreaming(text, options, (ev) => evs.push(ev));

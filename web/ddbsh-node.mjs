@@ -2,8 +2,8 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// ddbsh-node.mjs — a CLI-shaped Node front end over the browser edition
-// (P9 §4.2, D-P9-02-4). It exists so the golden suite can drive the browser
+// ddbsh-node.mjs — a CLI-shaped Node front end over the browser edition.
+// It exists so the golden suite can drive the browser
 // code path exactly the way it drives the native `ddbsh` binary
 // (tests/golden/golden-runner.sh, DDBSH_SHELL_BIN).
 //
@@ -19,7 +19,7 @@
 //   -q, -d, -s  accepted; this shim never prints a banner, -d is a no-op in
 //               the native CLI too, and the runner does the -s sort itself.
 //   --output <format>, --json-flavor <flavor> (also --opt=value)
-//               the output format, as in the native CLI (P12, D-P12-26);
+//               the output format, as in the native CLI;
 //               passed to runScript. An unknown value prints the native CLI's
 //               message and usage and exits 1. The shim matches the native
 //               CLI only in the cases the goldens use: an option with no

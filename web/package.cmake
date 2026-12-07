@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# web/package.cmake — the browser edition's packaging step (P10, D-P10-7, G4).
+# web/package.cmake — the browser edition's packaging step.
 #
 # Run in CMake script mode by the ddbsh-web-package target (web/CMakeLists.txt):
 #

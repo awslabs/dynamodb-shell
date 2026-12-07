@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// sdk-bridge.test.mjs — offline Node tests for web/sdk-bridge.mjs (P9 §4.5).
+// sdk-bridge.test.mjs — offline Node tests for web/sdk-bridge.mjs.
 //
 // Runs the REAL vendored AWS SDK bundle with a stub `requestHandler` (an SDK
 // config hook), so the middleware placement, signing, retry and raw-body
@@ -181,14 +181,14 @@ async function withRandom(value, fn) {
 const fetchFailure = () => new TypeError("Failed to fetch");
 // How far an event may lag the failed attempt, in ms (timer and event-loop
 // slack; generous for slow CI runners: the regression it catches measured
-// 901 ms, P12 review N12).
+// 901 ms).
 const TOLERANCE_MS = 300;
 // How far a timer may fire before its delay, in ms. A lower bound ("attempt 2
 // goes out the backoff after the event") uses this, not TOLERANCE_MS, so it
-// stays meaningful for short delays such as the 22 ms 500 backoff (N12).
+// stays meaningful for short delays such as the 22 ms 500 backoff.
 const EARLY_MS = 5;
 
-// ---- retry events (P12, D-P12-18) -------------------------------------------
+// ---- retry events -----------------------------------------------------------
 console.log("send: retry events");
 await withRandom(0.9, async () => {
     // A 400 throttle, then a 200: one retry event, raised before the SDK
@@ -235,7 +235,7 @@ await withRandom(0.9, async () => {
         "each retry carries its own backoff: 900 ms, then 1800 ms");
 });
 await withRandom(0.9, async () => {
-    // No HTTP response, then a 200: a retry event with errorCode "" (R-S3-2).
+    // No HTTP response, then a 200: a retry event with errorCode "".
     const { bridge, calls } = bridgeWith([fetchFailure(), { status: 200, body: "{}" }]);
     const events = [];
     bridge.onRetryEvent((e) => events.push(e));
@@ -249,7 +249,7 @@ await withRandom(0.9, async () => {
 await withRandom(0.9, async () => {
     // A throttle, then no HTTP response, then a 200: the second event's code is
     // "", so the first attempt's body does not leak into it (the per-attempt
-    // reset in addRawBodyMiddleware; R-S3-2).
+    // reset in addRawBodyMiddleware).
     const thr = '{"__type":"com.amazonaws.dynamodb.v20120810#ThrottlingException","message":"x"}';
     const { bridge } = bridgeWith([{ status: 400, body: thr }, fetchFailure(),
         { status: 200, body: "{}" }]);
@@ -452,7 +452,7 @@ console.log("send: refusals");
     check(r.ok === false && /long-term/.test(r.message), "setCredentials re-validates (AKIA refused)");
 }
 
-// ---- CONNECT validation (§5.2) ------------------------------------------------
+// ---- CONNECT validation -------------------------------------------------------
 console.log("connect");
 {
     const { bridge, calls } = bridgeWith([{ status: 200, body: "{}" }]);

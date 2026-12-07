@@ -1,31 +1,28 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// app-core.test.mjs — Node unit tests for the DOM-free P6e UI logic (D-P6e-3).
+// app-core.test.mjs — Node unit tests for the DOM-free UI logic (app-core.mjs).
 //
 // Zero dependencies (plain asserts + an exit code, like web/sdk-bridge.test.mjs), no
 // DOM, no WASM: run directly with `node web/app-core.test.mjs`, or via
-// devtools/run-web-smoke alongside the engine smoke. Covers the genuinely new
-// P6e logic — the history ring, the prompt builder, the transcript-entry model,
-// the file->submission handoff, and the single-flight run guard — plus the P9
-// additions: ordered RunResult segments, short-term credential parsing and
-// validation (D-P9-3), and the index.html CSP drift check (D-P9-02-9); and the
-// P10 additions: history clear() (D-P10-6), the framed / opened / insecure
-// credential refusal (G1), the Trusted Types directives in the CSP, the
-// cross-tab history removal (historyRemovedElsewhere), the credentials
-// controls shipping disabled in index.html, and the header's engine version
-// (versionLabel, D-P10-14), busy indicator (createBusyClock, D-P10-16) and
-// Help link (D-P10-17); and the P12 additions: the streaming transcript
-// (promptEntry, createTranscriptAppender, guardedEventSink; D-P12-17), the
-// throttling-code list (isThrottlingError, D-P12-18) and the busy indicator's
-// throttled / retrying states (setRetrying, D-P12-19), the HTML result
-// table's column growth (createTableModel and the appender's rows/end
-// handling, D-P12-25), and the output dropdowns (outputOptions, D-P12-26);
-// and the P14 "experimental software" notice (createCredentialNotice and the
-// index.html / app.js wiring, B9; D-P14-2..4); and the P15 completion prompt
-// (idlePrompt, completionPromptText and streamSubmission's nextPrompt, with a
-// fake session; B10, D-P15-1). streamSubmission and the engine's rows events
-// are also tested against the built engine in streaming.test.mjs.
+// devtools/run-web-smoke alongside the engine smoke. Covers the history ring,
+// the prompt builder, the transcript-entry model, the file->submission
+// handoff, and the single-flight run guard; ordered RunResult segments,
+// short-term credential parsing and validation, and the index.html CSP drift
+// check; history clear(), the framed / opened / insecure credential refusal,
+// the Trusted Types directives in the CSP, the cross-tab history removal
+// (historyRemovedElsewhere), the credentials controls shipping disabled in
+// index.html, and the header's engine version (versionLabel), busy indicator
+// (createBusyClock) and Help link; the streaming transcript (promptEntry,
+// createTranscriptAppender, guardedEventSink), the throttling-code list
+// (isThrottlingError) and the busy indicator's throttled / retrying states
+// (setRetrying), the HTML result table's column growth (createTableModel and
+// the appender's rows/end handling), and the output dropdowns
+// (outputOptions); the "experimental software" notice (createCredentialNotice
+// and the index.html / app.js wiring); and the completion prompt (idlePrompt,
+// completionPromptText and streamSubmission's nextPrompt, with a fake
+// session). streamSubmission and the engine's rows events are also tested
+// against the built engine in streaming.test.mjs.
 
 import { readFileSync } from "node:fs";
 
@@ -179,7 +176,7 @@ console.log("createHistory");
     eq(h.previous(), "c", "after reset, previous() recalls the newest");
 }
 {
-    // clear() (the page's "Clear history", D-P10-6) empties the ring and the
+    // clear() (the page's "Clear history") empties the ring and the
     // cursor; recording starts again with the next push.
     const h = createHistory({ entries: ["a", "b", "c"] });
     h.previous(); // mid-recall
@@ -204,7 +201,7 @@ console.log("createHistory");
     check(r.down() === null, "down() after clear() is a no-op");
 }
 
-// ---- historyRemovedElsewhere (P10) -----------------------------------------
+// ---- historyRemovedElsewhere -----------------------------------------------
 // The page's storage-event handler: another tab's "Clear history" must clear
 // this tab's in-memory copy too, or this tab's next save writes it back.
 console.log("historyRemovedElsewhere");
@@ -241,7 +238,7 @@ console.log("historyRemovedElsewhere");
 // ---- createHistoryRecall ---------------------------------------------------
 console.log("createHistoryRecall");
 {
-    // Must-fix #1 regression: ArrowDown while NOT recalling must be a no-op and
+    // Regression: ArrowDown while NOT recalling must be a no-op and
     // must never wipe the live buffer.
     const r = createHistoryRecall(createHistory({ entries: ["a", "b"] }));
     check(r.recalling === false, "recall starts idle");
@@ -304,7 +301,7 @@ console.log("createRunGuard");
     g.end();
 }
 
-// ---- buildTranscriptEntries with ordered segments (P9, D-P9-02-11) ---------
+// ---- buildTranscriptEntries with ordered segments --------------------------
 console.log("buildTranscriptEntries: segments");
 eq(buildTranscriptEntries("r> ", "x", {
     stdout: "A\nB\n", stderr: "E\n",
@@ -324,7 +321,7 @@ eq(buildTranscriptEntries("r> ", "x", {
         "an embind vector-like segments handle is accepted");
 }
 
-// ---- credentials (P9, D-P9-3 / D-P9-4) -------------------------------------
+// ---- credentials -----------------------------------------------------------
 console.log("credentials");
 {
     // Test fixtures. Every value below is fictitious: none was ever issued by
@@ -402,7 +399,7 @@ console.log("credentials");
     eq(credentialStatus({ accessKeyId: KEY }, NOW), "ASIA…DFGH (expiry unknown)", "status: expiry unknown");
 }
 
-// ---- where credentials may be used (P10, G1) -------------------------------
+// ---- where credentials may be used -----------------------------------------
 console.log("credentialEnvironmentProblem");
 {
     const fine = { secureContext: true, framed: false, opened: false };
@@ -425,7 +422,7 @@ console.log("credentialEnvironmentProblem");
         "only the boolean false/true values count (fail closed)");
 }
 
-// ---- CSP drift check (D-P9-02-9) -------------------------------------------
+// ---- CSP drift check -------------------------------------------------------
 console.log("CSP");
 {
     const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
@@ -439,7 +436,7 @@ console.log("CSP");
     eq(directives["default-src"], ["'none'"], "default-src 'none'");
     eq(directives["object-src"], ["'none'"], "object-src 'none'");
     eq(directives["base-uri"], ["'none'"], "base-uri 'none'");
-    eq(directives["require-trusted-types-for"], ["'script'"], "require-trusted-types-for 'script' (Trusted Types, D-P10-12)");
+    eq(directives["require-trusted-types-for"], ["'script'"], "require-trusted-types-for 'script' (Trusted Types)");
     eq(directives["trusted-types"], ["'none'"], "trusted-types 'none' (no Trusted Types policy may be created)");
     check(!("frame-ancestors" in directives), "no frame-ancestors in the <meta> (browsers ignore it there; the host sends it)");
     check(!/unsafe-inline|'unsafe-eval'/.test(m ? m[1] : ""), "no 'unsafe-inline' or 'unsafe-eval'");
@@ -451,7 +448,7 @@ console.log("CSP");
         "the SearchVectors host is allowed");
 }
 
-// ---- controls that ship disabled (P10) -------------------------------------
+// ---- controls that ship disabled -------------------------------------------
 // The credentials text box and "Use credentials" stay disabled until app.js has
 // run and found the environment safe (credentialEnvironmentProblem), so a page
 // whose script never runs (scripts blocked, a sandboxed frame, modules served
@@ -473,7 +470,7 @@ console.log("controls that ship disabled");
         "#cred-forget-btn ships enabled");
 }
 
-// ---- header: version (P10, D-P10-14) ---------------------------------------
+// ---- header: version -------------------------------------------------------
 console.log("versionLabel");
 eq(versionLabel({ version: () => "0.12.1" }), "version 0.12.1", "the engine's version");
 eq(versionLabel({ version: () => "0.13" }), "version 0.13", "a two-part version");
@@ -486,7 +483,7 @@ eq(versionLabel({ version: () => "" }), "", "an empty version is ignored");
 eq(versionLabel({ version: () => "0.12.1 <b>" }), "", "anything but a version is ignored");
 eq(versionLabel({ version: () => 12 }), "", "a non-string is ignored");
 
-// ---- header: busy indicator (P10, D-P10-16) --------------------------------
+// ---- header: busy indicator ------------------------------------------------
 console.log("busy indicator");
 eq(elapsedSeconds(1000, 1000), 0, "elapsed: 0 at the start");
 eq(elapsedSeconds(1000, 1999.9), 0, "elapsed: whole seconds, rounded down");
@@ -601,7 +598,7 @@ eq(busyFinishedText(5), "command finished after 5 seconds", "finished: 5 seconds
     clock.stop();
 }
 
-// ---- busy indicator: throttled / retrying (P12, D-P12-19) -------------------
+// ---- busy indicator: throttled / retrying -----------------------------------
 console.log("busy indicator: retry states");
 eq(busyText(12, "running"), "running… 12s", "running state text");
 eq(busyText(12, "throttled"), "running… 12s · throttled, retrying", "throttled state text");
@@ -688,7 +685,7 @@ eq(busyRetryAnnouncement("retrying"), "retrying", "retrying announcement");
         "styles.css: no pulse under prefers-reduced-motion: reduce");
 }
 
-// ---- streaming transcript (P12, D-P12-17) ------------------------------------
+// ---- streaming transcript ----------------------------------------------------
 console.log("streaming transcript");
 eq(promptEntry("p> ", "a;\nb;"), { text: "p> a;\np> b;", kind: "prompt" }, "promptEntry prefixes every line");
 eq(promptEntry("p> ", ""), null, "promptEntry: nothing for an empty input");
@@ -767,7 +764,7 @@ eq(promptEntry("p> ", ""), null, "promptEntry: nothing for an empty input");
     eq(guardedEventSink(() => {}).error, null, "a callback that never throws leaves error null");
 }
 
-// ---- completion prompt (B10, D-P15-1) ---------------------------------------
+// ---- completion prompt ------------------------------------------------------
 console.log("completion prompt");
 {
     // A plain-object transcript and a fake session: runStreaming emits the
@@ -865,7 +862,7 @@ console.log("completion prompt");
         const t = transcript();
         await streamSubmission({ session: fakeSession({ events: [out("ok\n")] }), prompt: "p> ", text: "x;",
             appender: t.appender });
-        eq(t.view(), [["prompt", "p> x;"], ["stdout", "ok\n"]], "without nextPrompt, no completion prompt (the P12 shape)");
+        eq(t.view(), [["prompt", "p> x;"], ["stdout", "ok\n"]], "without nextPrompt, no completion prompt");
     }
     {
         const t = transcript();
@@ -923,7 +920,7 @@ console.log("completion prompt");
     eq((app.match(/createDomTranscriptAppender\(\)/g) || []).length, 2, "app.js defines the DOM appender and creates it once");
 }
 
-// ---- throttling codes (P12, D-P12-18) -----------------------------------------
+// ---- throttling codes ---------------------------------------------------------
 console.log("throttling codes");
 // The same six codes as ddbsh::is_throttling_error (src/retry_event.cpp);
 // tests/wire_client_retry_test.cpp pins the C++ copy. Change both together.
@@ -938,7 +935,7 @@ for (const code of ["ResourceNotFoundException", "InternalServerError", "Conditi
 }
 check(!isThrottlingError(undefined) && !isThrottlingError(null), "a missing code is not throttling");
 
-// ---- header: index.html markup (P10, D-P10-14 / D-P10-16 / D-P10-17) -------
+// ---- header: index.html markup ---------------------------------------------
 console.log("header markup");
 {
     const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
@@ -970,7 +967,7 @@ console.log("header markup");
         "#busy (the ticking text) is not a live region");
 }
 
-// ---- HTML result tables (P12, D-P12-25) ---------------------------------------
+// ---- HTML result tables -------------------------------------------------------
 console.log("createTableModel");
 {
     const cell = (t, n = false, m = false) => ({ t, n, m });
@@ -1064,7 +1061,7 @@ console.log("transcript appender: rows and end");
     eq(textOnly.map((b) => b.kind), ["stdout"], "a text-only appender ignores rows and end");
 }
 
-// ---- output dropdowns (P12, D-P12-26) ----------------------------------------
+// ---- output dropdowns --------------------------------------------------------
 console.log("output dropdowns");
 {
     eq(OUTPUT_CHOICES.map(([v]) => v), ["default", "json", "csv", "table", "html"], "the Output values, in order");
@@ -1090,11 +1087,11 @@ console.log("output dropdowns");
         "the dropdowns follow the Run button, Output first");
 }
 
-// ---- the "experimental software" notice (P14, B9; D-P14-2..4) -----------------
+// ---- the "experimental software" notice ---------------------------------------
 console.log("credentials notice");
 {
     // Trap every storage and cookie surface while the notice runs: nothing may
-    // touch them (D-P14-2: no flag, no cookie, no local storage).
+    // touch them (no flag, no cookie, no local storage).
     const touched = [];
     const saved = {};
     for (const name of ["localStorage", "sessionStorage", "indexedDB", "document"]) {
@@ -1149,7 +1146,7 @@ console.log("credentials notice");
         }
     }
 
-    // The notice markup: the D-P14-4 text, word for word, and one button.
+    // The notice markup: the fixed notice text, word for word, and one button.
     const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
     const m = html.match(/<dialog id="notice"[^>]*>([\s\S]*?)<\/dialog>/);
     check(m !== null, "index.html has the <dialog id=\"notice\">");
@@ -1172,7 +1169,7 @@ console.log("credentials notice");
             "https://github.com/awslabs/dynamodb-shell.",
         "Accept",
     ].join(" ");
-    eq(rendered, expected, "the notice text is D-P14-4, word for word");
+    eq(rendered, expected, "the notice text matches, word for word");
     check(!/&[a-z#0-9]+;/i.test(inner), "the notice text uses no character references");
     for (const lead of ["dynamodb-shell (ddbsh) is experimental software.", "Credentials.",
         "Command history.", "No warranty."]) {
