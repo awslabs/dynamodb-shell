@@ -44,8 +44,9 @@
 # divergence, each noted in its family. The families added for commands the
 # original supports (explain, show, help) recorded most of theirs from a build
 # of the original ddbsh before its engine was retired; the exceptions (the
-# AUTHORED explain goldens, the three re-recorded HELP goldens, and SHOW
-# CONNECTION, which the original lacks) are noted in those families. The
+# AUTHORED explain goldens, the three re-recorded HELP goldens, and the SHOW
+# VERSION, SHOW LIMITS and SHOW CONNECTION regex checks) are noted in those
+# families. The
 # families for features or behavior the original lacks carry goldens authored
 # on real DynamoDB.
 #

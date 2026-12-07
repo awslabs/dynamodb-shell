@@ -458,11 +458,11 @@ private:
         return fail(Errc::not_implemented, std::string("MemoryClient does not implement ") + op);
     }
 
-    // A key segment: type tag + payload. Scalars (S/N/B) are the only legal
-    // key attribute types, so item keys never collide. Every other type is
-    // encoded too, with a type tag, so values of different types never
-    // collide; a string element containing the \x1e separator can still make
-    // two distinct set, list or map values encode alike.
+    // A key segment: type tag + payload. Each scalar segment is distinct for
+    // distinct values, and values of different types never collide. The
+    // separators are not escaped, so a key string containing \x1f (see
+    // key_string), or a set, list or map element or a map name containing
+    // \x1e or '=', can make two distinct keys or values encode alike.
     static std::string value_key(const Value& v) {
         switch (v.type) {
             case Value::Type::S:

@@ -250,8 +250,8 @@ run and the ones after it do not.
 
 ```
 us-east-1> SELECT * FROM Movies
-       ...> WHERE year = 2014;
-       ...> go
+us-east-1> WHERE year = 2014;
+us-east-1> go
 ```
 
 To terminate with a **blank line** instead of the word `go`, start the shell
@@ -260,11 +260,13 @@ with `-t` (no argument), or run `set terminator` with no value mid-session:
 ```
 $ ddbsh -t
 us-east-1> SELECT * FROM Movies WHERE year = 2014;
-       ...>
+us-east-1>
 ```
 
-A custom terminator word is set with `-t STR` (e.g. `-t ;;`) or `set terminator
-STR`.
+The CLI shows the same prompt for every line of a batch. A custom terminator
+word is set with the word attached to the flag, `-tSTR` or `--terminator=STR`
+(e.g. `--terminator=';;'`; `-t STR` with a space sets the blank-line
+terminator and ignores STR), or with `set terminator STR`.
 
 This isql batch input is a **deliberate, documented divergence** from the
 original `ddbsh`, which executed each statement as soon as it read a bare

@@ -202,7 +202,8 @@ Result<ExecOutcome> Session::execute(const Statement& statement) {
     // through the prepared-statement bind path (which resolves them in place
     // before execute); reaching execute with markers still present is caller
     // misuse. No golden command carries a marker, so this guard never fires
-    // on the golden path; a `?` typed at the CLI is reported as this error.
+    // on the golden path; a `?` in a value position typed at the CLI is
+    // reported as this error.
     if (statement.ast() != nullptr && engine::count_param_markers(*statement.ast()) > 0) {
         return fail(Errc::unbound_parameter,
                     "statement has unbound parameter marker(s); use prepare() and bind()");

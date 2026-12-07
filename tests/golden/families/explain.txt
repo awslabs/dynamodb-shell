@@ -63,8 +63,8 @@ add_test(NAME iexp-alter-pitr-disabled COMMAND ddbshtest -q -T ${RD}/iexp-alter-
 # pin the byte-exact serialized ReplicaUpdates JSON that the AWS adapter emits —
 # the one replica fidelity signal the native FakeDDBClient tests cannot give
 # (the fake stubs the explain body). These goldens are AUTHORED (recorded from
-# the reimplementation, not from a build of the original) and were checked by
-# hand before they were committed; EXPLAIN output is deterministic.
+# the reimplementation, not from a build of the original); EXPLAIN output is
+# deterministic.
 add_test(NAME iexp-alter-add-replica COMMAND ddbshtest -q -T ${RD}/iexp-alter-add-replica.exp -c "explain alter table foo add replica us-west-2;")
 add_test(NAME iexp-alter-add-replica-full COMMAND ddbshtest -q -T ${RD}/iexp-alter-add-replica-full.exp -c "explain alter table foo add replica us-west-2 table class standard infrequent access ( 50 rcu ) gsi ( g1 ( 10 rcu ), g2 ( 20 rcu ) );")
 add_test(NAME iexp-alter-drop-replica COMMAND ddbshtest -q -T ${RD}/iexp-alter-drop-replica.exp -c "explain alter table foo drop replica us-west-2;")

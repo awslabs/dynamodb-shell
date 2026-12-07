@@ -32,12 +32,14 @@ A SQL-like interactive shell for Amazon DynamoDB, delivered as:
   AWS SDK for JavaScript) and **a Python package** (`python/`,
   `pyproject.toml`).
 
-The original C++11 `ddbsh` (upstream tag `v0.8.1`) is the **fidelity oracle**:
-its golden output is the reference the goldens hold this code to. Its sources
-are not in the working tree; read them from git history with
-`git show v0.8.1:ddbsh/<path>`. The golden contract derived from it (family
-files, `.exp` results, `.sql` seeds, the `ddbsh-wait` helper) lives in
-`tests/golden/` and remains the regression contract.
+The original C++11 `ddbsh` (upstream tag `v0.8.1`) is the **fidelity oracle**.
+Its sources are not in the working tree; read them from git history with
+`git show v0.8.1:ddbsh/<path>`. Most goldens come from it: v0.8.1's own
+suite, plus goldens recorded from the program as fixed after v0.8.1 (its last
+state is commit 7dba487). Goldens for features the original lacks were
+recorded from this code on real DynamoDB. The golden contract (family files,
+`.exp` results, `.sql` seeds, the `ddbsh-wait` and `ddbsh-put-item` helpers)
+lives in `tests/golden/` and remains the regression contract.
 
 ## Repository layout
 
@@ -55,7 +57,7 @@ src/               engine library implementation
 aws/               the optional AWS-backed client component (ddbsh::aws)
 wire/              the SDK-free AWS JSON 1.0 codec and client (ddbsh::wire)
 cli/               the ddbsh CLI (readline; links ddbsh::aws) and the
-                   terminal-free batch driver (repl.cpp, ddbsh-cli-core)
+                   readline-free batch driver (repl.cpp, ddbsh-cli-core)
 web/               the browser edition (see web/README.md)
 python/            the Python package (see docs/PYTHON.md)
 tests/             native GoogleTest unit tests + boundary_check.sh
@@ -118,14 +120,16 @@ vendored files.
   iterating.
 - **The backend is real DynamoDB** (us-east-1, plus us-east-2 and us-west-1
   for the global-tables family) through the standard AWS chain (`~/.aws`,
-  `AWS_PROFILE`, `AWS_REGION`); the cross-account family uses the `cross-acct`
+  `AWS_PROFILE`, `AWS_REGION`; `devtools/run-tests` itself reads the access
+  key id from `AWS_ACCESS_KEY_ID` or the profile's `aws_access_key_id`); the
+  cross-account family uses the `cross-acct`
   profile. There is no DynamoDB Local and no endpoint override. Make sure no
   override is set: `DDBSH_ENDPOINT_OVERRIDE`, and the AWS SDK for C++'s own
   `AWS_ENDPOINT_URL`, `AWS_ENDPOINT_URL_DYNAMODB` and the `endpoint_url`
   settings in `~/.aws/config`. `devtools/run-tests` checks none of them. The
   web golden gate refuses only `DDBSH_ENDPOINT_OVERRIDE`; the Python gate
-  refuses it too, and stops unless botocore resolves
-  `https://dynamodb.<region>.amazonaws.com` for at least one of its two
+  refuses it too, and stops unless botocore resolves an endpoint beginning
+  with `https://dynamodb.<region>.amazonaws.com` for at least one of its two
   profiles.
 - **Runs cost money and are irreversible.** The suite creates and drops real
   tables (provisioned throughput, global-table replicas, point-in-time
@@ -141,7 +145,8 @@ vendored files.
 - **Check the account before you start.** Run `aws sts get-caller-identity`
   (and `--profile cross-acct`) first. The script then prints a target echo
   (commit, region, endpoint, access key id, caller ARN) and starts the tests
-  at once, so the echo is a record to check afterwards, not a prompt. Its
+  at once (it stops only when no access key id resolves), so the echo is a
+  record to check afterwards, not a prompt. Its
   endpoint line is built from the region; it does not show the endpoint the
   SDK resolves.
 - **Do not skip a test to get a pass.** A missing credential or tool is an
@@ -165,12 +170,12 @@ vendored files.
 
 ## Fidelity discipline (the regression contract)
 
-- The golden `.exp` files in `tests/golden/results/` define behavior. Every
-  golden command run through the shipping binary must produce output (stdout
-  and stderr together, sorted where the family passes `-s`) that matches its
-  `.exp` byte for byte; a test without an `.exp` is judged by its regular
-  expression or exit status. Where the goldens are silent, the original program
-  (`git show v0.8.1:ddbsh/<path>`) answers.
+- The golden `.exp` files in `tests/golden/results/` define behavior. Each
+  golden test that names an `.exp` passes only when the command's output
+  through the shipping binary (stdout and stderr together, sorted where the
+  test passes `-s`) matches it byte for byte; the others are judged by a
+  regular expression or by exit status. Where the goldens are silent, the
+  original program (`git show v0.8.1:ddbsh/<path>`) answers.
 - Preserve exactly: the deterministic expression-alias scheme
   (`#a<prefix><n>` / `:v<prefix><n>`), the SQL→API decision matrix
   (GetItem/Query/Scan), item rendering (alpha-sorted attributes,
@@ -192,12 +197,15 @@ vendored files.
   paths, and no `<aws/...>` includes. Errors propagate as
   `Result<T> = std::expected<T, ddbsh::Error>`.
 - `tests/boundary_check.sh` (CTest `engine_boundary_check`) enforces the I/O
-  and exit rules (`iostream`, `cout`/`cerr`, `printf`/`fprintf`/`fputs`,
-  `FILE*`, `exit(`, `abort(`) over `include/ddbsh`, `src` and `wire`, and no
+  and exit rules (`iostream`, `std::cout`/`std::cerr`,
+  `printf`/`fprintf`/`fputs`, `FILE*`, `exit(`, `abort(`) over
+  `include/ddbsh`, `src` and `wire`, and no
   `<aws/...>` in the SDK-free headers. The script does not check the
   `readline` and `assert` rules, or `<aws/...>` in `src/` and `wire/` source
   files. Run it before you open a pull request.
-- SDK translation lives only in `aws/` (the optional `ddbsh::aws` component),
+- SDK request and response translation lives only in `aws/` (the optional
+  `ddbsh::aws` component; the CLI itself uses only the SDK's
+  `ClientConfiguration`),
   behind the `ddbsh::IDDBClient` seam. `engine_boundary_check` also asserts
   that no SDK-free `include/ddbsh/*.hpp` header includes `<aws/...>`
   (SDK-dependent headers live under `include/ddbsh/aws/`).
@@ -211,16 +219,19 @@ The CLI assembles input Sybase-isql style: it buffers physical lines until a
 - The default terminator is the word `go` on a line by itself
   (case-insensitive).
 - A bare `;` does **not** execute interactively — it only ends a statement
-  inside the batch. The terminator line (by default `go`; `-t STR` or
-  `set terminator STR` changes it; `-t` or `set terminator` alone makes it a
-  blank line) or EOF flushes.
+  inside the batch. The terminator line or EOF flushes. The terminator is
+  `go` by default; `-tSTR` or `--terminator=STR` (the word attached; `-t STR`
+  with a space sets a blank-line terminator and ignores STR), or
+  `set terminator STR` at the start of a batch, changes it; `-t` or
+  `set terminator` alone makes it a blank line.
 - `-c`/`-f` always flush at EOF, which is why the golden command strings
   (statements separated by `;`, the last `;` optional, flushed at EOF) produce
   byte-identical output.
 
 This is a deliberate, documented divergence in the batch driver
-(`cli/repl.cpp`), which the CLI, the browser edition and the Python package
-share; the engine still parses `;`-terminated statements.
+(`cli/repl.cpp`), which the CLI, the browser edition's script path and the
+Python package share (the browser UI runs each submission as one batch); the
+engine still parses `;`-terminated statements.
 
 ## Known gotchas
 
@@ -232,8 +243,9 @@ share; the engine still parses `;`-terminated statements.
 - **Shipping binary name.** The CLI builds as `ddbsh` (`build-engine/ddbsh`);
   the library file is `libddbsh`, so the executable and the library never
   collide.
-- **AWS SDK toolchain.** A prebuilt AWS SDK must be linked with the compiler
-  it was built with. The CMake presets select gcc14 (`gcc14-gcc`/`gcc14-g++`);
+- **AWS SDK toolchain.** A prebuilt AWS SDK must be linked with a compiler
+  whose runtime matches the one it was built with. The CMake presets select
+  gcc14 (`gcc14-gcc`/`gcc14-g++`);
   `devtools/run-tests` defaults to them too, and `CC`/`CXX` override its
   choice. A compiler without C++23 `std::expected`, such as GCC 11, cannot
   build the engine.
@@ -248,12 +260,15 @@ share; the engine still parses `;`-terminated statements.
   Apache-2.0 header the existing files use (`Copyright 2026 ddbsh
   reimplementation contributors.` and `SPDX-License-Identifier: Apache-2.0`).
   Vendored third-party files keep their upstream headers. JSON files, the
-  `.exp` results and the license files (`LICENSE`, `NOTICE`,
-  `python/alias/LICENSE`) carry none. Neither do the files kept from v0.8.1: the
+  `.exp` results, the license files (`LICENSE`, `NOTICE`,
+  `python/alias/LICENSE`) and the generated
+  `web/vendor/aws-sdk/THIRD-PARTY-NOTICES.txt` carry none. Neither do the
+  files that carry over from v0.8.1 without a header, unchanged or edited: the
   top-level `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CNAME` and
   `.gitignore`, `.github/ISSUE_TEMPLATE/*`, `.github/workflows/homebrew.yml`,
-  and the twelve family manifests and eight `.sql` seeds kept as v0.8.1 had
-  them (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family
+  the twelve family manifests that derive from v0.8.1's (renamed, some with
+  added comments) and the eight `.sql` seeds copied from it unchanged
+  (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family
   file (including `global-tables.txt`, merged from v0.8.1's three
   global-table manifests) and every other seed carries the header.
 

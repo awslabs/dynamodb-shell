@@ -12,7 +12,8 @@
 // keeping the model free of any AWS type.
 //
 // Each command family is one alternative in CommandNode (INSERT/REPLACE,
-// UPDATE/UPSERT and both RESTORE forms each share one); ALTER TABLE has four
+// UPDATE/UPSERT, both RESTORE forms and the transaction forms each share
+// one); ALTER TABLE has four
 // (AlterTableCmd, AlterTtlCmd, AlterPitrCmd, AlterReplicaCmd).
 
 #ifndef DDBSH_SRC_PARSER_AST_HPP

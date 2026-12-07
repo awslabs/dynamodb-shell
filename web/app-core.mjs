@@ -53,8 +53,8 @@
  * `> `. The original ddbsh and the CLI put a space before the marker
  * (`us-east-1 (*)> `); this prompt does not. The original reads input a line
  * at a time and shows the same prompt for every line, so there is no distinct
- * continuation prompt; `continuation` is accepted for symmetry with a future
- * distinct-continuation prompt but currently yields the same string.
+ * continuation prompt; `continuation` is accepted and yields the same
+ * string.
  *
  * @param {string} region            the active region (e.g. "us-east-1").
  * @param {boolean} endpointOverridden  true when an endpoint override is set.

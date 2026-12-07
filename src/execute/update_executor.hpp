@@ -20,8 +20,9 @@
 // A ConditionalCheckFailed is DATA (a ccf counter increment), not an error;
 // any other service error aborts the command without emitting the accounting
 // line. Success emits one final BulkWriteOutcome{verb, read, modified,
-// ccf} (rendered `(n read, m modified, k ccf)`), preceded, with RETURN VALUES,
-// by one partial fragment per returned item.
+// ccf} (rendered `(n read, m modified, k ccf)`); on the bulk path, with
+// RETURN VALUES, each returned item is emitted first as its own partial
+// fragment (the single-write path carries its item in that one outcome).
 //
 // Alias-prefix ordering (the original's; byte-fidelity pinned by iut-3 /
 // iut-25): the write-request SymbolTable consumes the FIRST prefix, the

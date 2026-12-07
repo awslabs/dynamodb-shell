@@ -24,8 +24,7 @@ ddbsh::Session make_session(ddbsh::test::FakeDDBClient& client) {
 }
 
 TEST(WalkingPath, VersionIsSemantic) {
-    // The version is bumped per merge. The
-    // exact value lives in CMake project(VERSION ...); assert it is present and
+    // The exact value lives in CMake project(VERSION ...); assert it is present and
     // dotted rather than hard-coding a literal that rots on every patch bump.
     const std::string v = ddbsh::version();
     EXPECT_FALSE(v.empty());
