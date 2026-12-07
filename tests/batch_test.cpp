@@ -55,7 +55,7 @@ TEST(Batch, SingleStatementWithSemicolon) {
 
 TEST(Batch, SingleStatementNoSemicolon) {
     // The original string input source appended ';' when the -c payload lacked
-    // one; many in-scope golden commands omit it (e.g. `drop table if exists
+    // one; many golden commands omit it (e.g. `drop table if exists
     // icd1`). The grammar accepts end-of-input in place of the final ';'.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);

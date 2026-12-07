@@ -9,7 +9,7 @@
 //      hand-built ExplainOutcome, plus the trailing-status rule — the byte-exact
 //      block shape the goldens expect, validated independently of the
 //      SDK.
-//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of each in-scope
+//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of each supported
 //      command plans the SAME access pattern as a real run and emits the right
 //      ApiName block(s) in the right order, with the right per-block format and
 //      trailing token. The FakeDDBClient returns a deterministic placeholder

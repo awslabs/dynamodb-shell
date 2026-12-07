@@ -6,7 +6,7 @@
 // The SDK-free ddbsh::wire codec becomes a PRODUCTION serializer the live
 // browser transport depends on, so every byte it emits must match what the AWS
 // SDK would send. This test asserts, for a corpus covering every field and
-// every AttributeValue type of every in-scope data-plane op (and, further down,
+// every AttributeValue type of every data-plane op (and, further down,
 // the control-plane, backup/restore, transaction and vector ops), that
 //
 //     ddbsh::wire::serialize(in).body  ==  AwsDDBClient::explain_request(in)

@@ -5,13 +5,10 @@
 //
 // Constructs a real DynamoDBClient with the standard credential resolution and
 // optional endpoint override (mirrors the original CDDBShDDBClientConfig).
-// All in-scope ops are now implemented here: the control-plane ops
-// (create_table / delete_table / describe_table / describe_time_to_live /
-// describe_continuous_backups / describe_table_replica_auto_scaling /
-// list_tables), the ACTIVE/gone waiters, and the data-plane ops (get_item /
-// query / scan / put_item) with full ddbsh::Value <-> Aws::AttributeValue
-// translation. This is the sole place the SDK meets the library's SDK-free
-// structs.
+// Every IDDBClient operation is implemented here (the data plane, tables,
+// table settings, backups and the ACTIVE/gone waiters), with full
+// ddbsh::Value <-> Aws::AttributeValue translation. This is the sole place the
+// SDK meets the library's SDK-free structs.
 
 #include "ddbsh/aws/aws_ddb_client.hpp"
 #include "ddbsh/version.hpp"

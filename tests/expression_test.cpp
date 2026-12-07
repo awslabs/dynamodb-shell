@@ -164,7 +164,7 @@ TEST(AttributeType, RendersScalarTypeTokenAsStringValue) {
 // (mirroring the original's AttributeValue::SerializeAttribute(), newlines
 // stripped). VERIFIED (by inspection of every planner/executor
 // serializer call site — select_planner.cpp, write_common.hpp,
-// update_executor.cpp, delete_executor.cpp, transact_build.cpp): no in-scope
+// update_executor.cpp, delete_executor.cpp, transact_build.cpp): no
 // command execution path ever passes a null symbol table, so this branch is
 // unreachable in production. It is retained only for faithfulness of the ported
 // base class (whose serialize() signature accepts a null table). These cases

@@ -266,9 +266,9 @@ us-east-1> SELECT * FROM Movies WHERE year = 2014;
 A custom terminator word is set with `-t STR` (e.g. `-t ;;`) or `set terminator
 STR`.
 
-This isql batch input is a **deliberate, documented divergence** (tenets 2 and
-8) from the original `ddbsh`, which executed each statement as soon as it read a
-bare unquoted `;` interactively. The divergence is additive and lives only at
+This isql batch input is a **deliberate, documented divergence** from the
+original `ddbsh`, which executed each statement as soon as it read a bare
+unquoted `;` interactively. The divergence is additive and lives only at
 the CLI layer: the engine still parses `;`-terminated statements, so the golden
 `.exp` command strings (all `;`-terminated and flushed by EOF) produce
 byte-identical output.

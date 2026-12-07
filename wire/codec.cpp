@@ -4,7 +4,7 @@
 // codec.cpp — AWS JSON 1.0 request serialization (the ddbsh-wire component).
 //
 // Reproduces, byte-for-byte and SDK-free, what the AWS SDK adapter's
-// SerializePayload() emits for each in-scope request.
+// SerializePayload() emits for each request it serializes.
 // Two things determine those bytes and both are reproduced here:
 //
 //   1. FIELD ORDER + PRESENCE. The SDK serializes a request by calling its

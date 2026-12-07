@@ -76,8 +76,8 @@
 # Tunables (env): DDBSH_WAIT_CEILING (seconds, default 900 = 15m),
 #                 DDBSH_WAIT_CADENCE (seconds, default 5).
 #
-# TODO(portability): POSIX bash + AWS CLI; a Windows test-runner equivalent is
-# Step-2 infra (the golden suite is not run on Windows yet).
+# TODO(portability): POSIX bash + AWS CLI; a Windows test runner would need an
+# equivalent (the golden suite is not run on Windows yet).
 
 set -uo pipefail
 
