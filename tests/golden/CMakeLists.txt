@@ -41,8 +41,10 @@
 # the engine was retired). The families taken from v0.8.1 keep the original's
 # expected outputs, except the few .exp files re-recorded for a deliberate
 # divergence, each noted in its family. The families added for commands the
-# original supports (explain, show, help) recorded theirs from the original
-# ddbsh (the production `ddbsh-old` binary) before its engine was retired. The
+# original supports (explain, show, help) recorded most of theirs from a build
+# of the original ddbsh before its engine was retired; the exceptions (the
+# AUTHORED explain goldens, the three re-recorded HELP goldens, and SHOW
+# CONNECTION, which the original lacks) are noted in those families. The
 # families for features or behavior the original lacks carry goldens authored
 # on real DynamoDB.
 #

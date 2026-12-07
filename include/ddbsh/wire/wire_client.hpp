@@ -125,8 +125,9 @@ protected:
     /// The backoff sleep, shared by the two table waiters and the retry path.
     /// Default: emscripten_sleep under Asyncify (so the browser event loop keeps
     /// turning and the transport's fetch makes progress),
-    /// std::this_thread::sleep_for on the host. The single platform `#if` in
-    /// WireClient lives in this one method; nothing else is platform-coupled. A
+    /// std::this_thread::sleep_for on the host. This method is WireClient's
+    /// only platform-specific code (its `#if`, plus the matching conditional
+    /// include of <emscripten/emscripten.h> in wire_client.cpp). A
     /// test overrides it to a no-op so the waiter and retry loops run instantly
     /// (no real sleep in CI).
     virtual void backoff_sleep(std::chrono::milliseconds interval);

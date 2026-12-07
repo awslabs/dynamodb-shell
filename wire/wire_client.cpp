@@ -51,11 +51,11 @@ Error compose_wire_error(const char* prefix, const char* sep, const Error& e) {
     return Error{Errc::service_error, std::move(composed), e.service_error_name, e.request_id};
 }
 
-// Coarse retry classification for the waiters. The wire transport
+// Coarse retry classification, used by send_retrying (so by every operation
+// routed through it) and by the two waiters' poll loops. The wire transport
 // surfaces only the `__type` exception NAME, not the SDK's ShouldRetry(), so
-// recognize the common transient names as "keep polling" and treat everything
-// else as terminal. Acceptable because the in-browser backend settles in one
-// or two polls.
+// recognize the common transient names as retryable and treat every other
+// name as terminal.
 bool is_transient_wire_error(const std::string& name) {
     return name == "ThrottlingException" || name == "ProvisionedThroughputExceededException" ||
            name == "RequestLimitExceeded" || name == "InternalServerError" ||
@@ -64,7 +64,7 @@ bool is_transient_wire_error(const std::string& name) {
 }
 
 // serialize -> send -> parse for an op whose response maps straight to its
-// *Out (no composed error, no paging). Now routes through send_retrying so a
+// *Out (no composed error, no paging). It routes through send_retrying so a
 // retryable service error is retried; defined as a WireClient member
 // (below) so it can reach the retry seam.
 
@@ -75,9 +75,9 @@ bool is_transient_wire_error(const std::string& name) {
 Result<std::string> WireClient::send_retrying(std::string_view operation, std::string_view body) {
     // One send with bounded exponential-backoff-plus-full-jitter retry on a
     // retryable service error. On success, a non-retryable error, or an
-    // opaque transport failure the first send's bytes are returned unchanged, so
-    // every currently-green path is byte-for-byte and call-count unchanged; the
-    // retry arm is reachable only when a transient `__type` body comes back.
+    // opaque transport failure the first send's bytes are returned unchanged,
+    // after exactly one send; the retry arm is reachable only when a transient
+    // `__type` body comes back.
     for (unsigned attempt = 0;; ++attempt) {
         auto resp = transport_.send(operation, body);
         if (!resp) {

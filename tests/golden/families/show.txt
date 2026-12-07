@@ -4,9 +4,10 @@
 # show.txt — golden-parity family for CONNECT, SHOW CREATE TABLE, SHOW LIMITS,
 # SHOW VERSION and SHOW CONNECTION.
 #
-# Expected outputs recorded from the original ddbsh (production `ddbsh-old`
-# oracle) where a byte-exact golden is stable; SHOW LIMITS uses a structural
-# regex (see below).
+# Expected outputs recorded from the original ddbsh (a build of the C++11
+# program) where a byte-exact golden is stable; SHOW VERSION, SHOW LIMITS and
+# SHOW CONNECTION (which the original lacks) use structural regexes (see
+# below).
 #
 #   iconnect   — CONNECT "<region>": reconnects the client and prints the
 #                CONNECT status token. Deterministic (no live resource).

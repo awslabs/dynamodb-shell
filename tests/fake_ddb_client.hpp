@@ -430,7 +430,7 @@ public:
         return UpdateContinuousBackupsOut{};
     }
 
-    // ---- Backup / Restore (2f) ---------------------------------------------
+    // ---- Backup / Restore --------------------------------------------------
 
     /// The CreateBackup requests issued, in order.
     const std::vector<CreateBackupIn>& create_backup_requests() const {

@@ -116,20 +116,25 @@ vendored files.
 - **The backend is real DynamoDB** (us-east-1, plus us-east-2 and us-west-1
   for the global-tables family) through the standard AWS chain (`~/.aws`,
   `AWS_PROFILE`, `AWS_REGION`); the cross-account family uses the `cross-acct`
-  profile. There is no DynamoDB Local and no endpoint override:
-  `devtools/run-tests` does not check `DDBSH_ENDPOINT_OVERRIDE`, so make sure
-  it is unset (the web golden and Python gates refuse it).
+  profile. There is no DynamoDB Local and no endpoint override. Make sure no
+  override is set: `DDBSH_ENDPOINT_OVERRIDE`, and the AWS SDK for C++'s own
+  `AWS_ENDPOINT_URL`, `AWS_ENDPOINT_URL_DYNAMODB` and the `endpoint_url`
+  settings in `~/.aws/config`. `devtools/run-tests` checks none of them; the
+  web golden and Python gates refuse only `DDBSH_ENDPOINT_OVERRIDE`.
 - **Runs cost money and are irreversible.** The suite creates and drops real
   tables (provisioned throughput, global-table replicas, backups) in the
   account you point it at: use a dedicated test account. Table names are
   fixed, so only one golden run (native, web or Python) may run in an account
-  at a time; the scripts take a shared lock (`build-golden.lock`) on one
-  machine. Do not interrupt a run: a run that stops mid-family can leave a
+  at a time. On one machine the scripts take an exclusive lock on
+  `build-golden.lock` with `flock -n` and refuse to start while another run
+  holds it; where `flock(1)` is missing (stock macOS) they only print a
+  warning. Do not interrupt a run: a run that stops mid-family can leave a
   table, or an index still building, that makes a later run fail.
-- **Verify the target echo.** Before any test runs, the script prints the
-  commit, region, endpoint, access key id and caller ARN. The endpoint line is
-  fixed text; the caller ARN shows which account the run uses. Stop if the account is not the one
-  you meant.
+- **Check the account before you start.** Run `aws sts get-caller-identity`
+  (and `--profile cross-acct`) first. The script then prints a target echo
+  (commit, region, endpoint, access key id, caller ARN) and starts the tests
+  at once, so the echo is a record to check afterwards, not a prompt. Its
+  endpoint line is fixed text.
 - **No test is skipped.** A missing credential or tool is an infrastructure
   failure to fix, not a reason to skip.
 - **Artifacts** land in `test-results/`, named by the HEAD short hash:
@@ -138,10 +143,12 @@ vendored files.
   gates). The hash is HEAD's, so a run on a tree with uncommitted changes
   does not test that commit.
 - **CI runs part of this, in its own AWS accounts** (`docs/CI.md`):
-  `devtools/run-tests` (the golden and native unit suites), the offline web
-  gates, and the Python offline and live pytest suites. `--web-golden`, the
-  live web smoke and `--python` run only locally. GitHub Actions signs in
-  through OIDC, and local runs never use those accounts.
+  `devtools/run-tests` for the golden suite only (with `DDBSH_SKIP_NATIVE`),
+  the native unit tests through `ctest --preset linux-debug` and
+  `ctest --preset linux-sanitize`, the offline web gates, and the Python
+  offline and live pytest suites. `--web-golden`, the live web smoke and
+  `--python` run only locally. GitHub Actions signs in through OIDC, and
+  local runs never use those accounts.
 - **Native unit tests** (GoogleTest, offline, zero cost) are the fastest
   signal while iterating; they include the EXPLAIN-via-`FakeDDBClient`
   fidelity tests and `engine_boundary_check`.
@@ -217,12 +224,17 @@ engine still parses `;`-terminated statements.
 
 ## Git workflow
 
-- Work on a `dev/<slug>` branch and open a pull request to `main`; `main` is
-  protected, so changes land only through pull requests.
+- Work on a branch (in a fork, as `CONTRIBUTING.md` describes) and open a
+  pull request to `main`; `main` is protected, so changes land only through
+  pull requests.
 - Commit early and often; imperative first line ≤72 chars.
-- Every source file carries the Apache-2.0 header used by the existing files
-  (see `LICENSE`); vendored third-party files keep their upstream headers, and
-  JSON files and the byte-exact golden data carry none.
+- Every first-party source file carries the two-line Apache-2.0 header the
+  existing files use (`Copyright 2026 ddbsh reimplementation contributors.`
+  and `SPDX-License-Identifier: Apache-2.0`). Vendored third-party files keep
+  their upstream headers. JSON files and the `.exp` results carry none, and
+  neither do the twelve family manifests and eight `.sql` seeds carried over
+  from v0.8.1 (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …); the
+  families and seeds written for the reimplementation carry the header.
 
 ## Versioning
 
@@ -231,8 +243,8 @@ The project has a single version, in `CMakeLists.txt`
 version, so every merge is a unique version; minor and major bumps are the
 maintainers' call. A bump also updates the version shown in `README.md`,
 `docs/PYTHON.md`, `docs/configurations/` and `docs/reference/control.md`, and
-the version and `ddbsh==` pin in `python/alias/pyproject.toml`
-(`python/tests/test_alias.py` checks them). The unit tests derive the expected
+the version and `ddbsh==` pin in `python/alias/pyproject.toml` (which
+`python/tests/test_alias.py` checks). The unit tests derive the expected
 version from `ddbsh::version()`. A maintainer tags the merge commit on `main`
 `v<MAJOR>.<MINOR>.<PATCH>`, which publishes the site and the PyPI packages
 (`docs/CI.md`).

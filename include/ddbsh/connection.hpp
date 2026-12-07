@@ -325,7 +325,7 @@ private:
 /// The embedding handle: open over an injected IDDBClient, submit statements,
 /// walk results. Move-only; closure is RAII. A single Connection is NOT
 /// thread-safe for concurrent use (it holds the engine's per-session alias
-/// counter and schema cache); the contract is N threads / N connections.
+/// counter); the contract is N threads / N connections.
 /// Multiple Connections coexist safely.
 class Connection {
 public:

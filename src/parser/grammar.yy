@@ -4,8 +4,9 @@
  * grammar.yy — the engine grammar (bison C++ lalr1.cc skeleton).
  *
  * The token set is the COMPLETE set the tokenizer produces: the original
- * parser.y token list, one for one, plus the tokens for SHOW CONNECTION and
- * vector search (K_CONNECTION, K_VSI, K_VECTOR, K_NEAREST, ...). The productions build the owning
+ * parser.y token list, one for one, plus END and SEMICOLON and the tokens for
+ * SHOW CONNECTION and vector search (K_CONNECTION, K_VSI, K_VECTOR,
+ * K_NEAREST, ...). The productions build the owning
  * AST for every command family. A token declared but unused does not fail the
  * build (the generated TU is compiled -Wno-error).
  *

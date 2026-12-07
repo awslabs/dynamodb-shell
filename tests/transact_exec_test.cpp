@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// transact_exec_test.cpp — 2d transaction tests (parse + execute, offline).
+// transact_exec_test.cpp — transaction tests (parse + execute, offline).
 //
 // Exercises the transaction family through the public Session API + the
 // FakeDDBClient:

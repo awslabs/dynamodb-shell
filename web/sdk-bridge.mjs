@@ -235,8 +235,8 @@ export function createSdkBridge({
                 // overlapping the first (none today: one request in flight)
                 // takes the fallback path, with one exception: while retry A
                 // holds the observer and awaits the inner strategy, a retry B
-                // on the same client also runs the
-                // hooked computeNextBackoffDelay, which calls A's observer.
+                // on the same client also runs the hooked
+                // computeNextBackoffDelay, which calls A's observer.
                 // If B's retry count equals A's, A raises its event at B's
                 // time with B's delay, and A's own computation then finds
                 // `pending.raised` and raises nothing. This needs two

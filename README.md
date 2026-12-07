@@ -41,12 +41,14 @@ standard AWS chain):
 ./build/ddbsh -c 'select * from Movies where year = 2014;'
 ```
 
-Or start the interactive shell and type SQL-like statements terminated by `;`:
+Or start the interactive shell, type SQL-like statements terminated by `;`,
+and run them with `go` on a line of its own:
 
 ```
 $ ddbsh
 ddbsh - version 0.12.10
 us-east-1> show tables;
+us-east-1> go
 ```
 
 ## The three configurations at a glance

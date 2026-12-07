@@ -307,12 +307,14 @@ struct SelectCmd {
 ///   * arithmetic:         `#lhs = #b +/- :v`  (rhs_attribute + op + rhs_value)
 ///   * if_not_exists:      `#lhs = if_not_exists(#p, :v)`  (if_not_exists_*)
 /// NOTE on if_not_exists (fidelity): `if_not_exists` is a live token, not a
-/// dead one. It is in the oracle's keyword table (ddbsh/parser/keywords.cpp,
-/// added on top of v0.8.1 in commit d89947e) and ours (src/parser/lexer.l), the
-/// original grammar wires it, and the golden `iut-ifne-*.exp` prove the
-/// original emits `SET #a = if_not_exists(#a,:v)`. Supporting it is therefore
-/// fidelity, not a divergence; it is implemented here so the iut- family
-/// matches the golden byte-for-byte.
+/// dead one. v0.8.1's grammar (ddbsh/parser/parser.y) has the
+/// K_IF_NOT_EXISTS rule, but its keyword table lacked the word; commit
+/// d89947e, a fix to the C++11 program made before that program was removed,
+/// added it to ddbsh/parser/keywords.cpp and recorded the golden
+/// `iut-ifne-1.exp`, which pins `SET #a = if_not_exists(#a,:v)`. Ours lexes it
+/// in src/parser/lexer.l. Supporting it is therefore fidelity to the goldens,
+/// not a divergence; it is implemented here so the iut- family matches the
+/// golden byte-for-byte.
 struct UpdateSetElement {
     std::string lhs;                           ///< lee_lhs path (dotted/subscripted ok)
     std::string op;                            ///< "" | "+" | "-" (arithmetic operator)
@@ -403,9 +405,10 @@ struct AlterTtlCmd {
 /// sharing the one StatementKind::alter_table. `enabled` sets the
 /// PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled flag. On success
 /// the executor emits the `ALTER` status token; EXPLAIN serializes the request
-/// under the quirky label `UpdateContinuousBackupsRequest(...)` — the ONLY
-/// EXPLAIN label in the original that carries a `Request` suffix (the original
-/// pitr.cpp printf).
+/// under the quirky label `UpdateContinuousBackupsRequest(...)` — one of the
+/// two EXPLAIN labels in the original that carry a `Request` suffix (the
+/// original pitr.cpp printf; the other is RESTORE-to-PITR's
+/// `RestoreTableToPointInTimeRequest(...)`).
 struct AlterPitrCmd {
     std::string table;
     bool enabled = false;

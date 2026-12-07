@@ -55,8 +55,8 @@ Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client
 
 /// Execute an ALTER TABLE SET PITR ENABLED|DISABLED (UpdateContinuousBackups;
 /// the original CUpdatePITRCommand). On success -> StatusOutcome{"ALTER"}; under
-/// EXPLAIN -> one `UpdateContinuousBackupsRequest(...)` block (the sole EXPLAIN
-/// label the original gives a `Request` suffix), NO trailing status.
+/// EXPLAIN -> one `UpdateContinuousBackupsRequest(...)` block (one of the two
+/// EXPLAIN labels the original gives a `Request` suffix), NO trailing status.
 /// A service failure is returned as an Error (the IDDBClient implementation
 /// composes the byte-exact "Setting PITR failed. ..." message).
 Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& client, bool explain);

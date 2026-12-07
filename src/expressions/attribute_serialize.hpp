@@ -21,8 +21,7 @@
 // retained only for base-class faithfulness; its byte output is pinned as the
 // engine's own contract by expression_test.cpp `SerializeAttribute.
 // NullSymbolTablePathBytes` so the retained code cannot silently rot. It is NOT
-// golden-relevant (no command surfaces it), so the earlier TODO(fidelity) to
-// byte-verify against a live SDK path and pin a golden is retired as moot.
+// golden-relevant: no command surfaces it.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_ATTRIBUTE_SERIALIZE_HPP
 #define DDBSH_SRC_EXPRESSIONS_ATTRIBUTE_SERIALIZE_HPP

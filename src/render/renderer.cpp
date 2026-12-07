@@ -388,8 +388,8 @@ std::string render_value(const Value& v) {
             return out.empty() ? "{}" : out + "}";
         }
         default:
-            // Sets (SS/NS/BS) and binary (B) are not reachable via the supported
-            // commands; the original likewise rendered them "Unknown Type".
+            // Sets (SS/NS/BS) and binary (B): the original rendered them
+            // "Unknown Type" too (the ifmt-default golden pins it).
             return "Unknown Type";
     }
 }

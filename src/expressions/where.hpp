@@ -76,8 +76,7 @@ public:
     /// prefix element, and the whole clause is query-safe against the chosen
     /// pk ∪ prefix. Returns the plan, or nullopt to signal "Scan". Replaces the
     /// original's can_query_table/can_query_index + separate key-condition
-    /// recompute with ONE computation reused for rendering. For a single-key
-    /// schema it reduces to the original's behavior byte-for-byte.
+    /// recompute with ONE computation reused for rendering.
     ///
     /// When the clause is not query-safe only because of a not-equal on the
     /// last prefix attribute, the plan splits it into two Queries (see

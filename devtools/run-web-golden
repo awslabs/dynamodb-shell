@@ -40,8 +40,8 @@
 # Env: AWS_REGION (default us-east-1), DDBSH_WEB_CRED_SECONDS (STS lifetime,
 # default 7200), DDBSH_WEB_GOLDEN_BUILD_DIR, plus devtools/lib-web.sh's.
 #
-# Must not run concurrently with devtools/run-tests (shared lock): both suites
-# create and drop the same ddbsh_test_* tables.
+# Must not run concurrently with devtools/run-tests (both take one exclusive
+# lock): both suites create and drop the same ddbsh_test_* tables.
 #
 # WARNING: this talks to a real AWS account. create/insert/update/delete/drop
 # operate on real tables and data, incur real cost, and are irreversible. Use a

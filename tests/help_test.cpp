@@ -11,8 +11,10 @@
 //   * a single-line topic (HELP COMMIT) and a blank-line-bearing topic
 //     (HELP SHOW VERSION) round-trip verbatim — covering the help_lines split
 //     at both the no-trailing-blank and embedded-blank boundaries.
-// The remaining 28 forms are proven byte-for-byte against the `ddbsh-old`
-// oracle by the golden/parity path; here we assert the engine-side contract.
+// Every HELP form also has a golden (28 in tests/golden/families/help.txt);
+// all but HELP CREATE TABLE, ALTER TABLE and SELECT match the original
+// byte-for-byte (help.txt says why those three diverge). Here we assert the
+// engine-side contract.
 
 #include <string>
 

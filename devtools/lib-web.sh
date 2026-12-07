@@ -22,8 +22,9 @@
 #                        streaming.test.mjs (the built ddbsh.wasm with stub
 #                        hooks) and package.test.mjs; against the sources, the
 #                        browser-storage gate and the upload-command drift
-#                        gate (deploy.sh vs docs/HOSTING.md). Needs WEB_OUT and NODE_BIN. Every
-#                        caller runs the same set: run-web-smoke,
+#                        gate (deploy.sh vs docs/HOSTING.md). Needs WEB_OUT
+#                        and NODE_BIN. Every caller runs the same set:
+#                        run-web-smoke,
 #                        run-web-golden and CI (.github/workflows/
 #                        web-bundle.yml). Returns nonzero on any failure.
 #

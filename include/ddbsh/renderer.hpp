@@ -41,9 +41,11 @@ public:
     /// newline rules per outcome kind).
     std::string render(const ExecOutcome& outcome) const;
 
-    /// The STDERR portion of a success outcome. Only a transaction's
-    /// diagnostics (the non-reducible-SELECT message) use this channel;
-    /// every other outcome returns the empty string. The CLI writes render()
+    /// The STDERR portion of a success outcome: the diagnostics a
+    /// StatusOutcome or a TransactOutcome carries (for a transaction, the
+    /// non-reducible-SELECT message), one per line, collected from each part
+    /// of a MultiOutcome; every other outcome returns the empty string. The
+    /// CLI writes render()
     /// to stdout and render_stderr() to stderr, so a transaction's `ABORT`
     /// (stdout) and its diagnostics (stderr) land on the right streams while
     /// the golden harness (which merges and -s sorts both) still matches. This

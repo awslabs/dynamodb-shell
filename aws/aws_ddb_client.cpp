@@ -377,7 +377,7 @@ Aws::DynamoDB::Model::ScanRequest build_scan(const ScanIn& in) {
 
 // RETURN VALUES selector -> SDK enum. Threaded into PutItem (REPLACE) and
 // UpdateItem/DeleteItem; the returned-item display is rendered from the *Out
-// attributes (2g).
+// attributes.
 Aws::DynamoDB::Model::ReturnValue to_sdk_return_value(ReturnValue rv) {
     switch (rv) {
         case ReturnValue::all_old:
@@ -1359,7 +1359,7 @@ Aws::DynamoDB::Model::UpdateContinuousBackupsRequest build_update_continuous_bac
     return request;
 }
 
-// ---- Backup / Restore request builders (2f) --------------------------------
+// ---- Backup / Restore request builders -------------------------------------
 
 Aws::DynamoDB::Model::CreateBackupRequest build_create_backup(const CreateBackupIn& in) {
     Aws::DynamoDB::Model::CreateBackupRequest request;
@@ -1530,7 +1530,7 @@ Result<UpdateContinuousBackupsOut> AwsDDBClient::update_continuous_backups(
     return UpdateContinuousBackupsOut{};
 }
 
-// ---- Backup / Restore ops (2f) ---------------------------------------------
+// ---- Backup / Restore ops --------------------------------------------------
 
 Result<CreateBackupOut> AwsDDBClient::create_backup(const CreateBackupIn& in) {
     auto request = build_create_backup(in);

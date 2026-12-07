@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // show_commands_exec_test.cpp — SHOW BACKUPS / SHOW LIMITS / SHOW CREATE TABLE
-// execution tests (2f).
+// execution tests.
 //
 // Exercises offline via FakeDDBClient:
 //   * SHOW BACKUPS rows + pagination + type/table filters;

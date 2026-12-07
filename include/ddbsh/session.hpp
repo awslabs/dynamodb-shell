@@ -71,8 +71,8 @@ struct ConnectionHint {
 
 /// The engine session: parse text into a Statement, execute a Statement
 /// against the injected IDDBClient. One Session is NOT thread-safe for
-/// concurrent use (it holds the per-session alias-prefix counter and schema
-/// cache); the contract is N threads / N sessions.
+/// concurrent use (it holds the per-session alias-prefix counter); the
+/// contract is N threads / N sessions.
 class Session {
 public:
     /// @param cfg     per-session configuration (region/endpoint).

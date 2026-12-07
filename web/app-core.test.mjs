@@ -246,7 +246,7 @@ console.log("createHistoryRecall");
     check(r.recalling === false, "down() did not start a recall");
 }
 {
-    // Nit regression: ArrowUp on empty history must not stash a draft (nothing
+    // Regression: ArrowUp on empty history must not stash a draft (nothing
     // older to recall), so a later ArrowDown stays a no-op and cannot wipe input.
     const r = createHistoryRecall(createHistory());
     check(r.up("typed") === null, "up() on empty history is a no-op (null)");

@@ -146,9 +146,9 @@ Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& clie
 
     if (explain) {
         // EXPLAIN serializes the UpdateContinuousBackups request under the
-        // quirky label `UpdateContinuousBackupsRequest(...)` — the ONLY EXPLAIN
-        // label the original gives a `Request` suffix (pitr.cpp printf) — with
-        // NO trailing status token.
+        // quirky label `UpdateContinuousBackupsRequest(...)` (pitr.cpp printf;
+        // RESTORE-to-PITR is the other Request-suffixed label) with NO
+        // trailing status token.
         auto body = client.explain_request(request);
         if (!body.has_value()) {
             return fail(body.error());

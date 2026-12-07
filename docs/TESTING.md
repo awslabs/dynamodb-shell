@@ -142,6 +142,6 @@ live suite after the golden suite ([CI](CI.md#the-python-packages)). The
 golden suite through `python -m ddbsh` runs only here.
 
 The native, web and Python golden suites create and drop the same
-`ddbsh_test_*` tables, so they must not run at the same time. Each takes a
-shared lock (`build-golden.lock`, via `flock` where available) and refuses to
-start while another runs.
+`ddbsh_test_*` tables, so they must not run at the same time. Each takes the
+same exclusive lock (`build-golden.lock`, via `flock -n`) and refuses to start
+while another holds it; where `flock` is missing it only prints a warning.

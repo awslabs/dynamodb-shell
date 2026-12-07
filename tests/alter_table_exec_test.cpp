@@ -566,8 +566,8 @@ TEST(AlterTableExec, ExplainSetPitrEmitsUpdateContinuousBackupsRequestLabelNoTra
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
-    // The EXPLAIN label carries the `Request` suffix — the ONLY EXPLAIN
-    // label the original gives one (pitr.cpp printf). No trailing status token.
+    // The EXPLAIN label carries the `Request` suffix (pitr.cpp printf; the
+    // RESTORE-to-PITR label is the other one). No trailing status token.
     auto out = session.run("explain alter table t set pitr enabled;");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
     EXPECT_EQ(render(*out), "UpdateContinuousBackupsRequest({\n   \"stub\":   \"explain\"\n})\n");

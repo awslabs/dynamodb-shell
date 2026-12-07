@@ -9,11 +9,12 @@
 # (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j) by driving the SHIPPING `ddbsh`
 # binary as a subprocess with legitimate production flags, then doing the
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
-# This lets the original golden family files and golden results
-# (ddbsh/tests/ddbsh-*.txt and ddbsh/tests/results/*.exp in v0.8.1, now
+# This lets the original golden family files and golden results (the
+# ddbsh/tests/*.txt manifests and ddbsh/tests/results/*.exp in v0.8.1, now
 # renamed per family under tests/golden/families/*.txt and
-# tests/golden/results/*.exp) be reused against the new engine with only the
-# changes their comments record: the CTest `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
+# tests/golden/results/*.exp) be reused against the reimplementation with only
+# the changes their comments record: the CTest
+# `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
 # script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #
 # Rationale: the harness tests exactly what ships (one input path, one build,
@@ -24,8 +25,8 @@
 # devtools/run-tests or the golden CMake project). DDBSH_SDK_LIB, if set, is
 # prepended to LD_LIBRARY_PATH so the AWS SDK shared libraries are found.
 #
-# Harness semantics (mirroring oracle ddbsh/main.cpp capture_output /
-# process_recording):
+# Harness semantics (mirroring capture_output / process_recording in the
+# oracle's ddbsh/ddbsh/main.cpp):
 #   * stdout and stderr of the shell are captured COMBINED (2>&1), matching the
 #     original's single-stream capture.
 #   * -q is ALWAYS passed to the shell (the original test binary defaults to
@@ -75,7 +76,7 @@ while getopts "c:f:T:R:sqedo:j:" opt; do
         s) sort_output=1 ;;
         e) abort_on_error=1 ;;
         q) : ;;  # always quiet; see shell_args below
-        d) : ;;  # debug no-op in the new engine
+        d) : ;;  # debug: accepted, no effect (as in the ddbsh CLI)
         *) echo "golden-runner: bad option" >&2; exit 2 ;;
     esac
 done

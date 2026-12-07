@@ -24,7 +24,7 @@ ddbsh::Session make_session(ddbsh::test::FakeDDBClient& client) {
 }
 
 TEST(WalkingPath, VersionIsSemantic) {
-    // The reimplementation version started at 0.9.1; bumped per merge. The
+    // The version is bumped per merge. The
     // exact value lives in CMake project(VERSION ...); assert it is present and
     // dotted rather than hard-coding a literal that rots on every patch bump.
     const std::string v = ddbsh::version();

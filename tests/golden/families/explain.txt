@@ -20,10 +20,10 @@
 #   EXPLAIN RESTORE TABLE ... FROM BACKUP
 #   EXPLAIN RESTORE TABLE ... FROM ... TO PITR
 #
-# The expected outputs were RECORDED FROM THE ORIGINAL ddbsh (the production
-# `ddbsh-old` oracle binary, driven through the golden harness) and are
-# reproduced byte-for-byte by the reimplementation. EXPLAIN output is
-# deterministic (no sort, no -s).
+# Except the blocks below marked AUTHORED, the expected outputs were RECORDED
+# FROM THE ORIGINAL ddbsh (a build of the C++11 program, driven through the
+# golden harness) and are reproduced byte-for-byte by the reimplementation.
+# EXPLAIN output is deterministic (no sort, no -s).
 #
 # EXPLAIN INSERT / EXPLAIN REPLACE are NOT here: their planner resolves the
 # table key schema via DescribeTable (same as EXPLAIN SELECT), so they

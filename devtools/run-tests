@@ -34,7 +34,7 @@
 #   devtools/run-tests                     # full suite (label: all)
 #   devtools/run-tests -R isel             # ctest regex filter (label derived)
 #   devtools/run-tests --suite select -R isel
-#   devtools/run-tests --full-engine       # route EVERY family to the new engine
+#   devtools/run-tests --full-engine       # the full suite as a measurement (exit 0)
 #   devtools/run-tests --web-golden        # the golden suite through the
 #                                          # browser edition (devtools/run-web-golden)
 #   devtools/run-tests --web-smoke         # the browser edition's quick gates
@@ -56,11 +56,11 @@
 #   AWS_PROFILE=p AWS_REGION=us-east-1 devtools/run-tests
 #
 # Modes:
-#   default        every family runs on the new engine (including the real
+#   default        every family runs on the shipping ddbsh (including the real
 #                  multi-region global-tables family); the gate exit
 #                  propagates (a golden or native failure fails the run).
 #                  This is the gate.
-#   --full-engine  same registration (all families on the new engine), but a
+#   --full-engine  same registration (all families on the shipping ddbsh), but a
 #                  MEASUREMENT: the exit code is forced to 0 so the parity
 #                  figure is read from the printed counts / artifact rather than
 #                  the gate. It registers the same families as the default
@@ -205,7 +205,8 @@ if [ "$WEB_GOLDEN" -eq 1 ]; then
 fi
 
 # The native and web golden suites share the ddbsh_test_* tables in one
-# account; hold the shared lock so they never overlap (devtools/lib-web.sh).
+# account; take the exclusive lock they all use so they never overlap
+# (devtools/lib-web.sh).
 # shellcheck source=devtools/lib-web.sh
 . "$REPO_DIR/devtools/lib-web.sh"
 web_golden_lock "$REPO_DIR"
@@ -242,7 +243,7 @@ SUMMARY_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.txt"
 # resolves the SDK via find_package(AWSSDK), so first-time configure must
 # be told the prefix; overridable via DDBSH_SDK_PREFIX.
 DDBSH_SDK_PREFIX="${DDBSH_SDK_PREFIX:-$HOME/.local/aws-sdk-cpp}"
-# Compiler: the prebuilt AWS SDK was compiled with gcc14; the new engine must
+# Compiler: the prebuilt AWS SDK was compiled with gcc14; ddbsh must
 # link against it with the same toolchain (default cc/c++ = gcc 11 fails to
 # resolve __cxa_call_terminate against the gcc14-built CRT static libs).
 # Overridable via CC/CXX for other environments.
@@ -258,7 +259,7 @@ REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 export AWS_REGION="$REGION"
 
 # --- Golden suite wiring -----------------------------------------------------
-# Every family runs on the new engine (the shipping `ddbsh` binary driven
+# Every family runs on the shipping `ddbsh` binary (driven
 # through the external harness in tests/golden/). The global-tables family
 # (real multi-region: primary us-east-2, replica us-west-1) is included too,
 # gated by region-aware ddbsh-wait settling polls.
@@ -268,7 +269,7 @@ GOLDEN_SRC="$REPO_DIR/tests/golden"
 GOLDEN_BUILD="${DDBSH_GOLDEN_BUILD_DIR:-$REPO_DIR/build-golden}"
 DDBSH_SDK_LIB="${DDBSH_SDK_LIB:-$DDBSH_SDK_PREFIX/lib64}"
 
-# --- Build: new engine (runs every family via the golden harness) -----------
+# --- Build: the shipping ddbsh (runs every family via the golden harness) ---
 if [ ! -f "$ENGINE_BUILD/CMakeCache.txt" ]; then
     echo "=== Configuring new-engine build (no CMakeCache at $ENGINE_BUILD) ==="
     cmake -S "$ENGINE_SRC" -B "$ENGINE_BUILD" \
@@ -335,7 +336,7 @@ if [ "$ACCESS_KEY_ID" = "(unresolved)" ]; then
 fi
 
 # --- Run --------------------------------------------------------------------
-# A single golden run: every family on the new engine via the harness
+# A single golden run: every family on the shipping ddbsh via the harness
 # (including the global-tables family). CTEST_ARGS (e.g. -R isel)
 # filter the registered set. The pass/fail is the suite result (unless
 # --full-engine forces RC=0 as a measurement).
