@@ -74,10 +74,10 @@ bool is_transient_wire_error(const std::string& name) {
 
 Result<std::string> WireClient::send_retrying(std::string_view operation, std::string_view body) {
     // One send with bounded exponential-backoff-plus-full-jitter retry on a
-    // retryable service error. On success, a non-retryable error, or an
-    // opaque transport failure the first send's bytes are returned unchanged,
-    // after exactly one send; the retry arm is reachable only when a transient
-    // `__type` body comes back.
+    // retryable service error. On success, a non-retryable error document, or
+    // an opaque transport failure, the first send's result (bytes or transport
+    // Error) is returned unchanged, after exactly one send; the retry arm is
+    // reachable only when a transient `__type` body comes back.
     for (unsigned attempt = 0;; ++attempt) {
         auto resp = transport_.send(operation, body);
         if (!resp) {
@@ -156,9 +156,9 @@ Result<void> WireClient::connect(const std::string& region, const std::string& e
     region_ = region;
     endpoint_ = endpoint;
     // Forward the new target to the transport so a backend-bound transport (the
-    // browser edition's JS SDK bridge) can re-target before the next send().
-    // The default Transport::on_connect is a no-op success, so the
-    // host test doubles are unaffected. CONNECT is best-effort: the Session
+    // browser edition's JS SDK bridge, the Python edition's botocore client)
+    // can re-target before the next send(). The default Transport::on_connect
+    // is a no-op success. CONNECT is best-effort: the Session
     // ignores this result (the original's reconnect() was non-fatal), so a
     // refused reconnect still records the new region/endpoint locally (the
     // browser transport then fails closed).

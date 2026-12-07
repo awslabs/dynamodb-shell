@@ -19,8 +19,9 @@
 // residual WHERE predicate re-asserts on every write (optimistic concurrency).
 // A ConditionalCheckFailed is DATA (a ccf counter increment), not an error;
 // any other service error aborts the command without emitting the accounting
-// line. Success emits ONE BulkWriteOutcome{verb, read, modified,
-// ccf} (rendered `(n read, m modified, k ccf)`).
+// line. Success emits one final BulkWriteOutcome{verb, read, modified,
+// ccf} (rendered `(n read, m modified, k ccf)`), preceded, with RETURN VALUES,
+// by one partial fragment per returned item.
 //
 // Alias-prefix ordering (the original's; byte-fidelity pinned by iut-3 /
 // iut-25): the write-request SymbolTable consumes the FIRST prefix, the

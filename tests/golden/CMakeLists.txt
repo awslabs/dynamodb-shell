@@ -18,8 +18,9 @@
 #                 vector-filters, cross-account, explain, show, help, formats,
 #                 contains, not-equal, statement-end,
 #                 global-tables, test-cleanup, test-cleanup-last). The
-#                 original add_test lines are reused with only the changes
-#                 their comments record; `ddbshtest` is an IMPORTED target
+#                 original add_test lines are reused; seed paths go through
+#                 ${DATA}, and other changes are recorded in their comments;
+#                 `ddbshtest` is an IMPORTED target
 #                 that resolves to the harness (see below).
 #   results/    — ALL golden `.exp` files (the relocated original suite goldens
 #                 merged with the reimplementation-authored goldens; byte-

@@ -5,8 +5,8 @@
 //
 // Proves the serialize -> send -> parse pipeline for each data-plane op (a
 // host round-trip, offline), the ccf and transport-failure error paths, the
-// SDK-free EXPLAIN, and that the former control-plane stubs now drive the
-// transport. The CannedTransport both scripts the response and records the
+// SDK-free EXPLAIN, and that the control-plane ops drive the transport. The
+// CannedTransport both scripts the response and records the
 // exact (operation, body) the client produced, so the request bytes are
 // asserted too.
 
@@ -216,10 +216,10 @@ TEST(WireClient, ExplainRestoreToPitrRejectsBadTimestamp) {
     EXPECT_TRUE(transport.calls().empty());
 }
 
-// ---- the former stubs now drive the transport -----------------------------
+// ---- the control-plane ops drive the transport ----------------------------
 // (full control-plane / transaction / waiter coverage lives in
-// wire_client_control_test.cpp). This asserts the ops are no longer
-// not_implemented: each now serializes and calls the transport.
+// wire_client_control_test.cpp). This asserts each op serializes and calls
+// the transport (none returns not_implemented).
 
 TEST(WireClient, ControlPlaneOpsDriveTheTransport) {
     CannedTransport transport;

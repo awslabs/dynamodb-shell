@@ -238,7 +238,7 @@ console.log("historyRemovedElsewhere");
 // ---- createHistoryRecall ---------------------------------------------------
 console.log("createHistoryRecall");
 {
-    // Regression: ArrowDown while NOT recalling must be a no-op and
+    // ArrowDown while NOT recalling must be a no-op and
     // must never wipe the live buffer.
     const r = createHistoryRecall(createHistory({ entries: ["a", "b"] }));
     check(r.recalling === false, "recall starts idle");
@@ -246,7 +246,7 @@ console.log("createHistoryRecall");
     check(r.recalling === false, "down() did not start a recall");
 }
 {
-    // Regression: ArrowUp on empty history must not stash a draft (nothing
+    // ArrowUp on empty history must not stash a draft (nothing
     // older to recall), so a later ArrowDown stays a no-op and cannot wipe input.
     const r = createHistoryRecall(createHistory());
     check(r.up("typed") === null, "up() on empty history is a no-op (null)");

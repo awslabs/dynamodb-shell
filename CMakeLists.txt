@@ -25,9 +25,10 @@
 # C++23 is required for std::expected.
 #
 # NOTE: the reimplementation owns the whole tree (include/ src/ cli/ tests/).
-# The original C++11 ddbsh engine — the fidelity oracle and golden-regeneration
-# source — is not in the working tree; it is preserved in git history under the
-# v0.8.1 tag (`git show v0.8.1:ddbsh/<path>`). Its golden contract lives in
+# The original C++11 ddbsh engine — the fidelity oracle — is not in the
+# working tree; it is preserved in git history under the v0.8.1 tag
+# (`git show v0.8.1:ddbsh/<path>`), and as fixed before its removal in
+# 7dba487, the parent of 34ea30b. Its golden contract lives in
 # tests/golden and remains the regression contract, exercised by
 # devtools/run-tests (the standalone tests/golden CMake project) against real
 # DynamoDB.

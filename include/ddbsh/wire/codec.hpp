@@ -13,10 +13,10 @@
 //
 // WHY THIS EXISTS. Apart from this codec, the only C++ AWS-JSON-1.0
 // serializer in the tree is the AWS SDK for C++'s SerializePayload(), reached
-// through ddbsh::aws (DDBSH_BUILD_AWS). A DDBSH_BUILD_AWS=OFF build — the
-// Emscripten target — would have NO C++ serializer at all. ddbsh-wire
-// supplies one, SDK-free, for both the live wire transport and SDK-free
-// EXPLAIN.
+// through ddbsh::aws (DDBSH_BUILD_AWS). A DDBSH_BUILD_AWS=OFF build (the
+// Emscripten target, the Python wheel) would have NO C++ serializer at all.
+// ddbsh-wire supplies one, SDK-free, for both the live wire transport and
+// SDK-free EXPLAIN.
 //
 // BYTE-PARITY CONTRACT. serialize(in).body must be byte-identical to the AWS
 // SDK adapter's SerializePayload() for the same request, so (a) the live path

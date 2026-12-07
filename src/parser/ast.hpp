@@ -11,7 +11,8 @@
 // with no leak. Nodes carry only SDK-free data (strings/bools/ddbsh::Value),
 // keeping the model free of any AWS type.
 //
-// Each command is one alternative in CommandNode; ALTER TABLE has four
+// Each command family is one alternative in CommandNode (INSERT/REPLACE,
+// UPDATE/UPSERT and both RESTORE forms each share one); ALTER TABLE has four
 // (AlterTableCmd, AlterTtlCmd, AlterPitrCmd, AlterReplicaCmd).
 
 #ifndef DDBSH_SRC_PARSER_AST_HPP

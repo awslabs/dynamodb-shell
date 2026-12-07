@@ -9,8 +9,9 @@
 //
 // ExecOutcome (below) is a variant with one alternative per observable shape:
 // status tokens, reports, empty input, SELECT rows, INSERT/REPLACE tokens,
-// EXPLAIN blocks, bulk UPDATE/UPSERT/DELETE accounting, transactions, vector
-// search results, and MultiOutcome, the buffered form of several fragments.
+// EXPLAIN blocks, bulk UPDATE/UPSERT/DELETE accounting, transaction outcomes
+// and read-transaction items, vector search results, and MultiOutcome, the
+// buffered form of several fragments.
 
 #ifndef DDBSH_EXEC_OUTCOME_HPP
 #define DDBSH_EXEC_OUTCOME_HPP
@@ -196,7 +197,8 @@ struct MultiOutcome;  // defined below (recursive variant member)
 ///     composed "Transaction failed. ..." Error (exit nonzero) — the ABORT
 ///     token on stdout precedes the CLI's stderr error render.
 /// `diagnostics` are byte-exact messages the CLI writes to STDERR (the
-/// non-reducible-SELECT message); the `token` (`ABORT`) goes to STDOUT.
+/// message saying why an inner SELECT cannot be used); the `token` (`ABORT`)
+/// goes to STDOUT.
 /// The golden harness captures both streams merged and -s sorts them, so
 /// itxt-2's two lines match while a real terminal still separates them.
 struct TransactOutcome {

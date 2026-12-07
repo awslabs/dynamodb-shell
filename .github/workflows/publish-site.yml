@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # publish-site.yml — publish the browser edition to the project's site,
-# https://www.ddbsh.org/, for every numbered release tag.
+# https://www.ddbsh.org/, when a numbered release tag is pushed (only the
+# newest numbered tag on main is published).
 #
 #   bundle   builds, packages and checks the bundle from the tagged commit
 #            (the reusable web-bundle.yml, the same build pull requests run).

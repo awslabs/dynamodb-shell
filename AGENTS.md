@@ -20,7 +20,8 @@ A SQL-like interactive shell for Amazon DynamoDB, delivered as:
 - **An engine library** (`libddbsh`, CMake target `ddbsh`): lexer, parser,
   command model, expression engine, SQL→API planner, execution behind an
   injected client (`ddbsh::IDDBClient`), and output/EXPLAIN formatting.
-  **SDK-free and terminal-free** public API under `include/ddbsh/`.
+  **SDK-free and terminal-free** public API in `include/ddbsh/*.hpp` (the
+  SDK-dependent headers are under `include/ddbsh/aws/`).
 - **Clients:** `ddbsh::aws` (`aws/`, the AWS SDK for C++ client) and
   `ddbsh::wire` (`wire/`, an SDK-free AWS JSON 1.0 codec and client).
 - **A thin CLI** (CMake target `ddbsh-cli`, installed as the executable
@@ -32,10 +33,11 @@ A SQL-like interactive shell for Amazon DynamoDB, delivered as:
   `pyproject.toml`).
 
 The original C++11 `ddbsh` (upstream tag `v0.8.1`) is the **fidelity oracle**:
-its golden output is the byte-for-byte reference. Its sources are not in the
-working tree; read them from git history with `git show v0.8.1:ddbsh/<path>`.
-Its golden contract (family files, `.exp` results, `.sql` seeds, `ddbsh-wait`)
-lives in `tests/golden/` and remains the regression contract.
+its golden output is the reference the goldens hold this code to. Its sources
+are not in the working tree; read them from git history with
+`git show v0.8.1:ddbsh/<path>`. The golden contract derived from it (family
+files, `.exp` results, `.sql` seeds, the `ddbsh-wait` helper) lives in
+`tests/golden/` and remains the regression contract.
 
 ## Repository layout
 
@@ -96,12 +98,13 @@ git ls-files -z '*.cpp' '*.hpp' '*.h' '*.cc' '*.c' | xargs -0 clang-format --dry
 
 The build uses warnings-as-errors (`-Wall -Wextra -Werror`, option
 `DDBSH_WARNINGS_AS_ERRORS`, ON by default); the generated flex/bison
-translation units are the only `-Wno-error` exceptions. That build is the
+translation units are the only `-Wno-error` exceptions, and the Windows
+Python wheel builds with the option OFF (`pyproject.toml`). That build is the
 enforced lint gate. The repo carries a `.clang-tidy`, but no gate runs
 clang-tidy: CI does not run it.
 
-Use a clang-format of the same major version (15) as CI; another version
-formats differently and the CI check fails. Never reformat generated or
+Use a clang-format of the same major version (15) as CI; another version can
+format differently, and then the CI check fails. Never reformat generated or
 vendored files.
 
 ## Testing
@@ -119,24 +122,30 @@ vendored files.
   profile. There is no DynamoDB Local and no endpoint override. Make sure no
   override is set: `DDBSH_ENDPOINT_OVERRIDE`, and the AWS SDK for C++'s own
   `AWS_ENDPOINT_URL`, `AWS_ENDPOINT_URL_DYNAMODB` and the `endpoint_url`
-  settings in `~/.aws/config`. `devtools/run-tests` checks none of them; the
-  web golden and Python gates refuse only `DDBSH_ENDPOINT_OVERRIDE`.
+  settings in `~/.aws/config`. `devtools/run-tests` checks none of them. The
+  web golden gate refuses only `DDBSH_ENDPOINT_OVERRIDE`; the Python gate
+  refuses it too, and stops unless botocore resolves
+  `https://dynamodb.<region>.amazonaws.com` for at least one of its two
+  profiles.
 - **Runs cost money and are irreversible.** The suite creates and drops real
-  tables (provisioned throughput, global-table replicas, backups) in the
+  tables (provisioned throughput, global-table replicas, point-in-time
+  recovery) in the
   account you point it at: use a dedicated test account. Table names are
   fixed, so only one golden run (native, web or Python) may run in an account
-  at a time. On one machine the scripts take an exclusive lock on
-  `build-golden.lock` with `flock -n` and refuse to start while another run
-  holds it; where `flock(1)` is missing (stock macOS) they only print a
-  warning. Do not interrupt a run: a run that stops mid-family can leave a
-  table, or an index still building, that makes a later run fail.
+  at a time. Within one checkout the scripts take an exclusive `flock -n`
+  lock on `build-golden.lock` at the repository root and refuse to start
+  while another run holds it; runs from other checkouts or machines are not
+  guarded, and where `flock(1)` is missing (stock macOS) the scripts only
+  print a warning. Do not interrupt a run: a run that stops mid-family can
+  leave a table, or an index still building, that makes a later run fail.
 - **Check the account before you start.** Run `aws sts get-caller-identity`
   (and `--profile cross-acct`) first. The script then prints a target echo
   (commit, region, endpoint, access key id, caller ARN) and starts the tests
   at once, so the echo is a record to check afterwards, not a prompt. Its
-  endpoint line is fixed text.
-- **No test is skipped.** A missing credential or tool is an infrastructure
-  failure to fix, not a reason to skip.
+  endpoint line is built from the region; it does not show the endpoint the
+  SDK resolves.
+- **Do not skip a test to get a pass.** A missing credential or tool is an
+  infrastructure failure to fix.
 - **Artifacts** land in `test-results/`, named by the HEAD short hash:
   `test-<suite>-<hash>.{log,txt}` and `test-native-<hash>.log` (and
   `test-webgolden-…`, `test-websmoke-…`, `test-python-…` for the edition
@@ -147,8 +156,9 @@ vendored files.
   the native unit tests through `ctest --preset linux-debug` and
   `ctest --preset linux-sanitize`, the offline web gates, and the Python
   offline and live pytest suites. `--web-golden`, the live web smoke and
-  `--python` run only locally. GitHub Actions signs in through OIDC, and
-  local runs never use those accounts.
+  `--python` run only locally. GitHub Actions signs in through OIDC. Local
+  runs must not use those accounts; `devtools/run-tests` does not check the
+  account.
 - **Native unit tests** (GoogleTest, offline, zero cost) are the fastest
   signal while iterating; they include the EXPLAIN-via-`FakeDDBClient`
   fidelity tests and `engine_boundary_check`.
@@ -156,8 +166,10 @@ vendored files.
 ## Fidelity discipline (the regression contract)
 
 - The golden `.exp` files in `tests/golden/results/` define behavior. Every
-  command run through the shipping binary must produce the same stdout, byte
-  for byte. Where the goldens are silent, the original program
+  golden command run through the shipping binary must produce output (stdout
+  and stderr together, sorted where the family passes `-s`) that matches its
+  `.exp` byte for byte; a test without an `.exp` is judged by its regular
+  expression or exit status. Where the goldens are silent, the original program
   (`git show v0.8.1:ddbsh/<path>`) answers.
 - Preserve exactly: the deterministic expression-alias scheme
   (`#a<prefix><n>` / `:v<prefix><n>`), the SQL→API decision matrix
@@ -167,8 +179,8 @@ vendored files.
 - The browser edition and the Python package run the same `.exp` files; only
   the `ishow-connection` `Backend:` line differs
   (`DDBSH_GOLDEN_BACKEND_REGEX`).
-- An intentional divergence from the original is a deliberate, reviewed
-  change: the `.exp` is re-recorded on real DynamoDB, and the family file in
+- An intentional divergence from the original is a deliberate change: the
+  `.exp` is re-recorded on real DynamoDB, and the family file in
   `tests/golden/families/` carries a comment stating the reason. Existing
   divergences are annotated there.
 
@@ -182,8 +194,9 @@ vendored files.
 - `tests/boundary_check.sh` (CTest `engine_boundary_check`) enforces the I/O
   and exit rules (`iostream`, `cout`/`cerr`, `printf`/`fprintf`/`fputs`,
   `FILE*`, `exit(`, `abort(`) over `include/ddbsh`, `src` and `wire`, and no
-  `<aws/...>` in the SDK-free headers; the `readline` and `assert` rules are
-  checked in review. Run it before you open a pull request.
+  `<aws/...>` in the SDK-free headers. The script does not check the
+  `readline` and `assert` rules, or `<aws/...>` in `src/` and `wire/` source
+  files. Run it before you open a pull request.
 - SDK translation lives only in `aws/` (the optional `ddbsh::aws` component),
   behind the `ddbsh::IDDBClient` seam. `engine_boundary_check` also asserts
   that no SDK-free `include/ddbsh/*.hpp` header includes `<aws/...>`
@@ -198,21 +211,24 @@ The CLI assembles input Sybase-isql style: it buffers physical lines until a
 - The default terminator is the word `go` on a line by itself
   (case-insensitive).
 - A bare `;` does **not** execute interactively — it only ends a statement
-  inside the batch. `go`, a blank line (with `-t` and no argument), or EOF
-  flushes.
-- `-c`/`-f` always flush at EOF, which is why the golden `.exp` command
-  strings (`;`-terminated, EOF-flushed) produce byte-identical output.
+  inside the batch. The terminator line (by default `go`; `-t STR` or
+  `set terminator STR` changes it; `-t` or `set terminator` alone makes it a
+  blank line) or EOF flushes.
+- `-c`/`-f` always flush at EOF, which is why the golden command strings
+  (statements separated by `;`, the last `;` optional, flushed at EOF) produce
+  byte-identical output.
 
-This is a deliberate, documented CLI-only divergence from the original; the
-engine still parses `;`-terminated statements.
+This is a deliberate, documented divergence in the batch driver
+(`cli/repl.cpp`), which the CLI, the browser edition and the Python package
+share; the engine still parses `;`-terminated statements.
 
 ## Known gotchas
 
 - **EXPLAIN of a SELECT is NOT backend-free.** The planner resolves the key
   schema via `DescribeTable`, so `EXPLAIN SELECT` against a table that does not
-  exist fails with DescribeTable's error. The deterministic, backend-free EXPLAIN signal is
-  the native `FakeDDBClient` tests, not the shipping binary against a bare
-  account.
+  exist fails with DescribeTable's error. The deterministic, backend-free
+  EXPLAIN signal is the native `FakeDDBClient` tests, not the shipping binary
+  against a bare account.
 - **Shipping binary name.** The CLI builds as `ddbsh` (`build-engine/ddbsh`);
   the library file is `libddbsh`, so the executable and the library never
   collide.
@@ -225,16 +241,21 @@ engine still parses `;`-terminated statements.
 ## Git workflow
 
 - Work on a branch (in a fork, as `CONTRIBUTING.md` describes) and open a
-  pull request to `main`; `main` is protected, so changes land only through
-  pull requests.
+  pull request to `main`; `main` is protected on GitHub, and changes land
+  through pull requests.
 - Commit early and often; imperative first line ≤72 chars.
-- Every first-party source file carries the two-line Apache-2.0 header the
-  existing files use (`Copyright 2026 ddbsh reimplementation contributors.`
-  and `SPDX-License-Identifier: Apache-2.0`). Vendored third-party files keep
-  their upstream headers. JSON files and the `.exp` results carry none, and
-  neither do the twelve family manifests and eight `.sql` seeds carried over
-  from v0.8.1 (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …); the
-  families and seeds written for the reimplementation carry the header.
+- Every source file written for the reimplementation carries the two-line
+  Apache-2.0 header the existing files use (`Copyright 2026 ddbsh
+  reimplementation contributors.` and `SPDX-License-Identifier: Apache-2.0`).
+  Vendored third-party files keep their upstream headers. JSON files, the
+  `.exp` results and the license files (`LICENSE`, `NOTICE`,
+  `python/alias/LICENSE`) carry none. Neither do the files kept from v0.8.1: the
+  top-level `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CNAME` and
+  `.gitignore`, `.github/ISSUE_TEMPLATE/*`, `.github/workflows/homebrew.yml`,
+  and the twelve family manifests and eight `.sql` seeds kept as v0.8.1 had
+  them (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family
+  file (including `global-tables.txt`, merged from v0.8.1's three
+  global-table manifests) and every other seed carries the header.
 
 ## Versioning
 

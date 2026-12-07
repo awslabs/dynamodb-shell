@@ -280,10 +280,12 @@ web_caller_arn() {
 }
 
 # web_golden_lock <repo>
-# Hold an exclusive lock for the rest of the calling script so a native golden
-# run (devtools/run-tests) and a web golden run (devtools/run-web-golden) never
-# overlap: both create and drop the same ddbsh_test_* tables in one account.
-# Uses flock(1) when available (Linux); elsewhere prints a warning.
+# Hold an exclusive lock on <repo>/build-golden.lock for the rest of the
+# calling script so two golden runs (devtools/run-tests, run-web-golden,
+# run-python-golden) from this checkout do not overlap: they create and drop
+# the same ddbsh_test_* tables in one account. A run from another checkout
+# does not see this lock. Uses flock(1) when available (Linux); elsewhere
+# prints a warning.
 web_golden_lock() {
     local lock="$1/build-golden.lock"
     if command -v flock >/dev/null 2>&1; then

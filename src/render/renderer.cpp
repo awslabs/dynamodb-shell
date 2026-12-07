@@ -389,7 +389,8 @@ std::string render_value(const Value& v) {
         }
         default:
             // Sets (SS/NS/BS) and binary (B): the original rendered them
-            // "Unknown Type" too (the ifmt-default golden pins it).
+            // "Unknown Type" too (the default arm of its value renderer); the
+            // ifmt-default golden pins ours.
             return "Unknown Type";
     }
 }
@@ -404,8 +405,8 @@ std::string Renderer::render_stderr(const ExecOutcome& outcome) const {
 
 std::string Renderer::render_error(const Error& error) const {
     // Byte-exact user string; the CLI writes this to stderr. The message field
-    // already carries the original's exact string, so only the newline is
-    // added here.
+    // already carries the exact user-facing string (the original's, where the
+    // original had one), so only the newline is added here.
     return error.message + "\n";
 }
 

@@ -185,9 +185,9 @@ private:
     // plans as two Queries (`s < v`, then `s > v`) when it is the only
     // predicate on `s` (referenced once), a conjunct of the top-level AND
     // chain, and its value is a scalar of the key's type (a mistyped literal
-    // would make the key condition a ValidationException, so it keeps
-    // v0.8.1's Scan). Every other predicate must be query-safe as
-    // before. Returns nullopt (Scan) otherwise.
+    // would make the key condition a ValidationException, so it plans a Scan,
+    // as v0.8.1 did for `!=`). Every other predicate must be query-safe.
+    // Returns nullopt (Scan) otherwise.
     std::optional<QueryKeyPlan> split_on_not_equal(const std::vector<std::string>& pk,
                                                    const std::vector<std::string>& prefix,
                                                    const KeyTypes* key_types) const {

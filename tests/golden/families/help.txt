@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # help.txt — golden-parity family for the HELP command. The original
-# ddbsh never golden-tested HELP; these goldens were RECORDED FROM THE ORIGINAL
-# ddbsh (`ddbshtest -R`, oracle build) and are reproduced byte-for-byte by the
-# reimplementation (the oracle is the golden source). HELP output is
+# ddbsh never golden-tested HELP; except the three noted below, these goldens
+# were RECORDED FROM THE ORIGINAL ddbsh (`ddbshtest -R`, oracle build) and are
+# reproduced byte-for-byte by the reimplementation. HELP output is
 # fully deterministic and version-independent (the usage strings carry no
 # version), so no sort (-s) is used.
 #

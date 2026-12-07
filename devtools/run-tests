@@ -11,18 +11,21 @@
 #
 # Every golden family runs against the shipping `ddbsh` binary, driven through
 # the external harness in tests/golden/ (families/ manifests, results/
-# goldens, data/ .sql seeds, ddbsh-wait). There is one engine build and one
-# golden registration (all families, including the real multi-region
-# global-tables family), and the gate exit propagates. The original C++11
-# program the goldens derive from is the upstream tag v0.8.1
-# (`git show v0.8.1:ddbsh/<path>`).
+# goldens, data/ .sql seeds, ddbsh-wait). There is one build of the shipping
+# binary (build-engine/) and one golden registration (all families, including
+# the real multi-region global-tables family), and the gate exit propagates.
+# The original C++11 program is the upstream tag v0.8.1
+# (`git show v0.8.1:ddbsh/<path>`); the goldens recorded from a build of it
+# came from that program as fixed after v0.8.1 (its last state is 7dba487,
+# the parent of 34ea30b, which removed it).
 #
 # The native GoogleTest suite (offline, FakeDDBClient) runs alongside as the
 # deterministic backend-free fidelity signal; a native failure fails the gate.
 #
-# The test target (endpoint + access key id) is echoed and verified before any
-# test runs. Two artifacts are written into this repo's test-results/ directory
-# (not tracked by git), named by the current HEAD short hash:
+# The test target (endpoint + access key id) is echoed before any test runs;
+# the run stops only if no access key id resolves. Two golden artifacts are
+# written into this repo's test-results/ directory (not tracked by git), named
+# by the current HEAD short hash:
 #
 #   test-results/test-<suite>-<HEAD-short>.log   full golden ctest output
 #   test-results/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
@@ -413,12 +416,10 @@ fi
 mv -f "$ENGINE_LOG" "$LOG_FILE"
 
 RC=0
-# ctest exit code 8 was historically treated here as "no tests were found" and
-# benign. In fact `ctest -R <no-match>` returns 0, not 8 — exit 8 actually
-# means a test FAILED. The old benign(8) therefore MASKED real failures in the
-# gate's exit code. Fixed: only 0 is success, so a real failure propagates to
-# the process exit code (the printed counts below remain the human-readable
-# source of truth either way).
+# Only ctest exit 0 is success. On ctest 3.22, `ctest -R <no-match>` returns
+# 0 and exit 8 means a test FAILED, so treating 8 as benign would mask real
+# failures; a failure propagates to the process exit code (the printed counts
+# below remain the human-readable source of truth either way).
 benign() { [ "$1" -eq 0 ]; }
 benign "$RC_ENGINE" || RC=$RC_ENGINE
 # A native unit-test failure is a gate failure: the native suite is

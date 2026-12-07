@@ -55,8 +55,9 @@ public:
     /// WireClient::connect calls this after it records the new state, so a
     /// backend-bound transport can re-target before the next send(). The
     /// browser transport rebuilds its JS SDK client for the new region/endpoint
-    /// (and refuses non-DynamoDB endpoints); the test doubles need no
-    /// reconnection, so the default is a no-op success. A returned Error is
+    /// (and refuses non-DynamoDB endpoints), and the Python transport
+    /// re-targets its botocore client; the canned test double records the
+    /// call. The default is a no-op success. A returned Error is
     /// non-fatal at the Session layer (CONNECT is best-effort, mirroring the
     /// original's reconnect()).
     virtual Result<void> on_connect(const std::string& region, const std::string& endpoint) {

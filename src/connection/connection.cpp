@@ -58,7 +58,8 @@ WriteVerb to_write_verb(BulkWriteOutcome::Verb v) {
 // (__cpp_lib_to_chars is defined only once BOTH integer and FP to/from_chars
 // exist), and otherwise fall back to a classic-locale istringstream, which is
 // also locale-independent. Both branches reject trailing characters and
-// out-of-range values, so they are behaviorally identical.
+// out-of-range values. They are not identical on every input (istringstream
+// also accepts a leading '+' or whitespace, which from_chars rejects).
 std::optional<double> parse_double_strict(const std::string& s) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double result = 0.0;

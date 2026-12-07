@@ -11,8 +11,9 @@
 //
 // Ownership: children are held by std::unique_ptr (RAII), replacing the
 // original's manual `new`/`delete` and its NEW/FREE leak tracker. This also
-// removes the double-free hazard the original guarded
-// against by hand in the AND/OR flatten factories.
+// removes the double-free hazard in the AND/OR flatten factories (v0.8.1 left
+// the spliced children owned twice; commit 7dba487 later cleared the list by
+// hand).
 //
 // Template-method pattern (preserved from the original): the public
 // serialize() / query_*_expression() / update_delete_condition_check()

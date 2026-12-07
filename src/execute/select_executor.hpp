@@ -6,7 +6,7 @@
 // PRIVATE engine header (not installed). SDK-free port of CSelectCommand::run()
 // and its do_getitem/do_query/do_scan paginated loops. Given a
 // parsed SelectCmd, it plans the access pattern (planner) and drains the shared
-// SelectRowCursor (the ONE pagination loop) for GetItem/Query/Scan,
+// SelectRowCursor (the one SELECT pagination loop) for GetItem/Query/Scan,
 // folding every page into one SelectOutcome (DATA, never bytes — the Renderer
 // formats it). A vector SELECT (NEAREST) is a single bounded
 // SearchVectors request, buffered directly here. The cursor owns the

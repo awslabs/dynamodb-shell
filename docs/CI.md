@@ -53,8 +53,9 @@ role, which trusts only the CI main role.
 | 457765142880 | CI cross: the cross-account family | `ddbsh-ci-cross`, assumed from `ddbsh-ci-tests` | DynamoDB on `ddbsh_test_table_1` in us-east-1 only; `ListTables`, `DescribeLimits`, `DescribeEndpoints`. No resource policies. |
 | 321345175056 | the site (stack `ddbsh-web-site`) | `ddbsh-web-site-publisher` (environment `site`) | only the template's deployer policy: list the bucket, put and delete its objects, invalidate the distribution. It cannot read the bucket's settings or an invalidation's status. |
 
-The CI accounts hold no tables but the suite's. Local test runs use other
-accounts, so a local run and a CI run never delete each other's tables.
+The CI accounts hold no tables but the suite's. Local test runs are meant to
+use other accounts (no script refuses a CI account locally); then a local run
+and a CI run never delete each other's tables.
 
 ## GitHub environments
 
@@ -77,7 +78,7 @@ The workflows also fix the accounts themselves: the credentials step accepts
 only 291751120739 in `test.yml` and only 321345175056 in `publish-site.yml`,
 and the cross-account profile names the cross role in 457765142880. A changed
 variable therefore cannot point a run at another account; that takes a
-reviewed change to the workflow.
+change to the workflow file.
 
 ## The golden suite in CI
 

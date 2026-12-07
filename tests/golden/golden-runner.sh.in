@@ -11,9 +11,10 @@
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
 # This lets the original golden family files and golden results (the
 # ddbsh/tests/*.txt manifests and ddbsh/tests/results/*.exp in v0.8.1, now
-# renamed per family under tests/golden/families/*.txt and
-# tests/golden/results/*.exp) be reused against the reimplementation with only
-# the changes their comments record: the CTest
+# regrouped per family under tests/golden/families/*.txt (the three
+# global-tables manifests merged into global-tables.txt) and
+# tests/golden/results/*.exp) be reused against the reimplementation (seed
+# paths go through ${DATA}; other changes are recorded in comments): the CTest
 # `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
 # script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #

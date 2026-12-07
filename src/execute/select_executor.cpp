@@ -46,7 +46,7 @@ Result<ExecOutcome> execute_select(const SelectCmd& cmd, IDDBClient& client,
 
     // Non-vector GetItem/Query/Scan: drain the SAME SelectRowCursor the
     // streaming (execute_select_streaming) and embedding (Results::next_row)
-    // paths use, so the engine has exactly ONE pagination loop. The
+    // paths use, so the SELECT paths share exactly ONE pagination loop. The
     // buffering contract is preserved — every page is folded into a single
     // SelectOutcome. consumed_capacity() is gated on RETURN CONSUMED CAPACITY
     // inside the cursor (nullopt when the user did not ask), reproducing the
@@ -99,7 +99,8 @@ Result<void> execute_select_streaming(const SelectCmd& cmd, IDDBClient& client,
     // Emit one SelectOutcome fragment per non-empty page; memory is bounded to
     // the current page. The Renderer prints each page's item lines, so the
     // concatenation is byte-identical to one SelectOutcome{all_items, ...}.
-    // Every fragment carries the column hint the output formats use.
+    // Every item fragment, and the empty one, carries the column hint the
+    // output formats use.
     bool emitted = false;
     for (;;) {
         auto page = cursor.next_page();
@@ -127,8 +128,8 @@ Result<void> execute_select_streaming(const SelectCmd& cmd, IDDBClient& client,
 
     // After the item pages, emit the totalized capacity as its own fragment —
     // iff the user asked for it and the service returned any. The Renderer then
-    // emits the one `SELECT (...)` line, exactly as the buffered path did
-    // when the user did not ask, no fragment is emitted.
+    // emits the one `SELECT (...)` line, exactly as the buffered path did.
+    // When the user did not ask, no fragment is emitted.
     if (auto cc = cursor.consumed_capacity(); cc.has_value()) {
         SelectOutcome capacity_fragment;
         capacity_fragment.consumed_capacity = std::move(cc);

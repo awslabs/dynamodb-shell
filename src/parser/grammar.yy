@@ -3,12 +3,13 @@
  *
  * grammar.yy — the engine grammar (bison C++ lalr1.cc skeleton).
  *
- * The token set is the COMPLETE set the tokenizer produces: the original
- * parser.y token list, one for one, plus END and SEMICOLON and the tokens for
- * SHOW CONNECTION and vector search (K_CONNECTION, K_VSI, K_VECTOR,
- * K_NEAREST, ...). The productions build the owning
- * AST for every command family. A token declared but unused does not fail the
- * build (the generated TU is compiled -Wno-error).
+ * The named token set (single characters reach the grammar as character
+ * tokens) is the COMPLETE set the tokenizer produces: the original parser.y
+ * token list, one for one, plus END and SEMICOLON and the tokens for SHOW
+ * CONNECTION and vector search (K_CONNECTION, K_VSI, K_VECTOR, K_NEAREST,
+ * ...). The productions build the owning AST for every command family. A
+ * token declared but unused does not fail the build (the generated TU is
+ * compiled -Wno-error).
  *
  * The generated parser is a class (ddbsh::engine::Parser) with a reentrant
  * interface; its header stays private behind Session::Impl. Each command

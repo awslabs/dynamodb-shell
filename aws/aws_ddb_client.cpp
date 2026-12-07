@@ -7,8 +7,9 @@
 // optional endpoint override (mirrors the original CDDBShDDBClientConfig).
 // Every IDDBClient operation is implemented here (the data plane, tables,
 // table settings, backups and the ACTIVE/gone waiters), with full
-// ddbsh::Value <-> Aws::AttributeValue translation. This is the sole place the
-// SDK meets the library's SDK-free structs.
+// ddbsh::Value <-> Aws::AttributeValue translation. This is where the
+// IDDBClient request/response structs meet the SDK (the retry decorator in
+// retry_observer_strategy.cpp builds RetryEvents from SDK errors).
 
 #include "ddbsh/aws/aws_ddb_client.hpp"
 #include "ddbsh/version.hpp"
@@ -593,8 +594,7 @@ void AwsDDBClient::set_retry_observer(ddbsh::RetryObserver* observer) {
 
 void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoint) {
     // Start from the caller's base configuration when supplied (timeouts,
-    // retry, max connections, proxy, …); otherwise a default one, exactly as
-    // before.
+    // retry, max connections, proxy, …); otherwise a default one.
     Aws::Client::ClientConfiguration cfg =
         base_config_.value_or(Aws::Client::ClientConfiguration{});
     // Wrap the retry strategy the SDK would have used in the observing

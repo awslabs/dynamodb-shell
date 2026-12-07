@@ -1,8 +1,8 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// timely_output_test.cpp — every command's output reaches the sink as soon as
-// the API response that completes it arrives.
+// timely_output_test.cpp — each command listed below emits its output to the
+// sink as soon as the API response that completes it arrives.
 //
 // A RecordingClient (a FakeDDBClient that logs each API call) and a LogSink
 // (logs each emitted fragment, rendered, and each end_statement) share one
@@ -17,7 +17,7 @@
 //   bulk UPDATE/DELETE with RETURN VALUES — each item right after its write,
 //       the accounting line last;
 //   bulk EXPLAIN UPDATE/DELETE — the read block before its read call;
-//   multi-row INSERT — unchanged, one status per row;
+//   multi-row INSERT — one status per row;
 //   a not-equal on the sort key: both Query legs stream, are metered and
 //       enumerate in order, and leg 2 never starts if the caller stops.
 // Plus: end_statement() exactly once per execute, on success and on failure;
@@ -822,7 +822,7 @@ TEST(TimelyOutput, ExplainBulkDeleteScanFailureOnPageTwoKeepsTheEarlierBlocks) {
     EXPECT_EQ(buffered.error().message, "Scan failed");
 }
 
-// ---- multi-row INSERT (unchanged) -------------------------------------------
+// ---- multi-row INSERT ------------------------------------------------------
 
 TEST(TimelyOutput, MultiRowInsertEmitsEachRowBeforeTheNextPut) {
     Log log;

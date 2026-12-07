@@ -43,7 +43,8 @@ public:
 
     /// The STDERR portion of a success outcome: the diagnostics a
     /// StatusOutcome or a TransactOutcome carries (for a transaction, the
-    /// non-reducible-SELECT message), one per line, collected from each part
+    /// message saying why an inner SELECT cannot be used), one per line,
+    /// collected from each part
     /// of a MultiOutcome; every other outcome returns the empty string. The
     /// CLI writes render()
     /// to stdout and render_stderr() to stderr, so a transaction's `ABORT`

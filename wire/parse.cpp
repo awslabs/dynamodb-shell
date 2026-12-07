@@ -62,10 +62,10 @@ std::unexpected<Error> malformed(const std::string& detail) {
 // implement the FP overloads yet. Use from_chars where the library's
 // feature-test macro reports the FP overloads (__cpp_lib_to_chars is defined
 // only once BOTH integer and FP to/from_chars exist), and otherwise fall back
-// to a classic-locale istringstream (also locale-independent). Both require the
-// entire token to be consumed (strict), so the two paths behave identically on
-// every platform. Returns nullopt on a malformed/trailing/out-of-range
-// token.
+// to a classic-locale istringstream (also locale-independent). Both reject a
+// token with trailing characters; on the JSON number tokens this function
+// receives (the JSON reader admits only JSON's number grammar) the two paths
+// agree. Returns nullopt on a malformed/trailing/out-of-range token.
 std::optional<double> parse_double_token(std::string_view tok) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double value = 0.0;

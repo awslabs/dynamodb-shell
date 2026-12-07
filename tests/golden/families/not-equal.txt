@@ -10,9 +10,10 @@
 # is two Queries, `sk < v` then `sk > v`, with the same filter; EXPLAIN prints
 # both. Otherwise (the sort key referenced twice, the not-equal under OR or a
 # negated AND, a literal of another type than the key, a not-equal on the
-# partition key or on a non-last composite component) the plan stays a Scan,
-# as in v0.8.1. v0.8.1 put `<>` on the sort key into the KeyConditionExpression,
-# which DynamoDB rejects, so the two-Query plan replaces it.
+# partition key or on a non-last composite component) the plan is a Scan, as
+# v0.8.1's was for `!=`. v0.8.1 put `<>` on the sort key into the
+# KeyConditionExpression, which DynamoDB rejects, so the two-Query plan
+# replaces it.
 #
 # The seed ${DATA}/ddbsh-ne.sql builds three tables:
 #

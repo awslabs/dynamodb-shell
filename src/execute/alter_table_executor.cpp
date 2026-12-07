@@ -180,7 +180,8 @@ Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient
 
     if (explain) {
         // The original prints `UpdateTable(%s)` inside the explaining() branch
-        // (NOT a `Request`-suffixed label — that quirk is unique to PITR) and
+        // (NOT a `Request`-suffixed label — that quirk belongs to the two PITR
+        // requests, UpdateContinuousBackups and RestoreTableToPointInTime) and
         // returns before the "ALTER" printf, so EXPLAIN carries NO trailing
         // status.
         auto body = client.explain_request(request);

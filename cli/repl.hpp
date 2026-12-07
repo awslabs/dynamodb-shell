@@ -170,8 +170,8 @@ struct BatchStatus {
 // but does NOT contribute to the exit status (it never sets `last_error`),
 // matching the original run loop. When `abort_on_error` is set, execution stops
 // at the first failing statement (that failure is then the last executed →
-// nonzero exit). The same batch policy drives both the CLI and the browser
-// embedding surface, so it lives in exactly one place.
+// nonzero exit). The same batch policy drives the CLI, the browser edition
+// and the Python package, so it lives in exactly one place.
 BatchStatus run_batch(ddbsh::Session& session, const ddbsh::render::Renderer& renderer,
                       std::string_view text, bool abort_on_error, ddbsh::OutcomeSink& sink,
                       const std::function<void(const std::string&)>& report_error);

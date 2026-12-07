@@ -56,7 +56,7 @@ public:
     // ---- connect: record state, notify the transport (no API call) ---------
     // Records region/endpoint so a CLI/embedder prompt hint can read it, then
     // forwards them to Transport::on_connect so a backend-bound transport (the
-    // browser edition's) can re-target, and returns that result. The default
+    // browser and Python editions') can re-target, and returns that result. The default
     // on_connect succeeds; the Session ignores the result either way (the
     // original's reconnect was non-fatal).
     Result<void> connect(const std::string& region, const std::string& endpoint) override;
