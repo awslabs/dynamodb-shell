@@ -10,8 +10,9 @@
 // edition's JsSdkTransport (web/js_sdk_transport.hpp: the page's AWS SDK for
 // JavaScript signs and sends the engine's body to Amazon DynamoDB and returns
 // the raw response body), the Python package's PyTransport
-// (python/src/bindings.cpp: it hands the body to python/ddbsh/transport.py,
-// which signs it with botocore and sends it) and the test double
+// (python/src/bindings.cpp: it hands the body to a Python transport object,
+// by default python/ddbsh/transport.py's BotocoreTransport, which signs it
+// with botocore and sends it) and the test double
 // (testing/canned_transport.hpp).
 //
 // Returning only the body (not headers/status) keeps the seam minimal and

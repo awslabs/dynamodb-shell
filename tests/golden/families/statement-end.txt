@@ -7,8 +7,8 @@
 #
 # Before 0.12.4 the reimplementation's grammar ended a statement on any
 # following token, so the valid prefix ran and the token was lost:
-# `delete from t wehre pk = 1` deleted every
-# item, `delete from t where pk = 1 adn rk = 0` deleted the whole partition,
+# `delete from t wehre pk = 1` deleted every item,
+# `delete from t where pk = 1 adn rk = 0` deleted the whole partition,
 # and `drop table t foo bar` dropped the table. v0.8.1 put ';' inside every
 # command production (parser.y) and appended the ';' that `-c` text lacked, so
 # each case below was a syntax error there and ran nothing. These goldens pin

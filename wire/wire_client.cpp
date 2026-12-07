@@ -54,8 +54,8 @@ Error compose_wire_error(const char* prefix, const char* sep, const Error& e) {
 // Coarse retry classification for the waiters. The wire transport
 // surfaces only the `__type` exception NAME, not the SDK's ShouldRetry(), so
 // recognize the common transient names as "keep polling" and treat everything
-// else as terminal. Acceptable because no golden exercises the wire waiter and
-// the in-browser backend settles in one or two polls.
+// else as terminal. Acceptable because the in-browser backend settles in one
+// or two polls.
 bool is_transient_wire_error(const std::string& name) {
     return name == "ThrottlingException" || name == "ProvisionedThroughputExceededException" ||
            name == "RequestLimitExceeded" || name == "InternalServerError" ||
@@ -156,7 +156,7 @@ Result<void> WireClient::connect(const std::string& region, const std::string& e
     region_ = region;
     endpoint_ = endpoint;
     // Forward the new target to the transport so a backend-bound transport (the
-    // browser edition's JS SDK bridge) can re-target before the next send()
+    // browser edition's JS SDK bridge) can re-target before the next send().
     // The default Transport::on_connect is a no-op success, so the
     // host test doubles are unaffected. CONNECT is best-effort: the Session
     // ignores this result (the original's reconnect() was non-fatal), so a

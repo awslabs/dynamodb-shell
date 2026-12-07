@@ -222,8 +222,8 @@ TEST(Batch, TrailingTokenStopsTheBatchAtThatStatement) {
 }
 
 TEST(Batch, FinalStatementWithoutSemicolonStillEndsAtEndOfInput) {
-    // Ending a statement only at ';' keeps the optional final ';': end of
-    // input still ends a statement, for a command, an EXPLAIN and a transaction.
+    // Ending a statement only at ';' still leaves the final ';' optional: end
+    // of input still ends a statement, for a command, an EXPLAIN and a transaction.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     for (const char* text :

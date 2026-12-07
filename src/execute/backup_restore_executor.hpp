@@ -11,7 +11,7 @@
 // multi-line ReportOutcome. Under EXPLAIN each serializes exactly one
 // request block (RESTORE-to-PITR carries the quirky Request-suffixed label);
 // DROP BACKUP's block is labeled DeleteBackup, the call it makes (v0.8.1
-// mislabeled it DescribeBackup).
+// mislabeled it DescribeBackup; the C++11 program fixed it in commit 7dba487).
 //
 // Never aborts; a service failure is returned as an Error (the IDDBClient
 // implementation composes the user-facing message; no golden pins the text of

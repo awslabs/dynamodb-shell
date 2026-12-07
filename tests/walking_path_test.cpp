@@ -4,8 +4,8 @@
 // walking_path_test.cpp — proves the end-to-end engine seam with no AWS account.
 //
 // text -> Session::parse -> Statement -> Session::execute (via FakeDDBClient)
-// -> ExecOutcome -> Renderer -> bytes. This is the walking skeleton's
-// fidelity signal: it needs no backend and runs fast.
+// -> ExecOutcome -> Renderer -> bytes. This is a backend-free fidelity
+// signal: it needs no backend and runs fast.
 
 #include <string>
 

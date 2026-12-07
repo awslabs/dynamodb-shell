@@ -23,8 +23,8 @@
 // the GIL.
 //
 // Threads and the GIL. Every engine call releases the GIL, so two Python
-// threads with two connections run concurrently (the engine is reentrant). The Python
-// transport and the retry callback re-acquire it. One connection (its client
+// threads with two connections run concurrently (the engine is reentrant).
+// The Python transport and the retry callback re-acquire it. One connection (its client
 // and every cursor's ddbsh::Connection) is guarded by one mutex, taken only
 // after the GIL is released, so a second thread using the same connection
 // waits instead of racing; a callback that calls back into its own connection

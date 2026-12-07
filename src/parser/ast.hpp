@@ -11,7 +11,8 @@
 // with no leak. Nodes carry only SDK-free data (strings/bools/ddbsh::Value),
 // keeping the model free of any AWS type.
 //
-// Each command family is one alternative in CommandNode.
+// Each command is one alternative in CommandNode; ALTER TABLE has four
+// (AlterTableCmd, AlterTtlCmd, AlterPitrCmd, AlterReplicaCmd).
 
 #ifndef DDBSH_SRC_PARSER_AST_HPP
 #define DDBSH_SRC_PARSER_AST_HPP
@@ -70,7 +71,9 @@ struct EmptyCmd {};
 /// execute() emits the matching usage text as a ReportOutcome (same pattern as
 /// SHOW VERSION, which also moved its parser-time printf into execute()). The
 /// per-topic text lives in src/parser/help_text.cpp, byte-for-byte faithful to
-/// the original ddbsh so the output matches it exactly.
+/// the original ddbsh except HELP CREATE TABLE, HELP ALTER TABLE and HELP
+/// SELECT, which also document composite GSI keys and vector search
+/// (tests/golden/families/help.txt).
 enum class HelpTopic {
     general,            ///< HELP
     explain,            ///< HELP EXPLAIN
@@ -410,7 +413,7 @@ struct AlterPitrCmd {
 
 /// ALTER TABLE <table> ADD|DROP|UPDATE REPLICA <region> ... (the original
 /// CUpdateTableReplica -> UpdateTable with ONE ReplicationGroupUpdate). The
-/// fourth and final ALTER AST node sharing the one StatementKind::alter_table
+/// fourth and final ALTER AST node sharing the one StatementKind::alter_table.
 /// It carries the table name plus the single ReplicaUpdate the clause
 /// built (action + region + class/throughput/gsis); the executor copies it into
 /// UpdateTableIn::replica and issues UpdateTable. On success -> the `ALTER`
@@ -497,7 +500,7 @@ using CommandNode =
                  TransactCmd, CreateBackupCmd, DropBackupCmd, DescribeBackupCmd, RestoreCmd,
                  ShowBackupsCmd, ShowLimitsCmd, ShowCreateTableCmd>;
 
-/// A transaction: BEGIN; <homogeneous inner statements> (COMMIT|ROLLBACK);
+/// A transaction: `BEGIN; <homogeneous inner statements> (COMMIT|ROLLBACK);`.
 /// `access` is fixed by the grammar (a get-sequence vs a
 /// write-sequence are distinct non-terminals; a mixed body is a syntax error —
 /// there is no mixed production). `rollback` records the terminator (ROLLBACK =

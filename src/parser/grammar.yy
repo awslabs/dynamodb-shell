@@ -3,8 +3,9 @@
  *
  * grammar.yy — the engine grammar (bison C++ lalr1.cc skeleton).
  *
- * The token set is the COMPLETE set the tokenizer produces, matching the
- * original parser.y token list one-for-one. The productions build the owning
+ * The token set is the COMPLETE set the tokenizer produces: the original
+ * parser.y token list, one for one, plus the tokens for SHOW CONNECTION and
+ * vector search (K_CONNECTION, K_VSI, K_VECTOR, K_NEAREST, ...). The productions build the owning
  * AST for every command family. A token declared but unused does not fail the
  * build (the generated TU is compiled -Wno-error).
  *
@@ -481,7 +482,8 @@ show_connection_command:
  * HelpCmd carrying the topic and emit the usage text from execute() as a
  * ReportOutcome (the same move SHOW VERSION made). The usage strings live in
  * src/parser/help_text.cpp, byte-for-byte faithful so `help ...;` matches the
- * original ddbsh. The trailing ';' is consumed by `input` (as for every command
+ * original ddbsh (except the create-table, alter-table and select texts, which
+ * also document composite GSI keys and vector search). The trailing ';' is consumed by `input` (as for every command
  * here), so these forms omit it. All referenced keyword tokens already exist
  * in the token set; the help text describes command syntax and does not
  * require the command itself to be implemented. */
@@ -1572,7 +1574,7 @@ transact_write_command:
         }
     ;
 
-/* EXISTS / NOT EXISTS <select> — a ConditionCheck inside a write transaction
+/* EXISTS / NOT EXISTS <select> — a ConditionCheck inside a write transaction.
  * The flag is set on the SelectCmd; standalone it is ignored and the
  * SELECT runs normally. Guarded with get_if so the SELECT's own
  * semantic-error path (which yields EmptyCmd) never triggers bad_variant_access
@@ -1940,7 +1942,7 @@ logical_expression_element:
         }
     | lee_lhs K_IS K_NOT K_NULL
         {
-            // IS NOT NULL desugars to `NOT (= <null>) AND attribute_exists(a)`
+            // IS NOT NULL desugars to `NOT (= <null>) AND attribute_exists(a)`.
             // The lhs path is used by both leaves.
             auto cmp = std::make_unique<ddbsh::engine::LogicalComparison>(
                 $1, "=", ddbsh::Value::null_value());

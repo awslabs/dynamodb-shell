@@ -436,7 +436,7 @@ struct ListTablesOut {
 
 // ---- ListTables, one page (SHOW TABLES) -------------------------------------
 // SHOW TABLES reads ListTables one page at a time so each row reaches the sink
-// as soon as its describe calls return, as the original show_tables.cpp did
+// as soon as its describe calls return, as the original show_tables.cpp did.
 // No Limit is sent; DynamoDB's default page is 100 names, the
 // page size the original asked for.
 struct ListTablesPageIn {
@@ -777,7 +777,7 @@ public:
     virtual Result<QueryOut> query(const QueryIn&) = 0;
     virtual Result<ScanOut> scan(const ScanIn&) = 0;
 
-    /// SearchVectors for a SELECT … FROM table.vectorindex NEAREST <n> TO [ … ]
+    /// SearchVectors for a SELECT … FROM table.vectorindex NEAREST <n> TO [ … ].
     /// Reads a vector index via approximate-nearest-neighbor search (never
     /// GetItem/Query/Scan). Returns the TopK most similar items, each with a
     /// similarity Score. The default returns a service_error ("SearchVectors is

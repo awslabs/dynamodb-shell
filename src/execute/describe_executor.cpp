@@ -90,7 +90,7 @@ Result<void> execute_describe(const DescribeCmd& cmd, IDDBClient& client, Outcom
     if (!described.has_value()) {
         // The original CDescribeHelper logs the failure and run() returns -1
         // with no stdout. We surface the error instead; no
-        // in-scope golden checks DESCRIBE-on-missing output.
+        // golden checks DESCRIBE-on-missing output.
         return fail(described.error());
     }
     const DescribeTableOut& td = described.value();

@@ -5,7 +5,7 @@
 //
 // Exercises the transaction family through the public Session API + the
 // FakeDDBClient:
-//   * the parse crux: one parse_next() consumes a whole
+//   * the transaction parse: one parse_next() consumes a whole
 //     begin;...;(commit|rollback) and yields ONE TransactCmd; `begin; commit;`
 //     and a mixed read/write body are syntax errors; `begin; rollback;` is the
 //     empty transaction.
@@ -85,7 +85,7 @@ struct RecordingSink : ddbsh::OutcomeSink {
     void emit(const ExecOutcome& fragment) override { fragments.push_back(fragment); }
 };
 
-// ---- Parse crux -------------------------------------------------------------
+// ---- Transaction parse ------------------------------------------------------
 
 TEST(TransactParse, OneParseConsumesWholeTransaction) {
     ddbsh::test::FakeDDBClient client;
@@ -102,7 +102,7 @@ TEST(TransactParse, OneParseConsumesWholeTransaction) {
 TEST(TransactParse, BatchHasExactlyOneStatement) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
-    // Three semicolons inside, but ONE statement out (the crux).
+    // Three semicolons inside, but ONE statement out.
     auto batch = session.parse_batch(
         "begin; select * from itxt1 where a = 1; select * from itxt1 where a = 2; commit;");
     EXPECT_FALSE(batch.error.has_value());

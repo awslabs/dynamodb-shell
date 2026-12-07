@@ -24,7 +24,7 @@
 
 namespace ddbsh {
 
-/// A terse status token line: CONNECT/CREATE/DROP/ALTER/QUIT/...
+/// A terse status token line (CONNECT, CREATE, DROP, ALTER, QUIT and the like).
 /// `diagnostics` are byte-exact informational lines the CLI writes to STDERR
 /// (the on-demand-GSI-ignored message). They are DATA on a success
 /// outcome — they do NOT flip the exit code — mirroring the TransactOutcome

@@ -6,8 +6,9 @@
 // Proves the serialize -> send -> parse pipeline for each data-plane op (a
 // host round-trip, offline), the ccf and transport-failure error paths, the
 // SDK-free EXPLAIN, and that the former control-plane stubs now drive the
-// transport. The CannedTransport both scripts the response and records the exact (operation,
-// body) the client produced, so the request bytes are asserted too.
+// transport. The CannedTransport both scripts the response and records the
+// exact (operation, body) the client produced, so the request bytes are
+// asserted too.
 
 #include <optional>
 #include <string>

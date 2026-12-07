@@ -25,9 +25,10 @@
 // request_id is left nullopt on the wire path: the (operation, body)
 // -> body Transport does not surface the x-amzn-RequestId header. This is
 // observable only in the composed transaction-failure message and any
-// caller that prints request_id; no golden path exercises the wire client (the
-// goldens run against real DynamoDB via the SDK client), so fidelity is
-// unaffected.
+// caller that prints request_id. The native goldens run through the SDK
+// client; the browser and Python goldens run through this wire client, and
+// the goldens that print the composed message match its request id with
+// `[A-Z0-9]*`, so an empty id still passes.
 
 #include <charconv>
 #include <cstddef>
@@ -62,8 +63,8 @@ std::unexpected<Error> malformed(const std::string& detail) {
 // feature-test macro reports the FP overloads (__cpp_lib_to_chars is defined
 // only once BOTH integer and FP to/from_chars exist), and otherwise fall back
 // to a classic-locale istringstream (also locale-independent). Both require the
-// entire token to be consumed (strict), so they are behaviorally identical
-// (portable). Returns nullopt on a malformed/trailing/out-of-range
+// entire token to be consumed (strict), so the two paths behave identically on
+// every platform. Returns nullopt on a malformed/trailing/out-of-range
 // token.
 std::optional<double> parse_double_token(std::string_view tok) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L

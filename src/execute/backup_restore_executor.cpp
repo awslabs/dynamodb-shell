@@ -50,8 +50,9 @@ Result<ExecOutcome> execute_drop_backup(const DropBackupCmd& cmd, IDDBClient& cl
     request.backup_arn = cmd.backup_arn;
     if (explain) {
         // EXPLAIN emits `DeleteBackup(...)` — it IS a DeleteBackup call. (v0.8.1
-        // printed the wrong label, `DescribeBackup(...)`; the golden pins
-        // `DeleteBackup`.)
+        // printed the wrong label, `DescribeBackup(...)`; the C++11 program
+        // fixed it in commit 7dba487, before it was retired, and the golden
+        // pins `DeleteBackup`.)
         return explain_one(client, "DeleteBackup", request);
     }
     auto done = client.delete_backup(request);
@@ -77,7 +78,8 @@ Result<ExecOutcome> execute_describe_backup(const DescribeBackupCmd& cmd, IDDBCl
     ReportOutcome report;
     auto& lines = report.lines;
     lines.push_back("Table Name: " + b.source_table_name);
-    lines.push_back("Table Id: " + b.source_table_id);  // v0.8.1 printed the typo `Tabld Id`
+    // v0.8.1 printed the typo `Tabld Id`; the C++11 program fixed it in 7dba487.
+    lines.push_back("Table Id: " + b.source_table_id);
     lines.push_back("Table Arn: " + b.source_table_arn);
     lines.push_back("Table Size (bytes): " + std::to_string(b.table_size_bytes));
     lines.push_back("Item Count: " + std::to_string(b.item_count));

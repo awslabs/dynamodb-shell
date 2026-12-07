@@ -98,8 +98,9 @@ FAMILY_HEADER = """# Copyright 2026 ddbsh reimplementation contributors.
 # high-dimension NEAREST query vectors are machine-generated). Rerun the
 # generator and re-record the goldens after changing the ladder/geometry.
 #
-# This family gives the vector feature live golden coverage (the other vector
-# tests use the offline FakeDDBClient). Each
+# This family gives vector search live golden coverage (vector-filters.txt
+# covers its inline filters live; the unit tests cover vector planning and
+# serialization offline). Each
 # dimension in the ladder ({ladder}) seeds a real table with a dim-D vector
 # index (euclidean, search key category FILTER, PROJECTING ALL) from
 # ${{DATA}}/ddbsh-vec-<D>.sql (K clusters x {ppc} well-separated points), runs a

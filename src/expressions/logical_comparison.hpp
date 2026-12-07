@@ -120,12 +120,12 @@ private:
         if (!top) {
             return do_serialize(st);
         }
-        // A plain key comparison (in v0.8.1, a non-negated operator other than
-        // `<>`; here also the negated `<>`, which means `=`) is carried as the
-        // item key, so it is not repeated in the condition. A not-equal on a
-        // key, in either spelling, is kept: `sk <> 5` as `#sk <> :v`, as
-        // `sk != 5` is kept as `NOT (#sk = :v)`, because the two spellings are
-        // one operator.
+        // A plain key comparison (a non-negated operator other than `<>`, or a
+        // negated `<>`, which means `=`) is carried as the item key, so it is
+        // not repeated in the condition; v0.8.1 treated every non-negated
+        // operator, `<>` included, as plain. A not-equal on a key, in either
+        // spelling, is kept: `sk <> 5` stays `#sk <> :v` and `sk != 5` stays
+        // `NOT (#sk = :v)`, because the two spellings are one operator.
         const bool plain_key_comparison = m_op == "<>" ? is_negated() : !is_negated();
         if ((m_lhs == pk || m_lhs == rk) && plain_key_comparison) {
             return "";

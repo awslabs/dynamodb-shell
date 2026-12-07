@@ -18,8 +18,9 @@
 #                 vector-filters, cross-account, explain, show, help, formats,
 #                 contains, not-equal, statement-end,
 #                 global-tables, test-cleanup, test-cleanup-last). The
-#                 original add_test lines are reused verbatim; `ddbshtest` is
-#                 an IMPORTED target that resolves to the harness (see below).
+#                 original add_test lines are reused with only the changes
+#                 their comments record; `ddbshtest` is an IMPORTED target
+#                 that resolves to the harness (see below).
 #   results/    — ALL golden `.exp` files (the relocated original suite goldens
 #                 merged with the reimplementation-authored goldens; byte-
 #                 identical to their pre-consolidation content). Referenced as
@@ -35,11 +36,15 @@
 #
 # The golden `.exp` files, `.sql` seeds, and ddbsh-wait are the fidelity
 # regression contract (the golden contract is kept, never deleted; the old
-# C++11 engine it came with is removed and preserved only in git history under
-# the oracle-archive-v0.8.1 tag). Families for commands the original ddbsh
-# supports recorded their expected outputs from the original ddbsh (the
-# production `ddbsh-old` binary) before its engine was retired; families for
-# features the original lacks carry authored goldens.
+# C++11 engine it came with was removed in commit 34ea30b and survives in git
+# history in that commit's parent, which is v0.8.1 plus the fixes made before
+# the engine was retired). The families taken from v0.8.1 keep the original's
+# expected outputs, except the few .exp files re-recorded for a deliberate
+# divergence, each noted in its family. The families added for commands the
+# original supports (explain, show, help) recorded theirs from the original
+# ddbsh (the production `ddbsh-old` binary) before its engine was retired. The
+# families for features or behavior the original lacks carry goldens authored
+# on real DynamoDB.
 #
 # How the reuse works: the original `add_test(... COMMAND ddbshtest ...)` lines
 # name `ddbshtest`. Here `ddbshtest` is an IMPORTED executable whose location is

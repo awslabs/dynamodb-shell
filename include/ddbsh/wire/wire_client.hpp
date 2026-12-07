@@ -153,7 +153,7 @@ protected:
 private:
     /// Send one request through the transport, retrying a retryable service
     /// error (a `__type` document whose exception name is transient, per
-    /// is_transient_wire_error) with bounded exponential backoff + full jitter
+    /// is_transient_wire_error) with bounded exponential backoff + full jitter.
     /// Returns the final response body: a success body, a terminal
     /// error document, or the last retryable error document after the attempt
     /// cap (so parse_* maps the exact same error string the one-shot path

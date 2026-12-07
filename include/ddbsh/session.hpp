@@ -123,7 +123,7 @@ public:
     /// that stopped execution. Fragments already emitted to the sink before a
     /// failure are the command's partial output (e.g. a multi-row INSERT that
     /// writes k rows then fails emits k WriteOutcome fragments and returns the
-    /// Error). The engine writes to no stream; the sink is the embedder's
+    /// Error). The engine writes to no stream; the sink is the embedder's.
     /// Each fragment is emitted as soon as the API response that
     /// completes it arrives: one per SELECT page, per written
     /// INSERT row, per SHOW TABLES row, per SHOW BACKUPS page, per DESCRIBE /

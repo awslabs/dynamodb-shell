@@ -1,7 +1,8 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Global-tables family -- setup.
+# Global-tables family: the setup, then the check and completion/cleanup
+# sections below.
 #
 # Exercises CONNECT-reconnect end to end: each statement is its own
 # `ddbshtest -c "connect <region>; <stmt>"` process, and the reconnection seam

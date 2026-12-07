@@ -9,7 +9,8 @@
 // to a HelpCmd (src/parser/ast.hpp) carrying a HelpTopic, and execute() turns
 // the topic's text into a ReportOutcome the Renderer emits. The strings here
 // reproduce the original's printf output exactly so `help ...;` matches
-// the original ddbsh byte-for-byte.
+// the original ddbsh byte-for-byte, except HELP CREATE TABLE, HELP ALTER TABLE
+// and HELP SELECT, which also document composite GSI keys and vector search.
 
 #ifndef DDBSH_SRC_PARSER_HELP_TEXT_HPP
 #define DDBSH_SRC_PARSER_HELP_TEXT_HPP

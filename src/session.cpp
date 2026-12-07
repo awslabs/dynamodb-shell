@@ -338,7 +338,7 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
                     engine::execute_select_explain(select, client, next_alias_prefix()));
             }
             // Stream the SELECT with bounded memory: one SelectOutcome fragment
-            // per page, then a final capacity fragment if the user asked
+            // per page, then a final capacity fragment if the user asked.
             // Byte-identical to the old single-outcome path. The
             // CLI's RenderingSink renders each page and drops it, so a large
             // Scan is no longer resident in memory.

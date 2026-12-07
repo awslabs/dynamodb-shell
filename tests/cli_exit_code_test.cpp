@@ -59,7 +59,7 @@ constexpr const char* kOk = "drop table if exists gone;";
 // ---- last-executed-statement semantics (no -e) -----------------------------
 
 TEST(CliExitCode, FailThenSucceedExitsZero) {
-    // A later success resets the earlier failure (the headline case).
+    // A later success resets the earlier failure.
     EXPECT_EQ(run(std::string(kFail) + "\n" + kOk + "\n", /*abort_on_error=*/false), 0);
 }
 

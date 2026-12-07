@@ -6,7 +6,8 @@
 // Everything in this module is pure JavaScript with no dependency on the DOM,
 // the browser, `localStorage`, or the ddbsh WASM module, so it is unit-testable
 // under Node (see app-core.test.mjs). The thin DOM wiring that consumes it lives
-// in app.js and is tested by hand in a browser.
+// in app.js; it is tested by hand in a browser, and app-core.test.mjs checks
+// parts of its source (the completion-prompt and notice wiring).
 //
 // What lives here:
 //   - buildPrompt:            the shell prompt string (mirrors the CLI prompt).
@@ -462,7 +463,7 @@ export function completionPromptText(nextPrompt, fallback) {
  *      is in flight;
  *   3. an `internal error: …` block after the run when the event callback
  *      threw (guardedEventSink) or runStreaming itself failed;
- *   4. when `nextPrompt` is given, a completion prompt last, on every path
+ *   4. when `nextPrompt` is given, a completion prompt last, on every path.
  *      It is read after the run has ended, so it shows the region a
  *      CONNECT in the submission switched to; if `nextPrompt` throws, the
  *      echo's prompt is used.
@@ -1024,8 +1025,8 @@ export function createRunGuard() {
 const ENGINE_VERSION = /^[0-9]+(\.[0-9]+){1,3}$/;
 
 /**
- * The version text for the header title, read from the engine the page loaded
- * as "version 0.12.1", so the title reads "ddbsh (web) version
+ * The version text for the header title, read from the engine the page loaded,
+ * for example "version 0.12.1", so the title reads "ddbsh (web) version
  * 0.12.1". Returns "" (the title stays "ddbsh (web)") when the module has no
  * `version()` export, which happens when a new app.js meets an older
  * ddbsh.wasm during an upload, or when the export throws or returns something
@@ -1077,7 +1078,8 @@ export function busyText(seconds, state = "running") {
 }
 
 /**
- * What a screen reader hears when the transport starts retrying. Announced at most once per submission.
+ * What a screen reader hears when the transport starts retrying. Announced at
+ * most once per submission.
  *
  * @param {"throttled"|"retrying"} state
  * @returns {string}

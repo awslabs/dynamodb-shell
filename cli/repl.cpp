@@ -159,7 +159,7 @@ bool is_terminator_line(std::string_view trimmed, const Terminator& term) {
 // had one), so intercepting `set terminator` at the CLI is unambiguous today.
 // If a future engine SET statement is added, the CLI must disambiguate this
 // directive from it.
-// TODO: revisit if an engine-level SET command is introduced.
+// TODO(cleanup): revisit if an engine-level SET command is introduced.
 bool try_set_terminator_directive(std::string_view trimmed, Terminator& term) {
     std::size_t p = 0;
     const auto next_token = [&](std::size_t& pos) -> std::string_view {

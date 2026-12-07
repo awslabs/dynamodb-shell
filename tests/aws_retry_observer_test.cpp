@@ -194,9 +194,10 @@ TEST(ObservingRetryStrategy, ApprovedRetryRaisesOneEventWithTheRecordedDelay) {
 }
 
 TEST(ObservingRetryStrategy, NonRetryableErrorRaisesNoEvent) {
-    // The SDK calls CalculateDelayBeforeNextRetry for this failure too, even
-    // though ShouldRetry said no, so a computed delay is not a retry; the
-    // decorator must not report it.
+    // The SDK calls CalculateDelayBeforeNextRetry before it asks ShouldRetry,
+    // so it computes a delay for this failure too even though ShouldRetry then
+    // says no. A computed delay is not a retry; the decorator must not report
+    // it.
     Fixture f;
     const AWSError<CoreErrors> ccf(CoreErrors::UNKNOWN, RetryableType::NOT_RETRYABLE,
                                    "ConditionalCheckFailedException",

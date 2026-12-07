@@ -219,7 +219,7 @@ int main(int argc, char** argv) {
             case 'd':
                 // Accepted for flag-surface parity with the original. The engine
                 // has no logging subsystem yet, so this is currently a no-op.
-                // TODO: wire to engine logging when it exists.
+                // TODO(cleanup): wire to engine logging when it exists.
                 debug = true;
                 break;
             case 'c':

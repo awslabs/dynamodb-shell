@@ -1,9 +1,9 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// memory_client_test.cpp — offline unit tests for the MemoryClient
-// extensions: FilterExpression evaluation, opt-in bounded paging,
-// transactions, and the minimal control-plane state round-trip.
+// memory_client_test.cpp — offline unit tests for MemoryClient's
+// FilterExpression evaluation, opt-in bounded paging, transactions, and the
+// minimal control-plane state round-trip.
 //
 // These exercise the new surfaces the way an embedder would — through a
 // ddbsh::Connection driven against a genuine ddbsh::testing::MemoryClient (no

@@ -9,10 +9,11 @@
 # (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j) by driving the SHIPPING `ddbsh`
 # binary as a subprocess with legitimate production flags, then doing the
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
-# This lets the original golden family files and golden results (tests/*.txt
-# and tests/results/*.exp in v0.8.1, now tests/golden/families/*.txt and
-# tests/golden/results/*.exp) be reused VERBATIM against the new engine: the
-# CTest `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
+# This lets the original golden family files and golden results
+# (ddbsh/tests/ddbsh-*.txt and ddbsh/tests/results/*.exp in v0.8.1, now
+# renamed per family under tests/golden/families/*.txt and
+# tests/golden/results/*.exp) be reused against the new engine with only the
+# changes their comments record: the CTest `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
 # script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #
 # Rationale: the harness tests exactly what ships (one input path, one build,

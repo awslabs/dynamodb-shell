@@ -16,7 +16,7 @@ show:
   incurs no cost. Links only the SDK-free engine (`ddbsh::ddbsh`). Built as a
   default-on, credential-less CTest.
 - **`ddbshlib_features_sample`** (in `ddbshlib_features_sample/`) — OFFLINE,
-  PHASE-5 FEATURES. A heavily-commented tour of prepared statements, typed
+  EMBEDDING FEATURES. A heavily-commented tour of prepared statements, typed
   set/binary bind, lazy streaming, and transactions, also over the in-memory
   client. Links only `ddbsh::ddbsh`. Built as a default-on, credential-less
   CTest.

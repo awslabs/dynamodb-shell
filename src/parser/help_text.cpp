@@ -5,7 +5,9 @@
 //
 // Each string below is the exact concatenation of the original's printf
 // argument(s) for the corresponding HELP form, reproduced byte-for-byte so
-// `help ...;` output matches the original ddbsh. Do NOT reflow or
+// `help ...;` output matches the original ddbsh, except the create-table,
+// alter-table and select texts, which also document composite GSI keys and
+// vector search (tests/golden/families/help.txt). Do NOT reflow or
 // re-indent the string contents: the leading spaces and blank lines are part of
 // the observable output. See src/parser/help_text.hpp.
 

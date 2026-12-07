@@ -20,7 +20,7 @@
 //     abort is success DATA (TransactOutcome, exit 0); a service cancellation
 //     emits ABORT via the sink THEN returns the composed "Transaction failed."
 //     Error (exit nonzero).
-//   * Read success -> items only via SelectOutcome, NO status token; write
+//   * Read success -> items via TransactReadOutcome, NO status token; write
 //     success -> StatusOutcome{"COMMIT"}.
 //   * EXPLAIN -> one serialized batch block (TransactGetItems /
 //     TransactWriteItems), no enumeration; an aborted/rolled-back EXPLAIN

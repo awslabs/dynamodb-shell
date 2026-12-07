@@ -173,7 +173,7 @@ std::string render_write(const WriteOutcome& w) {
 }
 
 /// A bulk UPDATE/UPSERT/DELETE renders any RETURN VALUES payloads (one item
-/// per line) FIRST, then the `(n read, m modified, k ccf)` accounting line
+/// per line) FIRST, then the `(n read, m modified, k ccf)` accounting line.
 /// The items-then-status order matches the original's unsorted
 /// emission (items printed during the per-item loop, the status line after)
 /// and is `-s`-stable (`'U'`/`'D'` < `'{'`). The verb string matches the
@@ -388,7 +388,7 @@ std::string render_value(const Value& v) {
             return out.empty() ? "{}" : out + "}";
         }
         default:
-            // Sets (SS/NS/BS) and binary (B) are not reachable via the in-scope
+            // Sets (SS/NS/BS) and binary (B) are not reachable via the supported
             // commands; the original likewise rendered them "Unknown Type".
             return "Unknown Type";
     }

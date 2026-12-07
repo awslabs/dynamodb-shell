@@ -349,8 +349,8 @@ function setCredMessage(text, isError) {
     els.credMessage.className = isError ? "cred-message error" : "cred-message";
 }
 
-// The "experimental software" notice. request() holds the checked credentials and opens
-// the dialog; Accept applies them (applyCredentials). The dialog is modal, so
+// The "experimental software" notice. request() holds the checked credentials
+// and opens the dialog; Accept applies them (applyCredentials). The dialog is modal, so
 // the rest of the page is inert while it is open.
 const notice = createCredentialNotice({
     show: () => {

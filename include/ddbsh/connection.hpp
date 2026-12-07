@@ -349,7 +349,7 @@ public:
     /// parsed) is returned here directly.
     Result<Results> exec(std::string_view sql);
 
-    /// Prepare a SINGLE statement for repeated execution with bound parameters
+    /// Prepare a SINGLE statement for repeated execution with bound parameters.
     /// The SQL is parsed once; bind the returned handle's `?`
     /// parameters, then exec/query it, re-binding and re-executing without
     /// re-parsing. A parse error is returned here. (ODBC SQLPrepare /

@@ -8,7 +8,7 @@
 // handed a null CSymbolTable*, rendered their right-hand values via
 // serialize_attribute() = AttributeValue::SerializeAttribute() with newlines
 // stripped (dynamodb/serialize_attribute.cpp). In the reimplementation the
-// in-scope SELECT paths (GetItem/Query/Scan) ALWAYS serialize through a symbol
+// SELECT paths (GetItem/Query/Scan) ALWAYS serialize through a symbol
 // table (the values become ExpressionAttributeValues and the string carries
 // `:v<prefix><n>` tokens), so this literal path is not exercised by any
 // golden. It is provided for completeness and faithfulness of the ported base
@@ -17,7 +17,7 @@
 // This null-symbol-table path is VERIFIED unreachable. Every planner and
 // executor serializer call site passes a non-null SymbolTable (select_planner,
 // write_common, update_executor, delete_executor, transact_build — confirmed by
-// inspection), so no in-scope command execution path reaches this branch. It is
+// inspection), so no command execution path reaches this branch. It is
 // retained only for base-class faithfulness; its byte output is pinned as the
 // engine's own contract by expression_test.cpp `SerializeAttribute.
 // NullSymbolTablePathBytes` so the retained code cannot silently rot. It is NOT

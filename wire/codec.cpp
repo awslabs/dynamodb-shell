@@ -239,9 +239,10 @@ Json av(const Value& v) {
             // decodes then re-encodes) ONLY for CANONICAL standard-base64 input.
             // Load-bearing assumption: every B value in the tree is already
             // canonical (it originates from the parser or a response re-encode),
-            // so the adapter's round-trip is a no-op and bytes agree. A future
-            // source of non-canonical base64 (e.g. the response parser, or raw
-            // user-supplied B/BS) must canonicalize before this point, or the
+            // so the adapter's round-trip is a no-op and bytes agree. The
+            // response parser passes the service's base64 through verbatim,
+            // which is canonical. A new source of non-canonical base64 (raw
+            // user-supplied B/BS, say) must canonicalize before this point, or the
             // differential gate's byte-parity contract breaks silently (the
             // current corpus uses canonical input and cannot catch it).
             o.members.emplace_back("B", make_string(v.s));

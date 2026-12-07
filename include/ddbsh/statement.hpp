@@ -32,7 +32,8 @@ struct ParsedStatement;  // defined in src/parser/ast.hpp (engine-internal)
 }
 
 /// The kind of statement parsed, derived from the owned AST node: one value
-/// per command.
+/// per command family (INSERT/REPLACE, UPDATE/UPSERT and the ALTER TABLE forms
+/// each share one).
 enum class StatementKind {
     empty,              ///< blank / comment-only / bare-';' input
     show_version,       ///< SHOW VERSION

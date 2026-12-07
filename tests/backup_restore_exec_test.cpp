@@ -104,8 +104,10 @@ TEST(BackupExec, DropBackupExplainEmitsDeleteBackup) {
     ddbsh::Session session = make_session(client);
     auto out = session.run("explain drop backup \"arn:x\";");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
-    // The EXPLAIN label is DeleteBackup (not DescribeBackup): the original's
-    // drop_backup.cpp prints DeleteBackup under EXPLAIN.
+    // The EXPLAIN label is DeleteBackup, the request DROP BACKUP sends. v0.8.1's
+    // drop_backup.cpp printed DescribeBackup; the C++11 program fixed the
+    // label (commit 7dba487) before it was retired, and the iexp-drop-backup
+    // golden carries DeleteBackup.
     EXPECT_EQ(render(*out), "DeleteBackup({\n   \"stub\":   \"explain\"\n})\n");
 }
 

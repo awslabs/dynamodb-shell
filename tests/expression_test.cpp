@@ -223,7 +223,8 @@ TEST(Where, HashEqualityPlusRangePredicateIsQueryNotGetItem) {
 
 TEST(Where, RangeNotEqualOnKeySplitsIntoTwoQueries) {
     // pk = 1 AND rk != 5  ->  two Queries, rk < 5 then rk > 5 (v0.8.1 planned
-    // a Scan, because a not-equal is not key-legal).
+    // a Scan for != and put <> into the key condition, which DynamoDB
+    // rejects).
     for (const char* op : {"!=", "<>"}) {
         SCOPED_TRACE(op);
         auto tree = LogicalAnd::make_and(eq("pk", "=", num("1")), eq("rk", op, num("5")));
