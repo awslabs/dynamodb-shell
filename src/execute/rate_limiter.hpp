@@ -5,8 +5,8 @@
 // original dynamodb/ratelimit.hpp CRateLimit).
 //
 // PRIVATE engine header (not installed). Two independent token buckets (read,
-// write), rates measured in capacity units per second. Semantics are IDENTICAL
-// to the original:
+// write), rates measured in capacity units per second. Semantics follow the
+// original for non-negative rates:
 //   * tokens start at 0, last-refresh time = construction time;
 //   * consume_reads/consume_writes subtract the TOTAL CapacityUnits of a
 //     response (NOT the read/write split — matching CRateLimit::consume_*,

@@ -70,12 +70,11 @@ public:
     Result<DeleteItemOut> delete_item(const DeleteItemIn& in) override;
 
     // ---- SDK-free EXPLAIN for every ExplainRequest alternative -------------
-    // Returns serialize(x).body for every alternative — byte-proven == the SDK's
-    // SerializePayload by the differential gate, whose corpus covers every
-    // serializable op. No alternative returns not_implemented. The one
-    // fallible arm, RestoreToPitrIn, validates the restore timestamp via
-    // iso8601_to_epoch first and returns the adapter's exact
-    // "Invalid restore timestamp: …" invalid_argument Error before serializing.
+    // Returns serialize(x).body for every alternative. No alternative
+    // returns not_implemented. The one fallible arm, RestoreToPitrIn,
+    // validates the restore timestamp via iso8601_to_epoch first and returns
+    // the adapter's exact "Invalid restore timestamp: …" invalid_argument
+    // Error before serializing.
     Result<std::string> explain_request(const ExplainRequest& req) override;
 
     // ---- control plane / backup-restore / transactions / waiters -----------
@@ -157,8 +156,8 @@ private:
     /// is_transient_wire_error) with bounded exponential backoff + full jitter.
     /// Returns the final response body: a success body, a terminal
     /// error document, or the last retryable error document after the attempt
-    /// cap (so parse_* maps the exact same error string the one-shot path
-    /// would). An opaque transport-level failure (no `__type` to classify) is
+    /// cap (so parse_* maps the error string a single attempt would). An
+    /// opaque transport-level failure (no `__type` to classify) is
     /// returned immediately. This is the single retry seam every
     /// non-waiter op routes through; the two waiters keep their own poll loop.
     Result<std::string> send_retrying(std::string_view operation, std::string_view body);

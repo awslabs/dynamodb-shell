@@ -177,7 +177,7 @@ TEST(Batch, TrailingTokenAfterCompleteStatementIsASyntaxError) {
     // Each text is a complete statement followed by a token that does not
     // belong to it. Previously the prefix parsed as a statement and the token
     // was lost; now the statement is a syntax error at that token, as in
-    // v0.8.1 (every command production ended in ';').
+    // v0.8.1 (its command productions ended in ';', QUIT aside).
     struct Case {
         const char* text;
         const char* token;

@@ -83,7 +83,7 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
         if (!resp) {
             // Opaque transport-level failure (no `__type` to classify): the seam
             // cannot tell "backend down" from "one blip", so do not retry.
-            // Return the same Error the one-shot path returned.
+            // Return the transport's Error as is.
             return resp;
         }
         const std::optional<std::string> name = error_type_name(*resp);
@@ -91,8 +91,8 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
         if (!retryable || attempt + 1 >= max_retry_attempts_) {
             // Success body, terminal error document, or attempts exhausted. On
             // exhaustion we return the last `__type` body (not a synthesized
-            // error) so the caller's parse_* maps the exact byte-identical error
-            // string the one-shot path would have (fidelity).
+            // error) so the caller's parse_* maps the error string a single
+            // attempt would have (fidelity).
             return resp;
         }
         // The retry is decided: compute the backoff, tell the observer with the
@@ -197,11 +197,10 @@ Result<DeleteItemOut> WireClient::delete_item(const DeleteItemIn& in) {
 
 Result<std::string> WireClient::explain_request(const ExplainRequest& req) {
     // Every ExplainRequest alternative serializes SDK-free (data plane, control
-    // plane, transactions, vector); the EXPLAIN body is exactly the
-    // serialized request body, byte-proven == the SDK's
-    // SerializePayload() by the differential gate. The engine's executors wrap
-    // it in ApiName(...) and apply the EXPLAIN label (including the two
-    // *Request-suffixed labels), so no quirk lives here.
+    // plane, transactions, vector); the EXPLAIN body is the serialized
+    // request body. The engine's executors wrap it in ApiName(...) and apply
+    // the EXPLAIN label (including the two *Request-suffixed labels), so no
+    // quirk lives here.
     return std::visit(
         [](const auto& in) -> Result<std::string> {
             using T = std::decay_t<decltype(in)>;

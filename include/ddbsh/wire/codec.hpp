@@ -21,10 +21,12 @@
 // BYTE-PARITY CONTRACT. serialize(in).body must be byte-identical to the AWS
 // SDK adapter's SerializePayload() for the same request, so (a) the live path
 // sends every field EXPLAIN knows about and (b) EXPLAIN output is identical
-// across the CLI and the web app. SerializePayload emits the SDK model's
-// Jsonize() in member-declaration order, formatted by cJSON's readable printer
-// (tab indentation, `"key":\t` after each key, `,\n` between object members,
-// `, ` between array elements, no trailing newline). This codec reproduces that
+// across the CLI and the web app, except the random ClientRequestToken that
+// only the SDK fills on TransactWriteItems (the differential test strips it).
+// SerializePayload emits the SDK model's Jsonize() in member-declaration
+// order, formatted by cJSON's readable printer (tab indentation, `"key":\t`
+// after each key, `,\n` between object members, `, ` between array elements,
+// no trailing newline). This codec reproduces that
 // byte-for-byte; the differential test (tests/wire_serialize_diff_test.cpp)
 // pins it against the real SDK.
 
@@ -42,9 +44,8 @@ namespace ddbsh::wire {
 ///
 /// `operation` is the X-Amz-Target suffix (e.g. "GetItem", "Query") — the same
 /// token ExtendDB's submit(operation, body) and a SigV4 X-Amz-Target header
-/// expect. `body` is the AWS-JSON-1.0 request body, byte-identical to the AWS
-/// SDK's SerializePayload() for the equivalent request (the byte-parity
-/// contract above).
+/// expect. `body` is the AWS-JSON-1.0 request body (the byte-parity contract
+/// above).
 struct WireRequest {
     std::string operation;
     std::string body;
@@ -134,11 +135,9 @@ Result<DeleteItemOut> parse_delete_item(const std::string& body);
 
 // ---- Control-plane, backup/restore, transaction, vector parsers ------------
 // The inverse of the control-plane, backup/restore, transaction and vector
-// serializers above, each field-identical to
-// the AWS adapter's response assembly (aws/aws_ddb_client.cpp, the fidelity oracle).
-// Every parser first checks the top-level `__type` (error document -> mapped
-// Error) before reading success members; a malformed body or AttributeValue
-// yields Errc::service_error. Enum-valued fields are read as the raw
+// serializers above. Every parser first checks the top-level `__type` (error
+// document -> mapped Error) before reading success members; a malformed body
+// or AttributeValue yields Errc::service_error. Enum-valued fields are read as the raw
 // response NAME string the SDK mapper would have produced ("ACTIVE",
 // "PAY_PER_REQUEST", "HASH", ...), so no enum<->name table is needed.
 // Response timestamps are epoch-seconds JSON numbers formatted to ISO-8601 via

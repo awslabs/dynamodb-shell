@@ -13,8 +13,8 @@
 # ddbsh/tests/*.txt manifests and ddbsh/tests/results/*.exp in v0.8.1, now
 # regrouped per family under tests/golden/families/*.txt (the three
 # global-tables manifests merged into global-tables.txt) and
-# tests/golden/results/*.exp) be reused against the reimplementation (seed
-# paths go through ${DATA}; other changes are recorded in comments): the CTest
+# tests/golden/results/*.exp) be reused against the reimplementation (with
+# edits, for example seed paths through ${DATA}): the CTest
 # `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
 # script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #
@@ -22,9 +22,9 @@
 # no test-binary drift), keeps zero test logic in the engine or CLI, and is
 # trivially replaceable.
 #
-# The shell binary is resolved from DDBSH_SHELL_BIN (exported by
-# devtools/run-tests or the golden CMake project). DDBSH_SDK_LIB, if set, is
-# prepended to LD_LIBRARY_PATH so the AWS SDK shared libraries are found.
+# The shell binary is resolved from DDBSH_SHELL_BIN (see below). DDBSH_SDK_LIB,
+# if set, is prepended to LD_LIBRARY_PATH so the AWS SDK shared libraries are
+# found.
 #
 # Harness semantics (mirroring capture_output / process_recording in the
 # oracle's ddbsh/ddbsh/main.cpp):
@@ -64,7 +64,7 @@ json_flavor=""
 have_output=0
 have_flavor=0
 # -q and -d are accepted for CLI-surface parity. -q is always forwarded (see
-# below); -d (debug) is a no-op in the current engine, so it is swallowed here.
+# below); -d (debug) has no effect in ddbsh, so it is swallowed here.
 
 while getopts "c:f:T:R:sqedo:j:" opt; do
     case "$opt" in
@@ -86,7 +86,8 @@ done
 # (configure_file substitutes @DDBSH_SHELL_BIN@ / @DDBSH_SDK_LIB@) so that a
 # standalone `ctest --test-dir <golden-build>` works with no environment setup.
 # Both are overridable at run time via the DDBSH_SHELL_BIN / DDBSH_SDK_LIB
-# environment variables (devtools/run-tests exports them).
+# environment variables (devtools/run-tests passes them to the configure step
+# with -D).
 DEFAULT_SHELL_BIN="@DDBSH_SHELL_BIN@"
 DEFAULT_SDK_LIB="@DDBSH_SDK_LIB@"
 

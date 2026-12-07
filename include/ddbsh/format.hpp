@@ -3,8 +3,8 @@
 //
 // format.hpp — selectable output formats: JSON, CSV and a text table.
 //
-// The Renderer (renderer.hpp) produces ddbsh's own output, byte for byte the
-// original's. This header adds the opt-in formats a customer can choose
+// The Renderer (renderer.hpp) produces ddbsh's own output. This header adds
+// the opt-in formats a customer can choose
 // instead, leaving that default output unchanged: JSON in two flavors (plain
 // values, or the DynamoDB-typed `{"N": "1"}` encoding), RFC 4180 CSV, and a
 // MySQL-style text table drawn with `+`, `-` and `|`. Without a choice the format is

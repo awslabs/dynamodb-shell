@@ -114,8 +114,8 @@ TEST(WireClientRetry, RetryExhaustionReturnsMappedError) {
 
     auto out = client.describe_table(describe_t());
     ASSERT_FALSE(out.has_value());
-    // On exhaustion the LAST throttle body is parsed to the exact byte-identical
-    // error the one-shot path would have produced (not a synthesized error).
+    // On exhaustion the LAST throttle body is parsed to the error a single
+    // attempt would have produced (not a synthesized error).
     EXPECT_EQ(out.error().code, Errc::service_error);
     EXPECT_EQ(out.error().message, "Rate exceeded");
     ASSERT_TRUE(out.error().service_error_name.has_value());

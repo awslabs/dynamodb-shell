@@ -4,8 +4,8 @@
 // help_test.cpp — HELP parsing + rendering unit tests (no backend).
 //
 // HELP contacts no API: the original printed a fixed usage string
-// from the parser; the reimplementation parses to a HelpCmd and emits the same
-// bytes from execute() as a ReportOutcome. These tests pin:
+// from the parser; the reimplementation parses to a HelpCmd and emits the usage
+// text from execute() as a ReportOutcome. These tests pin:
 //   * every HELP form parses to StatementKind::help with the right HelpTopic,
 //   * the general HELP output is byte-exact (the full listing), and
 //   * a single-line topic (HELP COMMIT) and a blank-line-bearing topic

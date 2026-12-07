@@ -26,9 +26,9 @@
 //     buffered batch is flushed regardless.
 //   * This isql batch input is a deliberate, documented divergence from the
 //     original ddbsh's bare unquoted-';' interactive model. It is
-//     additive at the CLI layer only; the engine still parses ';'-terminated
-//     statements, so golden `.exp` commands (statements separated by ';',
-//     flushed by EOF) are byte-identical. See "isql-mode input" in
+//     additive, in the batch driver (cli/repl.cpp); the engine still parses
+//     ';'-terminated statements, so golden commands (statements separated by
+//     ';', flushed by EOF) still match their `.exp` files. See "isql-mode input" in
 //     docs/reference/README.md.
 //
 // Flags (the original's -c, -f, -q, -e, -d, plus ddbsh's own):

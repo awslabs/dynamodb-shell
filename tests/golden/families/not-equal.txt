@@ -67,7 +67,7 @@
 # drops them at the end. test-cleanup also drops them (if exists nowait).
 #
 # AUTHORED goldens (the not-equal split postdates v0.8.1), recorded against
-# real DynamoDB in us-east-1 and checked by hand against the seed.
+# real DynamoDB in us-east-1.
 #
 # WARNING: creates and drops REAL DynamoDB tables (ddbsh_ne, ddbsh_ne_w,
 # ddbsh_ne_s) per run.

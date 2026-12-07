@@ -334,7 +334,7 @@ TEST(MemoryClientNotEqual, BulkDeleteOverASplitCountsBothLegs) {
     EXPECT_EQ(sks(*left), "5 ");
 }
 
-// ---- Transactions (Tier 2) -------------------------------------------------
+// ---- Transactions ----------------------------------------------------------
 
 TEST(MemoryClientTxn, WriteTransactionCommits) {
     MemoryClient client;
@@ -438,7 +438,7 @@ TEST(MemoryClientTxn, ReadTransactionReturnsItems) {
     EXPECT_FALSE(res.next_result());
 }
 
-// ---- Control-plane state round-trip (Tier 2) -------------------------------
+// ---- Control-plane state round-trip ----------------------------------------
 
 TEST(MemoryClientControlPlane, TtlRoundTrips) {
     MemoryClient client;

@@ -9,7 +9,7 @@
 # DynamoDB applies these changes asynchronously, so the original suite inserted
 # fixed `sleep`s between the mutation and the assertion. Fixed sleeps are racy
 # against real DynamoDB (the settle time is not bounded by a constant), which
-# produced the non-deterministic Bucket A `icd-create-table` / `ipt-pitr`
+# produced the non-deterministic `icd-create-table` / `ipt-pitr`
 # failures. This helper replaces those sleeps with a deterministic bounded poll:
 # it waits until the asserted control-plane state is actually reached, then
 # exits 0; on timeout it exits non-zero so CTest marks the step (and thus the

@@ -16,7 +16,8 @@
 
 namespace ddbsh {
 
-/// The project version string (e.g. "0.9.1"), trailing ".0" segments trimmed.
+/// The project version string (e.g. "0.9.1"), trailing zero patch and tweak
+/// segments trimmed.
 std::string version();
 
 }  // namespace ddbsh

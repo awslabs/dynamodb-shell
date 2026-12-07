@@ -11,8 +11,8 @@ two parts, and a failure in either fails the run:
 - **The golden suite** drives the shipping `ddbsh` binary through the harness
   in `tests/golden/` against real DynamoDB, and compares its output with the
   `.exp` files there. Every command family runs, global tables included. The
-  `.exp` files are the fidelity contract inherited from the original C++11
-  ddbsh, whose engine is in git history under the `v0.8.1` tag.
+  `.exp` files are the fidelity contract, most of them inherited from the
+  original C++11 ddbsh, whose engine is in git history under the `v0.8.1` tag.
 - **The native unit tests** (GoogleTest, offline, with `FakeDDBClient` and
   `MemoryClient`) build with the project (`ddbsh-tests`) and are the
   deterministic, backend-free signal.

@@ -9,11 +9,11 @@
 // parsed SelectCmd and the injected IDDBClient (used only to resolve the key
 // schema), it decides the cheapest access pattern and builds the
 // matching SDK-free request struct, aliasing every expression attribute/value
-// through ONE SymbolTable so EXPLAIN output is byte-identical to the original.
+// through ONE SymbolTable.
 // It does not execute — the executors drive the chosen request against the
 // client and the Renderer renders the result/EXPLAIN.
 //
-// Decision order (exactly CSelectCommand::run()):
+// Decision order:
 //   can_getitem -> GetItem ; else can_query -> Query ; else Scan.
 //
 // Never aborts; a key-schema resolution failure is returned as an Error.

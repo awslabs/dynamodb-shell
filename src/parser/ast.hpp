@@ -427,7 +427,7 @@ struct AlterPitrCmd {
 /// call, so the same label as a plain SET), NO trailing status.
 ///
 /// NOTE: the original left its m_delete/m_update/m_create action
-/// pointers raw (the vendored oracle later default-initialized them to nullptr).
+/// pointers raw (7dba487 later default-initialized them to nullptr).
 /// Our value-type ReplicaUpdate is zero-initialized by construction — a natural
 /// RAII fix, NOT an observable divergence from the fixed C++11 program
 /// (7dba487), which sets exactly one action per invocation, defaults the

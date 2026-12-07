@@ -3,10 +3,10 @@
 //
 // renderer.cpp — byte-exact formatting of engine results.
 //
-// The Renderer owns all item, EXPLAIN and status-token formatting so
-// byte-compat lives in one place; report executors shape their lines and the
-// Renderer joins them. It renders every ExecOutcome arm and the error path:
-// status tokens, reports,
+// The Renderer owns the default output's item, EXPLAIN and status-token
+// formatting (the opt-in formats are in format.cpp); report executors shape
+// their lines and the Renderer joins them. It renders every ExecOutcome arm
+// and the error path: status tokens, reports,
 // SELECT items — the item format (alpha-sorted attributes, quote_if_required,
 // TRUE/FALSE/NULL, the top-level `: ` vs nested `:` asymmetry,
 // lists/maps/empties) and the `SELECT (table, cu, rcu, wcu)` consumed-capacity
@@ -406,9 +406,8 @@ std::string Renderer::render_stderr(const ExecOutcome& outcome) const {
 }
 
 std::string Renderer::render_error(const Error& error) const {
-    // Byte-exact user string; the CLI writes this to stderr. The message field
-    // already carries the exact user-facing string (the original's, where the
-    // original had one), so only the newline is added here.
+    // The CLI writes this to stderr. The message field already carries the
+    // user-facing string, so only the newline is added here.
     return error.message + "\n";
 }
 

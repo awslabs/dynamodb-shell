@@ -10,8 +10,7 @@
 # devtools/run-tests) and never links any engine code.
 #
 # Single golden tree (the provenance-based suite/ + reimpl/ split was collapsed
-# into one command-family layout; each family's comments state where its
-# goldens came from):
+# into one command-family layout):
 #
 #   families/   — one manifest .txt per command family (basic, create-drop,
 #                 select, insert-replace, update, delete, transactions, pitr,
@@ -19,15 +18,12 @@
 #                 vector-filters, cross-account, explain, show, help, formats,
 #                 contains, not-equal, statement-end,
 #                 global-tables, test-cleanup, test-cleanup-last). The
-#                 original add_test lines are reused; seed paths go through
-#                 ${DATA}, test-cleanup also drops the added families'
-#                 tables, and other changes are recorded in their comments;
+#                 original add_test lines are reused with edits (for
+#                 example, seed paths go through ${DATA} and test-cleanup
+#                 also drops the added families' tables);
 #                 `ddbshtest` is an IMPORTED target
 #                 that resolves to the harness (see below).
-#   results/    — ALL golden `.exp` files (the relocated original suite goldens
-#                 merged with the reimplementation-authored goldens; byte-
-#                 identical to their pre-consolidation content). Referenced as
-#                 ${RD}.
+#   results/    — ALL golden `.exp` files. Referenced as ${RD}.
 #   data/       — the `.sql` seed scripts loaded by the data families via `-f`.
 #                 Referenced as ${DATA}.
 #   ddbsh-wait  — the region-aware poll-until-state helper used by the control-

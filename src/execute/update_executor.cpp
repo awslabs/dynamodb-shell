@@ -120,7 +120,7 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
 
     // A WITH RATELIMIT clause meters the read (enumeration) and write buckets
     // (update.cpp do_query/do_scan + do_update). Never constructed when
-    // explaining (EXPLAIN makes no service call, so there is nothing to meter).
+    // explaining.
     std::optional<RateLimiter> limiter;
     if (!explain && cmd.ratelimit.has_value()) {
         limiter.emplace(cmd.ratelimit->rcu, cmd.ratelimit->wcu);

@@ -97,8 +97,7 @@ Result<ExecOutcome> execute_alter_table_explain(const AlterTableCmd& cmd, IDDBCl
 
 Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client, bool explain) {
     // (1) DescribeTimeToLive is ALWAYS called first — even under EXPLAIN — and a
-    // failure ends the command with no output (the original's has_ttl()==false
-    // -> return -1 path).
+    // failure ends the command.
     auto probe = client.describe_time_to_live(DescribeTimeToLiveIn{cmd.table});
     if (!probe.has_value()) {
         return fail(probe.error());

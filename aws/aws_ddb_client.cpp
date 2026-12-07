@@ -762,7 +762,7 @@ Result<DeleteItemOut> AwsDDBClient::delete_item(const DeleteItemIn& in) {
 
 namespace {
 
-// Compose the byte-exact transaction-failure message the original logged
+// Compose the transaction-failure message the original logged
 // (transact-read.hpp / transact-write.hpp): "Transaction failed. <name>.
 // <reqid>. <message>". itxt-11 asserts this via a regex. The Error is
 // Errc::service_error so the CLI exits nonzero (WILL_FAIL).
@@ -1474,7 +1474,7 @@ Result<UpdateTableOut> AwsDDBClient::update_table(const UpdateTableIn& in) {
     const detail::RetryOperationScope retry_scope(request.GetServiceRequestName());
     auto outcome = client_->UpdateTable(request);
     if (!outcome.IsSuccess()) {
-        // Compose the byte-exact message the original logged on an UpdateTable
+        // Compose the message the original logged on an UpdateTable
         // failure: "Update Table failed. <ExceptionName>. <RequestId>.
         // <Message>" (update_table.cpp logerror, note the space in "Update
         // Table"). Unpinned by golden (icd asserts success paths).
@@ -1494,10 +1494,10 @@ Result<UpdateTimeToLiveOut> AwsDDBClient::update_time_to_live(const UpdateTimeTo
     const detail::RetryOperationScope retry_scope(request.GetServiceRequestName());
     auto outcome = client_->UpdateTimeToLive(request);
     if (!outcome.IsSuccess()) {
-        // Compose the byte-exact message the original logged on an
-        // UpdateTimeToLive failure: "Error updating TTL. <ExceptionName>.
-        // <RequestId>.\n\t<Message>" (update_table_ttl.cpp logerror). Unpinned
-        // by golden (ipt/icd assert success paths).
+        // Compose the message the original logged on an UpdateTimeToLive
+        // failure, without its `[file, line]` prefix: "Error updating TTL.
+        // <ExceptionName>. <RequestId>.\n\t<Message>" (update_table_ttl.cpp
+        // logerror). Unpinned by golden (ipt/icd assert success paths).
         const auto& err = outcome.GetError();
         std::string message = "Error updating TTL. " + std::string(err.GetExceptionName().c_str()) +
                               ". " + std::string(err.GetRequestId().c_str()) + ".\n\t" +
@@ -1515,7 +1515,7 @@ Result<UpdateContinuousBackupsOut> AwsDDBClient::update_continuous_backups(
     const detail::RetryOperationScope retry_scope(request.GetServiceRequestName());
     auto outcome = client_->UpdateContinuousBackups(request);
     if (!outcome.IsSuccess()) {
-        // Compose the byte-exact message the original logged on an
+        // Compose the message the original logged on an
         // UpdateContinuousBackups failure: "Setting PITR failed. <ExceptionName>.
         // <RequestId>.\n\t<Message>" (pitr.cpp logerror). Unpinned by golden
         // (ipt asserts success paths).

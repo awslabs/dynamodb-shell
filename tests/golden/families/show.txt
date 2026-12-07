@@ -33,7 +33,7 @@
 # version-agnostically: the test asserts the OUTPUT FORMAT (the fixed
 # "ddbsh - version " prefix followed by a dotted numeric version) via a
 # PASS_REGULAR_EXPRESSION, independent of the specific version number (the
-# version string drops trailing .0 segments).
+# version string drops trailing zero patch and tweak segments).
 
 add_test(NAME ishow-version COMMAND ddbshtest -q -c "show version")
 set_property(TEST ishow-version PROPERTY PASS_REGULAR_EXPRESSION "ddbsh - version [0-9]+\\.[0-9]+(\\.[0-9]+)*")

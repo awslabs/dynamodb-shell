@@ -195,8 +195,8 @@ require-trusted-types-for 'script'; trusted-types 'none'
 `'wasm-unsafe-eval'` permits WebAssembly compilation only. The two Trusted
 Types directives make every DOM injection sink (`innerHTML`, script URLs)
 refuse plain strings and forbid creating a Trusted Types policy; the page
-writes text with `textContent` only, and a headless Chromium run showed no
-violation. A `<meta>` policy cannot set `frame-ancestors`; a host sends that
+writes text as Text nodes or with `textContent`, and a headless Chromium run
+showed no violation. A `<meta>` policy cannot set `frame-ancestors`; a host sends that
 as a response header (`docs/HOSTING.md`). The glue is linked
 with `-sDYNAMIC_EXECUTION=0` so it needs no `'unsafe-eval'`; the gates grep the
 emitted `ddbsh.js` for `eval(` / `new Function`. `index.html` has no inline

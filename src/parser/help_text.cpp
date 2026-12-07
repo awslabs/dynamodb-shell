@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// help_text.cpp — verbatim HELP usage strings (port of parser.y help_command).
+// help_text.cpp — HELP usage strings (port of parser.y help_command).
 //
 // Each string below is the exact concatenation of the original's printf
 // argument(s) for the corresponding HELP form, reproduced byte-for-byte so

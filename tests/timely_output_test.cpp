@@ -1058,7 +1058,7 @@ TEST(TimelyOutput, SplitBulkUpdateEnumeratesBothLegsAndSumsTheCounts) {
         "end",
     };
     EXPECT_EQ(log, expected);
-    // The per-item condition keeps the not-equal (site 9) on every write.
+    // The per-item condition keeps the not-equal on every write.
     ASSERT_FALSE(client.update_requests().empty());
     EXPECT_EQ(client.update_requests().front().condition_expression,
               std::optional<std::string>("attribute_exists(#aaaa2) AND #aaaa3 <> :vaaa2"));

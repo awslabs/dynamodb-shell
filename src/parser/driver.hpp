@@ -7,8 +7,8 @@
 // header and the reentrant flex scanner handle, which must never reach
 // include/ddbsh/. One Driver instance backs one Session::parse() call:
 // it owns the flex scanner handle (via RAII init/destroy), carries the
-// in-progress result and error state, tracks scan position for byte-exact
-// error locations, and never outlives the parse. No global
+// in-progress result and error state, tracks scan position for error
+// locations, and never outlives the parse. No global
 // scanner/parser state exists, so multiple Sessions parse concurrently without
 // interference.
 
@@ -50,10 +50,10 @@ public:
     /// until end of input. Resets the per-
     /// statement result/error (but NOT the line/column cursor or the EOF flag,
     /// which stay continuous across the batch). The column matches the
-    /// original's, which never reset it; the original reset its line to 1
-    /// before each statement, so in a multi-line batch a later statement's
-    /// error line can differ. Call repeatedly until `empty_at_eof` or
-    /// `error`.
+    /// original's, which did not reset it between statements; the original
+    /// reset its line to 1 before each statement, so in a multi-line batch a
+    /// later statement's error line can differ. Call repeatedly until
+    /// `empty_at_eof` or `error`.
     Step parse_next();
 
     /// Run scanner + parser over the input for a SINGLE statement. Back-compat
@@ -79,7 +79,7 @@ public:
     /// the line/column cursor over it (set by the scanner's YY_USER_ACTION).
     /// Mirrors the original lexer's count() semantics: the cursor
     /// points just past the scanned token, so the error location matches the
-    /// original's `[line, col]`.
+    /// original's `[line, col]` (apart from the line, see parse_next()).
     void on_token(const char* text, int length);
     const std::string& last_lexeme() const { return last_lexeme_; }
 
@@ -104,8 +104,8 @@ public:
     Statement release_result() { return std::move(result_.value()); }
 
     /// Record a parse error. `message` is the bison error text ("syntax
-    /// error"); this composes the byte-exact user string `[line, col] message
-    /// at <lexeme>` the original emitted.
+    /// error"); this composes the user string `[line, col] message
+    /// at <lexeme>`.
     void set_error(const std::string& message);
 
     /// Record a SEMANTIC error from a grammar action with a VERBATIM message

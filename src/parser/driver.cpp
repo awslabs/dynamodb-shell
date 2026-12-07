@@ -99,7 +99,7 @@ void Driver::set_result(CommandNode command, bool explain) {
 }
 
 void Driver::set_error(const std::string& message) {
-    // Byte-exact user string: "[line, col] <message> at <lexeme>" — the format
+    // User string: "[line, col] <message> at <lexeme>" — the format
     // the original yyerror emitted (parser.y: logerror("[%d, %d] %s at %s")).
     std::string composed = "[" + std::to_string(line_) + ", " + std::to_string(column_) + "] " +
                            message + " at " + last_lexeme_;

@@ -10,8 +10,8 @@
 // exactly as the original (which prints nothing and returns 0 in that case).
 //
 // EXPLAIN of a DROP is handled by execute_drop_table_explain below, which
-// renders the serialized DeleteTable request and does not contact the
-// service.
+// renders the serialized DeleteTable request; it contacts the service only for
+// the IF EXISTS DescribeTable probe.
 //
 // Never aborts; a service or waiter failure is returned as an Error.
 

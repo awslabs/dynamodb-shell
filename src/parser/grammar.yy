@@ -364,7 +364,7 @@
  * The state after `command` therefore has two shifts (';' and END) and no
  * reduction, so any other token after a complete statement is a syntax
  * error and the statement never reaches the executor. This matches the
- * original, whose every command production ended in ';' (parser.y), so
+ * original, whose command productions ended in ';' (parser.y; QUIT aside), so
  * `select pk from t consistent;` or `delete from t wehre pk = 1;` failed to
  * parse and ran nothing. (Before v0.12.4 the arm was a bare `command`, which
  * bison reduced as a default reduction on ANY lookahead: the valid prefix ran
@@ -485,7 +485,8 @@ show_connection_command:
  * ReportOutcome (the same move SHOW VERSION made). The usage strings live in
  * src/parser/help_text.cpp, byte-for-byte faithful so `help ...;` matches the
  * original ddbsh (except the create-table, alter-table and select texts, which
- * also document composite GSI keys and vector search). The trailing ';' is consumed by `input` (as for every command
+ * also document composite GSI keys and vector search). The trailing ';' is
+ * consumed by `input` (as for every command
  * here), so these forms omit it. All referenced keyword tokens already exist
  * in the token set; the help text describes command syntax and does not
  * require the command itself to be implemented. */
@@ -2087,8 +2088,8 @@ nowait_clause:
 %%
 
 void ddbsh::engine::Parser::error(const std::string& msg) {
-    // Compose the byte-exact user string "[line, col] syntax error at <lexeme>"
-    // that the original emitted. The bison message is kept verbose only so the
+    // Compose the user string "[line, col] syntax error at <lexeme>".
+    // The bison message is kept verbose only so the
     // parser generates symbol_name() (used by the token-stream debug seam); the
     // user-facing base string the original emitted is simply "syntax error", so
     // we discard the verbose text and pass the fidelity string.

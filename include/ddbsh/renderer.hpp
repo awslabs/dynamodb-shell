@@ -3,7 +3,7 @@
 //
 // renderer.hpp — turns an ExecOutcome (or Error) into byte-exact output.
 //
-// The Renderer is the single place all formatting quirks live:
+// The Renderer holds the default output's formatting quirks:
 // alpha-sorted item keys, the top-level ": " vs nested ":" asymmetry,
 // quote_if_required, TRUE/FALSE/NULL, EXPLAIN 3-space indent, status tokens.
 // It is a pure function of its input — no globals, no locale dependence, no
@@ -54,7 +54,7 @@ public:
     /// (itxt-2 stays exit 0).
     std::string render_stderr(const ExecOutcome& outcome) const;
 
-    /// Error path: byte-exact user-facing error string.
+    /// Error path: the user-facing error string.
     std::string render_error(const Error& error) const;
 };
 

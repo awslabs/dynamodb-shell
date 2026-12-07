@@ -19,8 +19,8 @@
 // (create_table.cpp).
 //
 // EXPLAIN of a CREATE is handled by execute_create_table_explain below, which
-// renders the serialized CreateTable request and does not contact the
-// service.
+// renders the serialized CreateTable request; it contacts the service only for
+// the IF NOT EXISTS DescribeTable probe.
 //
 // Never aborts; a service or waiter failure is returned as an Error.
 

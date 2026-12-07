@@ -6,8 +6,8 @@
 #
 # Runs the CTest golden suite against REAL DynamoDB (us-east-1) using the
 # standard AWS resolution chain (~/.aws credentials/config, AWS_PROFILE,
-# AWS_REGION). No endpoint override is used; DynamoDB Local and extenddb are not
-# used.
+# AWS_REGION). It sets no endpoint override and checks none; DynamoDB Local and
+# extenddb are not used.
 #
 # Every golden family runs against the shipping `ddbsh` binary, driven through
 # the external harness in tests/golden/ (families/ manifests, results/
@@ -15,17 +15,14 @@
 # binary (build-engine/) and one golden registration (all families, including
 # the real multi-region global-tables family), and the gate exit propagates.
 # The original C++11 program is the upstream tag v0.8.1
-# (`git show v0.8.1:ddbsh/<path>`); the goldens added after v0.8.1 from a
-# build of it came from that program as fixed after v0.8.1 (its last state is
-# 7dba487, the parent of 34ea30b, which removed it).
+# (`git show v0.8.1:ddbsh/<path>`).
 #
 # The native GoogleTest suite (offline, FakeDDBClient) runs alongside as the
 # deterministic backend-free fidelity signal; a native failure fails the gate.
 #
-# The test target (endpoint + access key id) is echoed before any test runs;
-# the run stops only if no access key id resolves. Two golden artifacts are
-# written into this repo's test-results/ directory (not tracked by git), named
-# by the current HEAD short hash:
+# The test target (endpoint + access key id) is echoed before any test runs.
+# Two golden artifacts are written into this repo's test-results/ directory
+# (not tracked by git), named by the current HEAD short hash:
 #
 #   test-results/test-<suite>-<HEAD-short>.log   full golden ctest output
 #   test-results/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
@@ -67,7 +64,8 @@
 #                  MEASUREMENT: the exit code is forced to 0 so the parity
 #                  figure is read from the printed counts / artifact rather than
 #                  the gate. It registers the same families as the default
-#                  gate and differs only in exit semantics.
+#                  gate and differs only in exit semantics and its suite
+#                  label (`full-engine`).
 #
 # Env overrides: DDBSH_ENGINE_BUILD_DIR, DDBSH_GOLDEN_BUILD_DIR, DDBSH_SDK_PREFIX,
 # DDBSH_SDK_LIB, CC/CXX.
@@ -93,7 +91,7 @@ usage() {
 }
 
 # --- Argument parsing -------------------------------------------------------
-# Optional --suite <label>; --full-engine selects the exposure mode; all other
+# Optional --suite <label>; --full-engine forces the exit code to 0; all other
 # args pass through to ctest. -h / --help print the usage and exit 0 before
 # anything is built, echoed or written: passed through to ctest, `--help` ran no
 # test but still wrote this HEAD's summary artifact over the real one.
@@ -215,7 +213,7 @@ fi
 web_golden_lock "$REPO_DIR"
 
 # Derive a suite label if not given: use the -R regex if present, else "all"
-# ("full-engine" in exposure mode).
+# ("full-engine" under --full-engine).
 if [ -z "$SUITE" ]; then
     for ((i = 0; i < ${#CTEST_ARGS[@]}; i++)); do
         if [ "${CTEST_ARGS[$i]}" = "-R" ]; then
@@ -291,7 +289,7 @@ if [ ! -x "$ENGINE_BIN" ]; then
     exit 1
 fi
 
-# --- Configure: golden parity project (drives the relocated golden suite) ---
+# --- Configure: golden parity project (drives the golden suite) ------------
 echo "=== Configuring golden-parity project (all families -> new engine) ==="
 cmake -S "$GOLDEN_SRC" -B "$GOLDEN_BUILD" \
     -DDDBSH_SHELL_BIN="$ENGINE_BIN" \
@@ -413,7 +411,7 @@ if [ "${DDBSH_SKIP_NATIVE:-0}" -eq 0 ]; then
     echo "  $NATIVE_LOG"
 fi
 
-# Promote the golden log to the canonical artifact (single run; no oracle side).
+# Promote the golden log to the canonical artifact.
 mv -f "$ENGINE_LOG" "$LOG_FILE"
 
 RC=0
@@ -429,8 +427,8 @@ benign "$RC_ENGINE" || RC=$RC_ENGINE
 benign "$RC_NATIVE" || RC=$RC_NATIVE
 # Full-engine is a MEASUREMENT, not a gate: it always exits 0 explicitly (the
 # parity figure is read from the printed counts / artifact, not the exit code).
-# It registers the same families as the default gate; the only difference is
-# this forced-zero exit.
+# It registers the same families as the default gate; it differs only in
+# this forced-zero exit and its suite label.
 [ "$FULL_ENGINE" -eq 1 ] && RC=0
 
 {

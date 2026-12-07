@@ -301,7 +301,7 @@ struct UpdateTimeToLiveOut {};
 // the executor emits the `ALTER` status token. The SDK-free struct keeps the
 // seam AWS-type-free; the CLI adapter translates it to
 // Aws::DynamoDB::Model::UpdateContinuousBackupsRequest and composes the
-// byte-exact "Setting PITR failed. ..." failure message the original logged.
+// "Setting PITR failed. ..." failure message the original logged.
 // EXPLAIN serializes it under the quirky label
 // `UpdateContinuousBackupsRequest(...)` — one of the two EXPLAIN labels the
 // original gives a `Request` suffix (the other is
@@ -734,7 +734,7 @@ struct SearchVectorsOut {
 
 /// A request to serialize for EXPLAIN WITHOUT executing. The AWS adapter
 /// translates the active alternative to its SDK request and returns the raw
-/// SerializePayload() string (WireClient returns its byte-identical
+/// SerializePayload() string (WireClient returns its own
 /// serialization); the engine never sees an Aws:: type. One alternative per API
 /// the EXPLAIN paths can emit.
 using ExplainRequest =
@@ -796,7 +796,7 @@ public:
     /// UpdateTable for an ALTER TABLE SET ... (the original
     /// CUpdateTableCommand). Sets only the fields the request carries; on
     /// success the executor emits the `ALTER` status token. A service failure
-    /// is returned as an Error (the adapter composes the byte-exact
+    /// is returned as an Error (the adapter composes the
     /// "Update Table failed. ..." message the original logged).
     virtual Result<UpdateTableOut> update_table(const UpdateTableIn&) = 0;
 
@@ -811,7 +811,7 @@ public:
     /// UpdateContinuousBackups for an ALTER TABLE SET PITR ... (the original
     /// CUpdatePITRCommand). On success the executor emits the `ALTER`
     /// status token. A service failure is returned as an Error (the adapter
-    /// composes the byte-exact "Setting PITR failed. ..." message).
+    /// composes the "Setting PITR failed. ..." message).
     virtual Result<UpdateContinuousBackupsOut> update_continuous_backups(
         const UpdateContinuousBackupsIn&) = 0;
 
@@ -885,7 +885,7 @@ public:
 
     /// TransactGetItems for a read transaction (transact-read.hpp). A
     /// service failure (e.g. TransactionCanceledException) is mapped by the
-    /// adapter to an Error whose message is the byte-exact
+    /// adapter to an Error whose message is the
     /// "Transaction failed. <ExceptionName>. <RequestId>. <Message>" string the
     /// original logged; the transaction executor emits `ABORT` then returns
     /// that Error (exit nonzero).

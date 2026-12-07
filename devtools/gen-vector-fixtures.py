@@ -107,7 +107,7 @@ FAMILY_HEADER = """# Copyright 2026 ddbsh reimplementation contributors.
 # NEAREST query aimed at cluster 0, and asserts the returned rows.
 #
 # These goldens are AUTHORED (SearchVectors postdates the original ddbsh, so
-# there is no oracle) and were checked by hand before they were committed.
+# there is no oracle).
 #
 # Matching: NEAREST rows carry a per-row ` score <n>` and come back in
 # similarity order, so every data query uses -s (LC_ALL=C sort) + a sorted

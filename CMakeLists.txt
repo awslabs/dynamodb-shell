@@ -229,10 +229,11 @@ set_source_files_properties(
 # SDK-free, and terminal-free, built on ALL platforms so its host unit tests
 # run in the normal CI matrix independent of the
 # Emscripten target. The browser (Emscripten, DDBSH_BUILD_AWS=OFF) build links
-# this and NOT ddbsh-aws. It PUBLIC-links the engine purely for its SDK-free
-# public headers (the request structs); it uses no engine runtime symbols, and
-# it never pulls the AWS SDK (an engine_boundary_check-style invariant: nothing
-# under include/ddbsh/wire/ includes <aws/...>).
+# this and NOT ddbsh-aws. It PUBLIC-links the engine for its SDK-free public
+# headers (the request structs) and two of its functions (append_json_string,
+# is_throttling_error), and it never pulls the AWS SDK (an
+# engine_boundary_check-style invariant: nothing under include/ddbsh/wire/
+# includes <aws/...>).
 add_library(ddbsh-wire wire/codec.cpp wire/parse.cpp wire/json_reader.cpp wire/datetime.cpp wire/wire_client.cpp)
 add_library(ddbsh::wire ALIAS ddbsh-wire)
 # EXPORT_NAME `wire` so the INSTALLED imported target is `ddbsh::wire`, matching

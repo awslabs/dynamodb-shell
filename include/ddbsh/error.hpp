@@ -17,7 +17,7 @@
 
 namespace ddbsh {
 
-/// Categorical error code. The byte-exact user-facing string lives in
+/// Categorical error code. The user-facing string lives in
 /// Error::message; code is for programmatic dispatch (e.g. CLI exit codes).
 enum class Errc {
     parse_error,
@@ -33,9 +33,8 @@ enum class Errc {
     internal_error,
 };
 
-/// A library error, carried by value. `message` is the byte-exact string the
-/// original ddbsh prints for the corresponding failure, so golden `.exp`
-/// output is unchanged when the CLI/Renderer emits it. `service_error_name`
+/// A library error, carried by value. `message` is the string the CLI prints
+/// for the corresponding failure. `service_error_name`
 /// and `request_id` are populated from IDDBClient responses when available.
 struct Error {
     Errc code = Errc::internal_error;

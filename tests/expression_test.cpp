@@ -435,7 +435,7 @@ TEST(NotEqual, SplitKeepsNonKeyPredicatesInTheFilter) {
 
 TEST(NotEqual, ConditionCheckKeepsANotEqualKeyLeafInBothSpellings) {
     // UPDATE ... WHERE pk = 1 AND rk = 2 AND rk <> 2: the not-equal stays in
-    // the condition, as `rk != 2` always did (site 9).
+    // the condition, as `rk != 2` always did.
     {
         SymbolTable st("aaa");
         Where w(LogicalAnd::make_and(

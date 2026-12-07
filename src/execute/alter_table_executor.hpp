@@ -19,7 +19,7 @@
 // ReplicationGroupUpdate).
 //
 // Never aborts; a service failure is returned as an Error (the IDDBClient
-// implementation composes the byte-exact failure message for each call).
+// implementation composes the failure message for each call).
 
 #ifndef DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP
@@ -58,7 +58,7 @@ Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client
 /// EXPLAIN -> one `UpdateContinuousBackupsRequest(...)` block (one of the two
 /// EXPLAIN labels the original gives a `Request` suffix), NO trailing status.
 /// A service failure is returned as an Error (the IDDBClient implementation
-/// composes the byte-exact "Setting PITR failed. ..." message).
+/// composes the "Setting PITR failed. ..." message).
 Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& client, bool explain);
 
 /// Execute an ALTER TABLE ADD|DROP|UPDATE REPLICA ... (UpdateTable with ONE
@@ -66,7 +66,7 @@ Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& clie
 /// StatusOutcome{"ALTER"}; under EXPLAIN -> one `UpdateTable(...)` block (the
 /// SAME label as a plain SET — a replica ALTER is still an UpdateTable call),
 /// NO trailing status. A service failure is returned as an Error (the
-/// IDDBClient implementation composes the byte-exact "Update Table failed. ..."
+/// IDDBClient implementation composes the "Update Table failed. ..."
 /// message).
 Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient& client,
                                           bool explain);

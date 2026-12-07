@@ -71,7 +71,7 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
 
     // A WITH RATELIMIT clause meters the read (enumeration) and write buckets
     // (delete.cpp do_query/do_scan + do_delete). Never constructed when
-    // explaining (no service call to meter).
+    // explaining.
     std::optional<RateLimiter> limiter;
     if (!explain && cmd.ratelimit.has_value()) {
         limiter.emplace(cmd.ratelimit->rcu, cmd.ratelimit->wcu);

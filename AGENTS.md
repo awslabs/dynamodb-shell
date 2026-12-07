@@ -147,8 +147,7 @@ vendored files.
 - **Check the account before you start.** Run `aws sts get-caller-identity`
   (and `--profile cross-acct`) first. The script then prints a target echo
   (commit, region, endpoint, access key id, caller ARN) and starts the tests
-  at once (it stops only when no access key id resolves), so the echo is a
-  record to check afterwards, not a prompt. Its
+  at once, so the echo is a record to check afterwards, not a prompt. Its
   endpoint line is built from the region; it does not show the endpoint the
   SDK resolves.
 - **Do not skip a test to get a pass.** A missing credential or tool is an
@@ -194,7 +193,8 @@ vendored files.
 ## Library/CLI boundary
 
 - The engine library (`include/ddbsh/*.hpp`, `src/`) and `wire/` have **no**
-  terminal/I/O/process dependency: no `readline`, `iostream`, `cout`/`cerr`,
+  terminal/I/O/process dependency outside the generated flex and bison
+  sources it compiles: no `readline`, `iostream`, `cout`/`cerr`,
   `printf`, `FILE*`, no `exit`/`abort`, no `assert` on user/service/data
   paths, and no `<aws/...>` includes. Errors propagate as
   `Result<T> = std::expected<T, ddbsh::Error>`.
@@ -228,8 +228,8 @@ The CLI assembles input Sybase-isql style: it buffers physical lines until a
   `set terminator STR` at the start of a batch, changes it; `-t` or
   `set terminator` alone makes it a blank line.
 - `-c`/`-f` always flush at EOF, which is why the golden command strings
-  (statements separated by `;`, the last `;` optional, flushed at EOF) produce
-  byte-identical output.
+  (statements separated by `;`, the last `;` optional, flushed at EOF) still
+  match their `.exp` files.
 
 This is a deliberate, documented divergence in the batch driver
 (`cli/repl.cpp`), which the CLI, the browser edition's script path and the
@@ -269,9 +269,10 @@ engine still parses `;`-terminated statements.
   files that carry over from v0.8.1 without a header, unchanged or edited: the
   top-level `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CNAME` and
   `.gitignore`, `.github/ISSUE_TEMPLATE/*`, `.github/workflows/homebrew.yml`,
-  the twelve family manifests that derive from v0.8.1's (renamed; some with
-  added comments, tests or settling steps, seed paths through `${DATA}`, and
-  in test-cleanup.txt drops of the added families' tables) and the eight
+  the twelve family manifests that derive from v0.8.1's (renamed and edited,
+  for example with added comments, tests or settling steps, seed paths
+  through `${DATA}`, and in test-cleanup.txt drops of the added families'
+  tables) and the eight
   `.sql` seeds copied from it unchanged
   (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family
   file (including `global-tables.txt`, merged from v0.8.1's three
