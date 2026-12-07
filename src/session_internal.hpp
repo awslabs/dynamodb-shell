@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// session_internal.hpp — engine-internal seam into Session (D-P5-1).
+// session_internal.hpp — engine-internal seam into Session.
 //
 // PRIVATE engine header (not installed). It exposes the narrow access the
 // engine's own connection layer (src/connection/connection.cpp) needs to drive

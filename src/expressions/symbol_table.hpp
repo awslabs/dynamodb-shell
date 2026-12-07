@@ -7,7 +7,7 @@
 // expressions/symbol_table.hpp (CSymbolTable). Generates `#a<prefix><n>`
 // attribute-name aliases and `:v<prefix><n>` value aliases, 1-based, where
 // `<prefix>` is the per-statement base-52 prefix (see prefix.hpp). The exact
-// alias scheme is a fidelity contract (arch §6, §14 item 1) — EXPLAIN output
+// alias scheme is a fidelity contract — EXPLAIN output
 // is byte-compared against the original.
 //
 // Fidelity rules preserved from the original:
@@ -21,7 +21,7 @@
 //     ExpressionAttributeValues. Both are std::map (ordered by token), so the
 //     Renderer emits them in the same sorted order the SDK's std::map did.
 //
-// D11: SDK-free — values are carried as ddbsh::Value, not Aws:: types.
+// SDK-free: values are carried as ddbsh::Value, not Aws:: types.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_SYMBOL_TABLE_HPP
 #define DDBSH_SRC_EXPRESSIONS_SYMBOL_TABLE_HPP

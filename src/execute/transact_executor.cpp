@@ -89,19 +89,19 @@ Result<void> execute_transact_read(const TransactCmd& cmd, IDDBClient& client,
 
     if (aborted) {
         sink.emit(ExecOutcome{TransactOutcome{"ABORT", std::move(diagnostics)}});
-        return {};  // exit 0 (D-2d-5 path 1)
+        return {};  // a pre-flight abort is success data: exit 0
     }
 
     auto out = client.transact_get_items(TransactGetItemsIn{std::move(gets)});
     if (!out.has_value()) {
-        sink.emit(ExecOutcome{TransactOutcome{"ABORT", {}}});  // D-2d-5 path 2
+        sink.emit(ExecOutcome{TransactOutcome{"ABORT", {}}});  // cancelled: ABORT, then the Error
         return fail(out.error());
     }
 
     // Render each response in request order. A missing/empty response renders
     // as a blank line (the original's transact-read run() prints
     // `show_item(item)` unconditionally for every response, and show_item of an
-    // empty map is "" — D-2d §7, reviewer must-fix 514bb00). TransactReadOutcome
+    // empty map is ""). TransactReadOutcome
     // (unlike SelectOutcome) does NOT filter empties, preserving the positional
     // one-line-per-Get output.
     TransactReadOutcome items;
@@ -202,15 +202,15 @@ Result<void> execute_transact_write(const TransactCmd& cmd, IDDBClient& client,
 
     if (aborted) {
         sink.emit(ExecOutcome{TransactOutcome{"ABORT", std::move(diagnostics)}});
-        return {};  // exit 0 (D-2d-5 path 1)
+        return {};  // a pre-flight abort is success data: exit 0
     }
 
     auto out = client.transact_write_items(TransactWriteItemsIn{std::move(writes)});
     if (!out.has_value()) {
-        sink.emit(ExecOutcome{TransactOutcome{"ABORT", {}}});  // D-2d-5 path 2
+        sink.emit(ExecOutcome{TransactOutcome{"ABORT", {}}});  // cancelled: ABORT, then the Error
         return fail(out.error());
     }
-    sink.emit(ExecOutcome{StatusOutcome{"COMMIT"}});  // D-2d-8
+    sink.emit(ExecOutcome{StatusOutcome{"COMMIT"}});
     return {};
 }
 
@@ -220,7 +220,7 @@ Result<void> execute_transact(const TransactCmd& cmd, IDDBClient& client,
                               const std::function<std::string()>& next_prefix, bool explain,
                               OutcomeSink& sink) {
     // Empty `begin; rollback;` renders nothing (itxt-1). (There is no empty
-    // commit — the grammar makes `begin; commit;` a syntax error, D-2d-7.)
+    // commit — the grammar makes `begin; commit;` a syntax error.)
     if (cmd.items.empty()) {
         sink.emit(ExecOutcome{EmptyOutcome{}});
         return {};

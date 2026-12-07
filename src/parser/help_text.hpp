@@ -9,7 +9,7 @@
 // to a HelpCmd (src/parser/ast.hpp) carrying a HelpTopic, and execute() turns
 // the topic's text into a ReportOutcome the Renderer emits. The strings here
 // reproduce the original's printf output exactly so `help ...;` matches
-// `ddbsh-old` byte-for-byte (tenet 1, D-B).
+// the original ddbsh byte-for-byte.
 
 #ifndef DDBSH_SRC_PARSER_HELP_TEXT_HPP
 #define DDBSH_SRC_PARSER_HELP_TEXT_HPP

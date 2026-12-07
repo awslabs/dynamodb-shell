@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// connection.cpp — the embedding API implementation (P4d, D1/D2).
+// connection.cpp — the embedding API implementation.
 //
 // Connection / Results / Row / Cell / PreparedStatement sit on top of the
 // engine SPI (Session + Renderer). The engine is the only parser/planner/
@@ -58,7 +58,7 @@ WriteVerb to_write_verb(BulkWriteOutcome::Verb v) {
 // (__cpp_lib_to_chars is defined only once BOTH integer and FP to/from_chars
 // exist), and otherwise fall back to a classic-locale istringstream, which is
 // also locale-independent. Both branches reject trailing characters and
-// out-of-range values, so they are behaviorally identical (tenet 4 / portable).
+// out-of-range values, so they are behaviorally identical.
 std::optional<double> parse_double_strict(const std::string& s) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double result = 0.0;
@@ -180,7 +180,7 @@ struct PreparedStatement::Impl {
 
     /// Validate every parameter is bound, then write each bound Value into its
     /// AST slot in place, leaving the statement ready for the normal planner /
-    /// serializer (Approach H). Re-callable: a re-execute rebinds and resolves
+    /// serializer. Re-callable: a re-execute rebinds and resolves
     /// again over the same stable slots (the AST is not reallocated).
     Result<void> resolve() {
         if (bind_error.has_value()) {
@@ -243,7 +243,7 @@ struct ResultSetData {
     std::vector<ExplainBlock> explain_blocks;
     ExecOutcome render_source{EmptyOutcome{}};
 
-    // Lazy SELECT path (D-P5-1): a non-EXPLAIN, non-vector row SELECT backs its
+    // Lazy SELECT path: a non-EXPLAIN, non-vector row SELECT backs its
     // `rows` result set with a streaming cursor instead of a materialized
     // `rows` vector. next_row() pages lazily through it; render()/render_all()
     // drain it into `render_source` on demand. Empty for every other result set
@@ -295,7 +295,7 @@ void flatten(const ExecOutcome& o, std::vector<ResultSetData>& out) {
         r.render_source = *vs;
         out.push_back(std::move(r));
     } else if (const auto* w = std::get_if<WriteOutcome>(&o)) {
-        // One status result set per written row (arch §7 per-row token lines);
+        // One status result set per written row (one token line per row);
         // each render_source is a one-row WriteOutcome so render_all() is
         // byte-identical to the original's per-row emission.
         for (std::size_t i = 0; i < w->tokens.size(); ++i) {
@@ -479,7 +479,7 @@ struct Results::Impl {
         stmt_index = next;
 
         // Lazy SELECT: a non-EXPLAIN, non-vector row SELECT is backed by a
-        // streaming cursor rather than a buffered result (D-P5-1). Planning
+        // streaming cursor rather than a buffered result. Planning
         // failures surface here exactly as the buffering path would.
         auto cursor = engine::open_select_cursor_for(*session, statements[stmt_index]);
         if (!cursor.has_value()) {
@@ -745,7 +745,7 @@ Result<PreparedStatement> Connection::prepare(std::string_view sql) {
     if (impl_->closed) {
         return fail(Errc::invalid_argument, "connection is closed");
     }
-    // Parse ONCE into an owned AST (Approach H). A single statement is prepared
+    // Parse ONCE into an owned AST. A single statement is prepared
     // (ODBC SQLPrepare semantics); parse() returns the first statement of the
     // text and tolerates a missing trailing `;`.
     auto stmt = impl_->session->parse(sql);

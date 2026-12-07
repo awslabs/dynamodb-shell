@@ -4,10 +4,10 @@
 // stream_fragments.hpp — small emit helpers for the streaming bulk writes.
 //
 // PRIVATE engine header (not installed). A bulk UPDATE/UPSERT/DELETE emits its
-// output as it is produced (P12, D-P12-11): under EXPLAIN one ExplainOutcome
+// output as it is produced: under EXPLAIN one ExplainOutcome
 // per serialized request group, and with RETURN VALUES one partial
-// BulkWriteOutcome per returned item before the final accounting fragment
-// (D-P12-15). These helpers build those fragments so the UPDATE and DELETE
+// BulkWriteOutcome per returned item before the final accounting fragment.
+// These helpers build those fragments so the UPDATE and DELETE
 // executors shape them identically.
 
 #ifndef DDBSH_SRC_EXECUTE_STREAM_FRAGMENTS_HPP

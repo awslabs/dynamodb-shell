@@ -2,16 +2,16 @@
 /* Copyright 2026 ddbsh reimplementation contributors.
  * SPDX-License-Identifier: Apache-2.0
  *
- * lexer.l - the engine scanner (reentrant flex, D3).
+ * lexer.l - the engine scanner (reentrant flex).
  *
- * Phase 2b, W1: a full port of the original tokenizer (parser/lexer.l +
- * keywords.cpp), preserving every quirk in arch §4:
+ * A full port of the original tokenizer (parser/lexer.l + keywords.cpp),
+ * preserving every quirk:
  *   - "--" and "//" single-line comments (discarded); no block comments.
  *   - T_TIMESTAMP ("YYYY-MM-DDThh:mm:ssZ") matched BEFORE the general quoted
  *     string (flex breaks the equal-length tie in favor of the earlier rule).
  *   - T_DQUOTED_STRING: double-quoted, with SQL-style "" doubling to embed a
  *     quote (NOT backslash); the verbatim lexeme (quotes included) is kept and
- *     unquote() is applied later in the grammar (W2).
+ *     unquote() is applied later in the grammar.
  *   - T_WHOLE_NUMBER: -?[1-9][0-9]* or 0 (leading-zero ints like 01 do NOT
  *     match here; they fall through to the identifier/float rules).
  *   - T_FLOATING_POINT_NUMBER: decimals and exponents with UPPERCASE 'E' only.
@@ -23,12 +23,12 @@
  *     grammar sees ( ) , ; . [ ] { } : + - * etc.
  *
  * %option reentrant makes the scanner state a per-call yyscan_t (no globals),
- * so multiple Sessions scan concurrently (P2a-02 §7). Input is pulled from the
+ * so multiple Sessions scan concurrently. Input is pulled from the
  * Driver's borrowed text via a custom YY_INPUT, decoupling the scanner from any
- * FILE pointer or terminal (T1). Tokens are bison symbol_types
+ * FILE pointer or terminal. Tokens are bison symbol_types
  * (api.token.constructor). NOTE: we deliberately do NOT use flex
  * %option case-insensitive — that would also fold the float exponent 'E', which
- * must be uppercase-only (arch §4). Case-insensitive KEYWORD matching is done
+ * must be uppercase-only. Case-insensitive KEYWORD matching is done
  * by lowercasing the lexeme in the keyword table lookup (as the original's
  * strcasecmp did), leaving the numeric/float rules case-sensitive.
  */

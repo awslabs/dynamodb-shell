@@ -1,25 +1,19 @@
 /* Copyright 2026 ddbsh reimplementation contributors.
  * SPDX-License-Identifier: Apache-2.0
  *
- * grammar.yy — the engine grammar (bison C++ lalr1.cc skeleton, D3).
+ * grammar.yy — the engine grammar (bison C++ lalr1.cc skeleton).
  *
- * Phase 2b, W1 declared the COMPLETE token set the tokenizer produces (arch
- * §4), matching the original parser.y token list one-for-one. W2 adds the
- * owning AST and the in-scope command PRODUCTIONS. This commit ports the
- * control/DDL/show families that need no WHERE expression tree or nested
- * values: empty / bare-';', SHOW VERSION, QUIT, CONNECT [WITH ENDPOINT],
- * SHOW TABLES [BRIEF][LIKE], DESCRIBE, DROP TABLE [IF EXISTS][NOWAIT], and the
- * EXPLAIN prefix over ddl commands. CREATE TABLE / INSERT / SELECT (with the
- * expression tree, W3) are added as subsequent alternatives on this same
- * model. Tokens declared-but-unused in this intermediate state are expected
- * and are not -Werror (the generated TU is compiled -Wno-error).
+ * The token set is the COMPLETE set the tokenizer produces, matching the
+ * original parser.y token list one-for-one. The productions build the owning
+ * AST for every command family. A token declared but unused does not fail the
+ * build (the generated TU is compiled -Wno-error).
  *
  * The generated parser is a class (ddbsh::engine::Parser) with a reentrant
- * interface; its header stays private behind Session::Impl (D11). Each command
+ * interface; its header stays private behind Session::Impl. Each command
  * reduces to an owning engine::CommandNode (a variant of value-type AST nodes,
  * src/parser/ast.hpp), MOVED up the productions — no NEW/FREE, no raw owning
- * pointer, and a parse error destroys the semantic-value stack with no leak
- * (P2a-02 Domain C/D). The public Statement owns the resulting ParsedStatement.
+ * pointer, and a parse error destroys the semantic-value stack with no leak.
+ * The public Statement owns the resulting ParsedStatement.
  */
 
 %require "3.7"
@@ -45,7 +39,7 @@
 
 %code {
     #include "parser/driver.hpp"
-    // Concrete WHERE-tree node types the SELECT reductions construct (W3).
+    // Concrete WHERE-tree node types the SELECT reductions construct.
     // ast.hpp (via %code requires) already pulls the LogicalExpression base and
     // Where; these headers add the leaf/compound nodes used only in actions.
     #include "expressions/logical_and.hpp"
@@ -187,7 +181,7 @@
 %token K_WHERE
 %token K_WITH
 
-/* ---- Vector search (phase 4b) -------------------------------------------- */
+/* ---- Vector search ------------------------------------------------------- */
 %token K_COSINE
 %token K_DIMENSIONS
 %token K_DISTANCE
@@ -201,7 +195,7 @@
 
 /* ---- Value-carrying tokens (std::string lexeme) --------------------------
  * The original kept the raw matched text (quotes included for quoted strings);
- * unquote()/number handling happens in grammar actions (W2). We preserve that:
+ * unquote()/number handling happens in grammar actions. We preserve that:
  * the scanner stores the verbatim lexeme.
  */
 %token <std::string> T_DQUOTED_STRING
@@ -219,7 +213,7 @@
 /* ---- Nonterminal semantic value types ------------------------------------
  * Commands reduce to an owning CommandNode (a variant of value-type AST nodes,
  * src/parser/ast.hpp); the parser MOVES them up the productions (no raw owning
- * pointers, no NEW/FREE — P2a-02 Domain C/D). Leaf fragments are std::string
+ * pointers, no NEW/FREE). Leaf fragments are std::string
  * (identifiers/paths, unquoted) and bool (optional flag clauses).
  */
 %type <ddbsh::engine::CommandNode> command explainable
@@ -245,10 +239,10 @@
 %type <std::string> string region_name connect_endpoint like_clause
 %type <bool> brief_clause if_exists_clause nowait_clause
 
-/* ---- CREATE TABLE nonterminal value types (W2 part 2) --------------------
+/* ---- CREATE TABLE nonterminal value types --------------------------------
  * The original built these directly as Aws:: model objects in the grammar
  * actions; we build the SDK-free engine::* mirrors (src/parser/ast.hpp) and
- * MOVE them up the productions (no raw owning pointers — P2a-02 Domain C/D).
+ * MOVE them up the productions (no raw owning pointers).
  */
 %type <ddbsh::engine::ScalarType> attribute_type
 %type <ddbsh::engine::AttributeDef> attribute_name_type
@@ -274,7 +268,7 @@
 %type <ddbsh::engine::Projection> index_projection
 %type <std::vector<std::string>> index_projection_list
 
-/* ---- Vector search (phase 4b) -------------------------------------------- */
+/* ---- Vector search ------------------------------------------------------- */
 %type <std::vector<ddbsh::engine::VectorIndexDef>> vector_index_list vector_index_specification
 %type <ddbsh::engine::VectorIndexDef> vector_index
 %type <ddbsh::engine::VectorDistance> vector_distance_function
@@ -291,23 +285,23 @@
 %type <std::vector<ddbsh::engine::Tag>> table_tags table_tags_list optional_table_tags
 %type <ddbsh::engine::Tag> table_tag
 
-/* ---- INSERT / REPLACE + value literals (W2 part 2) -----------------------
+/* ---- INSERT / REPLACE + value literals -----------------------------------
  * The original built Aws:: AttributeValue objects in the grammar; we build the
  * SDK-free ddbsh::Value mirror (include/ddbsh/value.hpp). lee_rhs is the full
- * value literal (incl. empty []/{}) reused by SELECT's RHS (W3); insert_value
+ * value literal (incl. empty []/{}) reused by SELECT's RHS; insert_value
  * is the INSERT subset (no top-level empty collection), faithfully distinct as
  * in the original. */
 %type <std::string> table_name insert_column
 %type <std::vector<std::string>> insert_column_list
 %type <ddbsh::Value> insert_value lee_rhs map_element_list
-/* The second argument of CONTAINS: a scalar literal (P13, D-P13-3). */
+/* The second argument of CONTAINS: a scalar literal. */
 %type <ddbsh::Value> contains_operand
 %type <ddbsh::ValueList> insert_values lee_rhs_list
 %type <std::vector<ddbsh::ValueList>> value_list
 %type <std::optional<ddbsh::engine::RateLimit>> optional_ratelimit ratelimit
 %type <ddbsh::engine::ReturnValue> optional_return_value
 
-/* ---- UPDATE / UPSERT / DELETE SET-REMOVE value types (W5 / 2c) -----------
+/* ---- UPDATE / UPSERT / DELETE SET-REMOVE value types ---------------------
  * The SET clause builds a vector of engine::UpdateSetElement; REMOVE a vector
  * of attribute paths; use_lhs is the attribute-copy operand (a plain name).
  * Values are MOVED up the productions (no NEW/FREE). */
@@ -315,12 +309,12 @@
 %type <std::vector<ddbsh::engine::UpdateSetElement>> set_list
 %type <std::vector<std::string>> remove_list
 
-/* ---- SELECT + WHERE expression tree (W3 part 2) --------------------------
+/* ---- SELECT + WHERE expression tree --------------------------------------
  * The original built a CSelectCommand plus a CWhere/CLogicalExpression tree in
  * the grammar; we build the SDK-free engine::SelectCmd carrying a
  * unique_ptr<Where> (which owns the unique_ptr<LogicalExpression> tree). The
  * expression nodes are MOVED up the productions (RAII ownership, no NEW/FREE,
- * no raw owning pointers — P2a-02 Domain C/D); a parse error unwinds the
+ * no raw owning pointers); a parse error unwinds the
  * semantic-value stack and frees the partially-built tree with no leak. */
 %type <ddbsh::engine::CommandNode> get_command select_command
 %type <bool> optional_consistent
@@ -346,19 +340,18 @@
 
 /* ONE `;`-terminated statement per parser invocation, then YYACCEPT (exactly
  * the original's run loop: its yyparse YYACCEPTs after each top-level command
- * and is re-entered for the next statement — arch §3/§5). The Driver keeps a
+ * and is re-entered for the next statement). The Driver keeps a
  * single persistent scanner alive for the whole batch string and constructs a
  * fresh Parser per statement over it (Driver::parse_next); the YYACCEPT below
  * returns control to that loop at each statement boundary WITHOUT requiring the
  * end-of-input token, so a batch like `a; b;` parses as two statements rather
- * than erroring on the second (the W7 multi-statement blocker). This is engine-
- * internal to a single one-shot parse_batch() call: no input is pulled across
- * calls and no state carries over (human-ratified isql-batch model, 2026-10-14
- * — supersedes the InputSource/StatementStream design).
+ * than erroring on the second. This is engine-internal to a single one-shot
+ * parse_batch() call: no input is pulled across calls and no state carries
+ * over (the isql batch model).
  *
  * The trailing ';' is OPTIONAL on the final statement (the `command END` /
  * `K_EXPLAIN explainable END` arms). This reproduces the original string
- * input source, which appended a ';' if the `-c` payload lacked one (arch §4)
+ * input source, which appended a ';' if the `-c` payload lacked one
  * — many golden `-c` commands omit the terminator (e.g.
  * `drop table if exists icd1`, `explain select ... from st1`, and the
  * trailing `select` of a multi-statement batch). The engine never mutates its
@@ -370,14 +363,14 @@
  * error and the statement never reaches the executor. This matches the
  * original, whose every command production ended in ';' (parser.y), so
  * `select pk from t consistent;` or `delete from t wehre pk = 1;` failed to
- * parse and ran nothing. (Before B4 the arm was a bare `command`, which bison
- * reduced as a default reduction on ANY lookahead: the valid prefix ran and
- * the lookahead token was lost — `delete from t wehre pk = 1` deleted every
- * item. See backlog B4.) The END consumed here is re-delivered by the
- * scanner's <<EOF>> rule on the next parse, which then ends the batch.
+ * parse and ran nothing. (Before v0.12.4 the arm was a bare `command`, which
+ * bison reduced as a default reduction on ANY lookahead: the valid prefix ran
+ * and the lookahead token was lost — `delete from t wehre pk = 1` deleted
+ * every item.) The END consumed here is re-delivered by the scanner's <<EOF>>
+ * rule on the next parse, which then ends the batch.
  *
- * The EXPLAIN prefix wraps a ddl/dml command (arch §7); it sets the AST's
- * explain flag rather than mutating a shared command object (P2a-02 §4.2). On a
+ * The EXPLAIN prefix wraps a ddl/dml command; it sets the AST's explain flag
+ * rather than mutating a shared command object. On a
  * syntax error, bison records the Error via error() and recovers to the next
  * ';'; the Driver then reports failure for that statement. */
 input:
@@ -410,7 +403,7 @@ command:
  * SHOW/CONNECT/QUIT are not explainable. dml is the write family
  * (INSERT/REPLACE/UPDATE/UPSERT/DELETE/EXISTS) and the read family (SELECT via
  * get_command). A transaction EXPLAIN serializes the ONE batch request
- * (TransactGetItems / TransactWriteItems) and runs no enumeration (D-2d-12). */
+ * (TransactGetItems / TransactWriteItems) and runs no enumeration. */
 explainable:
       ddl_command        { $$ = std::move($1); }
     | dml_command        { $$ = std::move($1); }
@@ -434,7 +427,7 @@ ddl_command:
     ;
 
 /* dml for the write family (INSERT/REPLACE) and the read family (SELECT via
- * get_command, W3). Both join `explainable` so EXPLAIN works over them. */
+ * get_command). Both join `explainable` so EXPLAIN works over them. */
 dml_command:
       get_command        { $$ = std::move($1); }
     | write_command      { $$ = std::move($1); }
@@ -474,24 +467,24 @@ show_version_command:
 
 /* SHOW CONNECTION — report the running composition (library version, the
  * client's transport/backend binding, region/endpoint). Additive, opt-in
- * extension introduced in phase 6f (D-P6f-9); contacts no service. There is no
+ * extension; contacts no service. There is no
  * SHOW VERSIONS pair (a version/versions pair is a foot-gun). */
 show_connection_command:
       K_SHOW K_CONNECTION
         { $$ = ddbsh::engine::ShowConnectionCmd{}; }
     ;
 
-/* ---- HELP (D-B) ----------------------------------------------------------
+/* ---- HELP ----------------------------------------------------------------
  * A faithful port of the original parser.y `help_command` productions. The
  * original printed a fixed usage string from each production DURING the parse
- * and yielded no command (arch §5); to keep the engine terminal-free we parse
- * HELP to a HelpCmd carrying the topic and emit the usage text from execute()
- * as a ReportOutcome (the same move SHOW VERSION made). The usage strings live
- * in src/parser/help_text.cpp, byte-for-byte faithful so `help ...;` matches
- * `ddbsh-old`. The trailing ';' is consumed by `input` (as for every command
+ * and yielded no command; to keep the engine terminal-free we parse HELP to a
+ * HelpCmd carrying the topic and emit the usage text from execute() as a
+ * ReportOutcome (the same move SHOW VERSION made). The usage strings live in
+ * src/parser/help_text.cpp, byte-for-byte faithful so `help ...;` matches the
+ * original ddbsh. The trailing ';' is consumed by `input` (as for every command
  * here), so these forms omit it. All referenced keyword tokens already exist
- * in the token set (arch §4); the help text describes command syntax and does
- * not require the command itself to be implemented. */
+ * in the token set; the help text describes command syntax and does not
+ * require the command itself to be implemented. */
 help_command:
       K_HELP
         { $$ = ddbsh::engine::HelpCmd{ddbsh::engine::HelpTopic::general}; }
@@ -571,14 +564,14 @@ describe_command:
         { $$ = ddbsh::engine::DescribeCmd{std::move($2)}; }
     ;
 
-/* ---- BACKUP / RESTORE / SHOW (2f) ----------------------------------------
+/* ---- BACKUP / RESTORE / SHOW ---------------------------------------------
  * Faithful ports of the original create_backup/drop_backup/describe_backup/
  * restore_backup/restore_pitr/show_backups/show_limits/show_create_table
  * productions (parser.y). The trailing ';' is consumed by `input`, so each form
  * omits it. All referenced tokens already exist (added as HELP topics earlier).
- * N1 (RESTORE slot order): in BOTH restore forms the string after K_TABLE is
+ * RESTORE slot order: in BOTH restore forms the string after K_TABLE is
  * the TARGET (new table); the string after K_FROM is the SOURCE (backup ARN, or
- * source table for PITR). N2: ARNs/timestamps are double-quoted at the prompt;
+ * source table for PITR). ARNs/timestamps are double-quoted at the prompt;
  * the PITR timestamp is a T_TIMESTAMP literal, unquoted here. */
 create_backup_command:
       K_BACKUP K_TABLE string K_CALLED string
@@ -661,12 +654,12 @@ show_tables_command:
         { $$ = ddbsh::engine::ShowTablesCmd{$3, std::move($4)}; }
     ;
 
-/* ---- CREATE TABLE (W2 part 2) --------------------------------------------
+/* ---- CREATE TABLE --------------------------------------------------------
  * A faithful port of the original create_table_command and its clause
  * productions (parser.y). The trailing ';' is consumed by `input` (not here),
  * so every $N is one lower than the original. Each clause builds the SDK-free
  * engine::* mirror; optionals carry std::nullopt when the clause is absent,
- * which the W4/W6 executor/renderer translate to the CreateTable request. The
+ * which the executor/renderer translate to the CreateTable request. The
  * on-demand default (no billing clause) is applied at execution, exactly as the
  * original did (create_table.cpp), not here. */
 create_table_command:
@@ -696,25 +689,25 @@ create_table_command:
         }
     ;
 
-/* ---- ALTER TABLE (2e-1 SET non-GSI + 2e-2 GSI -> UpdateTable) ------------
+/* ---- ALTER TABLE (SET and GSI forms -> UpdateTable) ----------------------
  * Faithful port of the original alter_table_command SET / GSI forms that map
  * to one CUpdateTableCommand -> UpdateTable (parser.y). The trailing ';' is
  * consumed by `input`, so each form omits it. Each alternative builds ONE
- * AlterTableCmd and fills only the field(s) the clause provided (D-2e-2); the
+ * AlterTableCmd and fills only the field(s) the clause provided; the
  * executor copies them into an UpdateTableIn and the adapter sets only the
  * present fields on the UpdateTableRequest, matching the original's "leave the
  * rest unset" behavior. The billing+warm form fills both `billing` and `warm`;
- * the standalone warm form fills only `warm` (arch §8, D-2e-3/-4).
+ * the standalone warm form fills only `warm`.
  *
- * GSI forms (2e-2): CREATE GSI carries the new key attribute_definitions plus
+ * GSI forms: CREATE GSI carries the new key attribute_definitions plus
  * one create GsiUpdate; DROP GSI carries one drop GsiUpdate; UPDATE GSI carries
  * a list of update GsiUpdates. The combined `SET billing ... UPDATE GSI` form
- * applies the D-2e-6 on-demand gate in its action: when the table billing mode
+ * applies an on-demand gate in its action: when the table billing mode
  * is on-demand the GSI updates are dropped (the index throughput is implied)
- * and a flag records the (unpinned) informational diagnostic. SET TTL (2e-3)
- * builds an AlterTtlCmd (DescribeTimeToLive + UpdateTimeToLive); SET PITR (2e-4)
- * builds an AlterPitrCmd (UpdateContinuousBackups); the REPLICA forms land in
- * 2e-5.
+ * and a flag records the (unpinned) informational diagnostic. SET TTL
+ * builds an AlterTtlCmd (DescribeTimeToLive + UpdateTimeToLive); SET PITR
+ * builds an AlterPitrCmd (UpdateContinuousBackups); the ADD/DROP/UPDATE
+ * REPLICA forms build an AlterReplicaCmd (UpdateTable).
  *
  * LALR(1): the first tokens after K_SET are all distinct (K_BILLING / K_WARM /
  * K_SSE / K_TABLE / K_STREAM / K_DELETION / K_TTL / K_PITR). The shared prefix
@@ -782,10 +775,10 @@ alter_table_command:
         }
     | K_ALTER K_TABLE string '(' attribute_name_type_list ')' K_CREATE vsi_keyword vector_index
         {
-            /* CREATE vsi|vector|vector index (phase 4b, D-4b-9). Mirrors CREATE
+            /* CREATE vsi|vector|vector index. Mirrors CREATE
              * GSI: the new SEARCH KEY / PROJECTING INCLUDE key attributes ride
              * in attribute_definitions; one Create VectorIndexUpdate carries the
-             * index. The 1.11.916 model has no in-place Update (D-4b-4). */
+             * index. The 1.11.916 model has no in-place Update. */
             ddbsh::engine::AlterTableCmd cmd;
             cmd.table = std::move($3);
             cmd.attribute_definitions = std::move($5);
@@ -796,11 +789,11 @@ alter_table_command:
         }
     | K_ALTER K_TABLE string '(' ')' K_CREATE vsi_keyword vector_index
         {
-            /* B1 (phase 4b): add a vector index with NO search-key / projected
+            /* Add a vector index with NO search-key / projected
              * attributes to declare, written with empty attribute-list parens
              * `( )`. A no-search-key VSI (e.g. PROJECTING ALL with no SEARCH
              * KEY) declares no AttributeDefinitions: the vector attribute is an
-             * L-of-N, not a scalar key type (D-4b-8), so it must not appear in
+             * L-of-N, not a scalar key type, so it must not appear in
              * the attribute list. One Create VectorIndexUpdate carries the
              * index; attribute_definitions stays empty. */
             ddbsh::engine::AlterTableCmd cmd;
@@ -812,7 +805,7 @@ alter_table_command:
         }
     | K_ALTER K_TABLE string K_CREATE vsi_keyword vector_index
         {
-            /* B1 (phase 4b): add a no-search-key vector index written with no
+            /* Add a no-search-key vector index written with no
              * attribute-list parens at all. Equivalent to the empty-parens arm
              * above; both reach a Create VectorIndexUpdate with an empty
              * AttributeDefinitions set. */
@@ -825,7 +818,7 @@ alter_table_command:
         }
     | K_ALTER K_TABLE string K_DROP vsi_keyword string
         {
-            /* DROP vsi|vector|vector index <name> (phase 4b). One Delete
+            /* DROP vsi|vector|vector index <name>. One Delete
              * VectorIndexUpdate carries the index name. */
             ddbsh::engine::AlterTableCmd cmd;
             cmd.table = std::move($3);
@@ -839,7 +832,7 @@ alter_table_command:
         {
             ddbsh::engine::AlterTableCmd cmd;
             cmd.table = std::move($3);
-            // D-2e-6: setting the table to on-demand implies the index
+            // Setting the table to on-demand implies the index
             // throughput; the original drops the GSI update list and logs an
             // informational message. Keep the gate; carry the GSI updates only
             // when the table billing mode is PROVISIONED.
@@ -863,7 +856,7 @@ alter_table_command:
     | K_ALTER K_TABLE string K_SET K_TTL K_DISABLED
         {
             /* SET TTL DISABLED: builds an AlterTtlCmd (DescribeTTL +
-             * UpdateTimeToLive, D-2e-7), a distinct ALTER node sharing the one
+             * UpdateTimeToLive), a distinct ALTER node sharing the one
              * StatementKind::alter_table. No attribute on disable — the executor
              * reuses the existing TTL attribute name from the probe. */
             ddbsh::engine::AlterTtlCmd cmd;
@@ -883,7 +876,7 @@ alter_table_command:
     | K_ALTER K_TABLE string K_SET K_PITR K_ENABLED
         {
             /* SET PITR ENABLED: builds an AlterPitrCmd (UpdateContinuousBackups,
-             * D-2e-8), a distinct ALTER node sharing the one
+             * a distinct ALTER node sharing the one
              * StatementKind::alter_table. K_PITR is a distinct first token after
              * K_SET, so no new LALR conflict. */
             ddbsh::engine::AlterPitrCmd cmd;
@@ -902,7 +895,7 @@ alter_table_command:
     | K_ALTER K_TABLE string K_DROP K_REPLICA string
         {
             /* DROP REPLICA region: builds an AlterReplicaCmd (UpdateTable with a
-             * DeleteReplicationGroupMemberAction, D-2e-9). K_REPLICA is a
+             * DeleteReplicationGroupMemberAction). K_REPLICA is a
              * distinct token after K_DROP (vs K_GSI), so no new LALR conflict. */
             ddbsh::engine::AlterReplicaCmd cmd;
             cmd.table = std::move($3);
@@ -944,7 +937,7 @@ alter_table_command:
         }
     ;
 
-/* ---- GSI update actions (2e-2) -------------------------------------------
+/* ---- GSI update actions --------------------------------------------------
  * Each produces one engine::GsiUpdate (the SDK-free carrier for a
  * GlobalSecondaryIndexUpdate). CREATE reuses the CREATE-TABLE key_schema /
  * index_projection / billing / warm non-terminals verbatim. An UPDATE element
@@ -1003,7 +996,7 @@ alter_table_gsi_update:
         { $1.push_back(std::move($3)); $$ = std::move($1); }
     ;
 
-/* ---- REPLICA support non-terminals (2e-5) --------------------------------
+/* ---- REPLICA support non-terminals ---------------------------------------
  * Port of the original's provisioned_throughput_override /
  * optional_provisioned_throughput_override / optional_replica_gsi_specification
  * / replica_gsi_specification_list(_entry) (parser.y). A replica throughput
@@ -1076,7 +1069,7 @@ primary_key:
  * GSI-only restriction on composite keys is enforced semantically by the
  * executor's validation (validate_key_schemas in
  * src/execute/create_table_executor.cpp), not the grammar, so it yields
- * a clear error rather than a bare `syntax error` (phase 4a). */
+ * a clear error rather than a bare `syntax error`. */
 key_schema:
       '(' key_role_list ')'  { $$ = std::move($2); }
     ;
@@ -1232,12 +1225,12 @@ lsi:
         }
     ;
 
-/* ---- Vector index (phase 4b) --------------------------------------------
+/* ---- Vector index -------------------------------------------------------
  * An optional trailing CREATE-TABLE clause that mirrors gsi_list/lsi_list. The
- * clause lead accepts three synonyms (D-4b-9): VSI (...) | VECTOR (...) |
+ * clause lead accepts three synonyms: VSI (...) | VECTOR (...) |
  * VECTOR INDEX (...). Each index is `name ON vector-attr DIMENSIONS n DISTANCE
  * fn [SEARCH KEY (...)] PROJECTING ...`. The vector attribute is declared ONLY
- * here (ON <attr>), never in the top attribute-type list (D-4b-8): a vector is
+ * here (ON <attr>), never in the top attribute-type list: a vector is
  * an L-of-N, not a scalar key type. LALR(1)-safe: the clause lead tokens
  * (K_VSI / K_VECTOR) are distinct from every following clause's lead. */
 vsi_keyword:
@@ -1404,7 +1397,7 @@ table_tag:
         { $$ = ddbsh::engine::Tag{std::move($1), std::move($3)}; }
     ;
 
-/* ---- INSERT / REPLACE (W2 part 2) ----------------------------------------
+/* ---- INSERT / REPLACE ----------------------------------------------------
  * The trailing ';' is consumed by `input`, so each $N is one lower than the
  * original. INSERT forces ReturnValue::none and is conditional at execution;
  * REPLACE is unconditional and may carry a RETURN VALUES target. */
@@ -1436,7 +1429,7 @@ replace_command:
         }
     ;
 
-/* ---- UPDATE / UPSERT / DELETE (W5 / 2c) ----------------------------------
+/* ---- UPDATE / UPSERT / DELETE --------------------------------------------
  * Faithful ports of the original update_command / upsert_command /
  * delete_command (parser.y). The trailing ';' is consumed by `input`, so each
  * form omits it. One UpdateCmd backs UPDATE and UPSERT (the `upsert` flag);
@@ -1505,9 +1498,9 @@ delete_command:
         }
     ;
 
-/* ---- Transactions (2d) ----------------------------------------------------
+/* ---- Transactions ---------------------------------------------------------
  * A whole `BEGIN; <inner statements> (COMMIT|ROLLBACK)` reduces to ONE
- * TransactCmd in a SINGLE parse (D-2d-1, the crux): BEGIN has no standalone
+ * TransactCmd in a SINGLE parse: BEGIN has no standalone
  * production, so the persistent scanner shifts past every inner ';' and
  * YYACCEPT fires only at the top-level `input: command [SEMICOLON]` after the
  * terminator. Unlike the original (whose select_command/write_command carried
@@ -1540,8 +1533,8 @@ transact_command:
     | K_BEGIN SEMICOLON K_ROLLBACK
         {
             /* Empty transaction (itxt-1): renders nothing. No empty-COMMIT
-             * production exists — `begin; commit;` stays a syntax error
-             * (D-2d-7). `access` is irrelevant for an empty no-op. */
+             * production exists — `begin; commit;` stays a syntax error, as
+             * in the original. `access` is irrelevant for an empty no-op. */
             ddbsh::engine::TransactCmd cmd;
             cmd.access = ddbsh::engine::TransactCmd::Access::read;
             cmd.rollback = true;
@@ -1580,10 +1573,10 @@ transact_write_command:
     ;
 
 /* EXISTS / NOT EXISTS <select> — a ConditionCheck inside a write transaction
- * (arch §7). The flag is set on the SelectCmd; standalone it is ignored and the
- * SELECT runs normally (D-2d-3). Guarded with get_if so the SELECT's own
+ * The flag is set on the SelectCmd; standalone it is ignored and the
+ * SELECT runs normally. Guarded with get_if so the SELECT's own
  * semantic-error path (which yields EmptyCmd) never triggers bad_variant_access
- * (the engine never throws — D12). */
+ * (the engine never throws). */
 exists_command:
       K_EXISTS select_command
         {
@@ -1621,11 +1614,11 @@ remove_list:
         { $1.push_back(std::move($3)); $$ = std::move($1); }
     ;
 
-/* The four SET assignment forms (arch §6): plain value, attribute copy,
+/* The four SET assignment forms: plain value, attribute copy,
  * arithmetic (+/-), and if_not_exists(path,value). The if_not_exists form is
- * FIDELITY (not a divergence): it is in the original's keyword table and
- * grammar and the golden iut-ifne-* .exp require it (see UpdateSetElement in
- * ast.hpp — this corrects arch §12 #5 / D-2c-15). */
+ * FIDELITY (not a divergence): it is in the original's grammar and the
+ * oracle's keyword table, and the golden iut-ifne-* .exp require it (see
+ * UpdateSetElement in ast.hpp). */
 set_element:
       lee_lhs T_EQUAL lee_rhs
         {
@@ -1736,7 +1729,7 @@ insert_value:
 
 /* lee_rhs is the full value literal (adds top-level empty []/{} over
  * insert_value); it is the RHS of WHERE comparisons and the element type of
- * lists/map values (W3 reuses it for SELECT). */
+ * lists/map values (SELECT reuses it). */
 lee_rhs:
       T_WHOLE_NUMBER            { $$ = ddbsh::Value::number_value(std::move($1)); }
     | T_FLOATING_POINT_NUMBER   { $$ = ddbsh::Value::number_value(std::move($1)); }
@@ -1778,7 +1771,7 @@ lee_rhs_list:
     ;
 
 /* map_element_list builds a Value of type M, keys in source order (ValueMap is
- * insertion-ordered; the Renderer sorts at format time, arch §9). */
+ * insertion-ordered; the Renderer sorts at format time). */
 map_element_list:
       string ':' lee_rhs
         {
@@ -1820,7 +1813,7 @@ optional_return_value:
     | %empty                              { $$ = ddbsh::engine::ReturnValue::none; }
     ;
 
-/* ---- SELECT (W3 part 2) --------------------------------------------------
+/* ---- SELECT --------------------------------------------------------------
  * The trailing ';' is consumed by `input`, so each $N is one lower than the
  * original select_command. The original rejected combining an explicit RETURN
  * CONSUMED CAPACITY with a ratelimit (both force ReturnConsumedCapacity on the
@@ -1854,7 +1847,7 @@ select_command:
         }
     ;
 
-/* ---- Vector search tail (phase 4b, D-4b-1 rev) ---------------------------
+/* ---- Vector search tail --------------------------------------------------
  * `NEAREST <topk> TO [ numeric-list ]` — placed after the WHERE clause and
  * before RETURN CONSUMED CAPACITY / ratelimit. The whole number after NEAREST
  * is the required TopK; `TO <list>` (reusing lee_rhs's bracketed numeric list)
@@ -1941,14 +1934,14 @@ logical_expression_element:
         }
     | lee_lhs K_IS K_NULL
         {
-            // IS NULL desugars to `= <null>` (arch §6).
+            // IS NULL desugars to `= <null>`.
             $$ = std::make_unique<ddbsh::engine::LogicalComparison>(
                 std::move($1), "=", ddbsh::Value::null_value());
         }
     | lee_lhs K_IS K_NOT K_NULL
         {
             // IS NOT NULL desugars to `NOT (= <null>) AND attribute_exists(a)`
-            // (arch §6, §14 item 4). The lhs path is used by both leaves.
+            // The lhs path is used by both leaves.
             auto cmp = std::make_unique<ddbsh::engine::LogicalComparison>(
                 $1, "=", ddbsh::Value::null_value());
             cmp->negate();
@@ -1971,7 +1964,7 @@ logical_expression_element:
         }
     | K_ATTRIBUTE_NOT_EXISTS '(' lee_lhs ')'
         {
-            // attribute_not_exists = negated attribute_exists (arch §14 item 4).
+            // attribute_not_exists = negated attribute_exists.
             $$ = std::make_unique<ddbsh::engine::LogicalAttributeExists>(std::move($3), false);
         }
     | K_ATTRIBUTE_TYPE '(' lee_lhs ',' attribute_type ')'
@@ -1996,7 +1989,7 @@ logical_expression_element:
         }
     | K_SIZE '(' lee_lhs ')' comparison_op lee_rhs
         {
-            // The lhs becomes the literal path `size(<attr>)` (arch §6, §14).
+            // The lhs becomes the literal path `size(<attr>)`.
             std::string lhs = "size(" + $3 + ")";
             $$ = std::make_unique<ddbsh::engine::LogicalComparison>(
                 std::move(lhs), $5, std::move($6));
@@ -2004,12 +1997,12 @@ logical_expression_element:
     ;
 
 /* contains_operand is the second argument of CONTAINS. v0.8.1 accepted only a
- * string (quoted or bare). P13 (D-P13-3, issue #20) widens it to any scalar
+ * string (quoted or bare). This grammar (issue #20) widens it to any scalar
  * literal, so `contains(list, NULL)`, `contains(numberset, 5)` and
  * `contains(list, TRUE)` parse. The string alternative is unchanged, so every
  * statement that parsed before renders byte-identically. List and map
  * literals stay out. DynamoDB validates the operand type against the path.
- * The `?` arm (D-P13-13) is a prepared-statement parameter marker, as in
+ * The `?` arm is a prepared-statement parameter marker, as in
  * lee_rhs, so an embedder (the Python DB-API's Cursor.execute) can bind the
  * operand. A `?` reaching execution unbound is the usual unbound_parameter
  * error. */
@@ -2025,7 +2018,7 @@ contains_operand:
 
 /* lee_lhs is an attribute path: a bare name, a `[subscript]` index, or a dotted
  * sub-path. Built as a plain string (the symbol table tokenizes it per segment
- * at serialization time, arch §6). */
+ * at serialization time). */
 lee_lhs:
       string                           { $$ = std::move($1); }
     | lee_lhs '[' T_WHOLE_NUMBER ']'   { $$ = $1 + "[" + $3 + "]"; }
@@ -2051,8 +2044,8 @@ optional_return_consumed_capacity:
     ;
 
 /* A string literal source: double-quoted (unquoted here, outer quotes stripped
- * exactly as the original unquote() does — "" doubling is NOT collapsed, arch
- * §4) or a bare unquoted identifier. */
+ * exactly as the original unquote() does — "" doubling is NOT collapsed) or a
+ * bare unquoted identifier. */
 string:
       T_DQUOTED_STRING   { $$ = ddbsh::engine::unquote($1); }
     | T_UNQUOTED_STRING  { $$ = std::move($1); }
@@ -2091,8 +2084,8 @@ nowait_clause:
 
 void ddbsh::engine::Parser::error(const std::string& msg) {
     // Compose the byte-exact user string "[line, col] syntax error at <lexeme>"
-    // (arch §9, tenet 5). The bison message is kept verbose only so the parser
-    // generates symbol_name() (used by the token-stream debug seam); the
+    // that the original emitted. The bison message is kept verbose only so the
+    // parser generates symbol_name() (used by the token-stream debug seam); the
     // user-facing base string the original emitted is simply "syntax error", so
     // we discard the verbose text and pass the fidelity string.
     (void)msg;

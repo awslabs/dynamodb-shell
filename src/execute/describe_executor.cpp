@@ -39,7 +39,7 @@ std::string projection_type_name(ProjectionType t) {
     return "ALL";
 }
 
-/// The vector distance-function NAME (matches the SDK enum spelling; phase 4b).
+/// The vector distance-function NAME (matches the SDK enum spelling).
 std::string vector_distance_name(VectorDistance d) {
     switch (d) {
         case VectorDistance::euclidean:
@@ -53,7 +53,7 @@ std::string vector_distance_name(VectorDistance d) {
 }
 
 /// Render a vector index's SEARCH KEY schema as "attr (HASH), attr
-/// (INLINE_FILTER)" (phase 4b). Empty when the index has no search schema.
+/// (INLINE_FILTER)". Empty when the index has no search schema.
 std::string vector_search_schema_text(const std::vector<SearchSchemaElem>& schema) {
     std::string out;
     for (const auto& e : schema) {
@@ -66,7 +66,7 @@ std::string vector_search_schema_text(const std::vector<SearchSchemaElem>& schem
 /// Render a key schema as the original did (KeyTypeMapper name + " " + attr,
 /// joined by ", ", in [HASH…, RANGE…] order): "HASH pk" or
 /// "HASH pk, RANGE rk". A composite GSI key lists every element, e.g.
-/// "HASH a, HASH b, RANGE c, RANGE d" (phase 4a).
+/// "HASH a, HASH b, RANGE c, RANGE d".
 std::string key_schema_text(const TableKeySchema& ks) {
     std::string out;
     bool first = true;
@@ -89,7 +89,7 @@ Result<void> execute_describe(const DescribeCmd& cmd, IDDBClient& client, Outcom
     auto described = client.describe_table(DescribeTableIn{cmd.table});
     if (!described.has_value()) {
         // The original CDescribeHelper logs the failure and run() returns -1
-        // with no stdout. We surface the error instead (D12 resiliency); no
+        // with no stdout. We surface the error instead; no
         // in-scope golden checks DESCRIBE-on-missing output.
         return fail(described.error());
     }
@@ -98,13 +98,13 @@ Result<void> execute_describe(const DescribeCmd& cmd, IDDBClient& client, Outcom
     // The original fetches DescribeTimeToLive via CDescribeHelper but never
     // displays it in non-EXPLAIN mode (none of the __show_* helpers print TTL).
     // Replicate the call to preserve the original's API-call sequence (and
-    // because the W6 EXPLAIN block prints this request); the result is ignored
+    // because EXPLAIN DESCRIBE prints this request); the result is ignored
     // here, and a TTL failure is non-fatal (the original's run() only checks
     // has_dtr()).
     (void)client.describe_time_to_live(DescribeTimeToLiveIn{cmd.table});
 
     // The report goes out in three fragments, each as soon as the response it
-    // depends on has arrived (P12, D-P12-11), in the order the original
+    // depends on has arrived, in the order the original
     // describe.cpp printed them: basic info, billing and warm throughput after
     // DescribeTable/DescribeTimeToLive; PITR through SSE after
     // DescribeContinuousBackups; the replica lines after
@@ -252,8 +252,8 @@ Result<void> execute_describe(const DescribeCmd& cmd, IDDBClient& client, Outcom
         lines.push_back("LSI: None");
     }
 
-    // ---- Vector indexes (phase 4b, D-4b-10: always shown, parallel to GSI/LSI;
-    // a human-approved divergence — re-records every DESCRIBE golden) ---------
+    // ---- Vector indexes (always shown, parallel to GSI/LSI: "VSI: None" when
+    // there are none; new output, as the original predates vector indexes) ---
     if (!td.vector_indexes.empty()) {
         for (const auto& vi : td.vector_indexes) {
             std::string line = "VSI " + vi.index_name + ": ";

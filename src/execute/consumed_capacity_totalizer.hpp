@@ -4,9 +4,9 @@
 // consumed_capacity_totalizer.hpp — sum consumed-capacity across pages.
 //
 // PRIVATE engine header (not installed). SDK-free port of the original
-// CConsumedCapacityTotalizer (arch §10): it sums the optional capacity figures
+// CConsumedCapacityTotalizer: it sums the optional capacity figures
 // across paginated Query/Scan responses. The original asserted the table name
-// stayed constant across pages; per D12 we do not assert on service-derived
+// stayed constant across pages; we do not assert on service-derived
 // data — we seed the table name from the first response that carries one and
 // sum the numeric fields.
 //

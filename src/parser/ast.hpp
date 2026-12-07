@@ -5,16 +5,13 @@
 //
 // PRIVATE engine header (not installed). The grammar builds these nodes as
 // bison semantic values (api.value.type variant) and moves them up the
-// productions; ParsedStatement is the parse result the public Statement owns
-// (P2a-02 §4.2, Domain C). All nodes are value types with ordinary move
-// semantics — no raw owning pointers, no NEW/FREE — so a parse error destroys
-// the semantic-value stack with no leak (Domain C/D). Nodes carry only
-// SDK-free data (strings/bools/ddbsh::Value), keeping the model free of any
-// AWS type (D11).
+// productions; ParsedStatement is the parse result the public Statement owns.
+// All nodes are value types with ordinary move semantics — no raw owning
+// pointers, no NEW/FREE — so a parse error destroys the semantic-value stack
+// with no leak. Nodes carry only SDK-free data (strings/bools/ddbsh::Value),
+// keeping the model free of any AWS type.
 //
-// 2b scope: the control/DDL/show families ported so far. CreateTableCmd,
-// InsertCmd, SelectCmd (with the Where expression tree, W3) are added as those
-// productions land, each a new alternative in CommandNode.
+// Each command family is one alternative in CommandNode.
 
 #ifndef DDBSH_SRC_PARSER_AST_HPP
 #define DDBSH_SRC_PARSER_AST_HPP
@@ -37,7 +34,7 @@ namespace ddbsh::engine {
 /// Strip a matched pair of surrounding double quotes from a lexeme, exactly as
 /// the original util/unquote.cpp did: if the string is >= 2 chars and both
 /// ends are '"', drop the first and last char; otherwise return it unchanged.
-/// NOTE (arch §4 fidelity): the original does NOT collapse SQL-style ""
+/// NOTE (fidelity): the original does NOT collapse SQL-style ""
 /// doubling here — the doubled quotes survive in the returned value. Preserve
 /// that.
 inline std::string unquote(const std::string& s) {
@@ -48,7 +45,7 @@ inline std::string unquote(const std::string& s) {
 }
 
 /// Parse a base-10 whole number lexeme to long long WITHOUT throwing (the
-/// engine never throws across its boundary — D12). Mirrors the original's
+/// engine never throws across its boundary). Mirrors the original's
 /// atoll() for throughput/capacity literals: the lexer already guarantees the
 /// lexeme matches `-?[1-9][0-9]*` or `0`, so strtoll's error paths are not
 /// reachable for in-range values; out-of-range saturates rather than throwing.
@@ -68,12 +65,12 @@ struct EmptyCmd {};
 
 /// A HELP topic. The original parser had one grammar production per HELP form
 /// (parser.y: `help_command`), each printing a fixed usage string during the
-/// parse and yielding no command (arch §5). This reimplementation keeps the
+/// parse and yielding no command. This reimplementation keeps the
 /// shell terminal-free: HELP parses to a HelpCmd carrying the topic, and
 /// execute() emits the matching usage text as a ReportOutcome (same pattern as
 /// SHOW VERSION, which also moved its parser-time printf into execute()). The
 /// per-topic text lives in src/parser/help_text.cpp, byte-for-byte faithful to
-/// the original so output matches `ddbsh-old` exactly (tenet 1, D-B).
+/// the original ddbsh so the output matches it exactly.
 enum class HelpTopic {
     general,            ///< HELP
     explain,            ///< HELP EXPLAIN
@@ -105,7 +102,7 @@ enum class HelpTopic {
     show_create_table,  ///< HELP SHOW CREATE TABLE
 };
 
-/// HELP [topic ...] — print usage text, contact no API (arch §7). Carries only
+/// HELP [topic ...] — print usage text, contact no API. Carries only
 /// the resolved topic; the usage text is produced at render time.
 struct HelpCmd {
     HelpTopic topic = HelpTopic::general;
@@ -119,7 +116,7 @@ struct ShowVersionCmd {};
 
 /// SHOW CONNECTION — report the running composition (library version, the
 /// client's transport/backend binding, and the session's region/endpoint).
-/// Additive extension (phase 6f, D-P6f-9); contacts no API. The report text is
+/// Additive extension; contacts no API. The report text is
 /// produced at execute time from the version, the injected client's
 /// connection_descriptor(), and the session config — the same carry-the-line-
 /// as-data pattern SHOW VERSION uses, keeping the engine terminal-free.
@@ -156,8 +153,8 @@ struct DropTableCmd {
 // client seam (ddbsh::CreateTableIn) share ONE definition. They are introduced
 // into ddbsh::engine by the using-declarations below, so the grammar and the
 // AST refer to them unqualified (or as engine::X) exactly as before while the
-// single source of truth is the public header. (The W5 executor copies these
-// into a CreateTableIn; the W6 renderer serializes them for EXPLAIN.)
+// single source of truth is the public header. (The CREATE TABLE executor
+// copies these into a CreateTableIn; the renderer serializes them for EXPLAIN.)
 using ddbsh::AttributeDef;
 using ddbsh::BillingMode;
 using ddbsh::BillingModeAndThroughput;
@@ -185,7 +182,7 @@ using ddbsh::VectorIndexDef;
 using ddbsh::VectorIndexUpdateDef;
 using ddbsh::WarmThroughput;
 
-/// One parsed key role (phase 4a): a HASH or RANGE group of one or more
+/// One parsed key role: a HASH or RANGE group of one or more
 /// attribute names in composite order. The grammar collects these in written
 /// order and buckets each into a KeySchema via add_key_role, so a single bare
 /// attribute (legacy form), a parenthesized composite group, and the legacy
@@ -208,7 +205,7 @@ struct CreateTableCmd {
     std::optional<WarmThroughput> warm;
     std::vector<Gsi> gsis;
     std::vector<Lsi> lsis;
-    std::vector<VectorIndexDef> vector_indexes;  ///< vsi ( ... ) clause (phase 4b)
+    std::vector<VectorIndexDef> vector_indexes;  ///< vsi ( ... ) clause
     std::optional<StreamSpec> stream;
     std::optional<SseSpec> sse;
     TableClass table_class = TableClass::standard;
@@ -216,10 +213,10 @@ struct CreateTableCmd {
     std::vector<Tag> tags;
 };
 
-// ---- INSERT / REPLACE (W2 part 2) ------------------------------------------
+// ---- INSERT / REPLACE ------------------------------------------------------
 
 /// A ratelimit (WITH RATELIMIT (...)): read and write capacity units per
-/// second. The token-bucket RateLimiter (execute/rate_limiter.cpp, D-2g-6)
+/// second. The token-bucket RateLimiter (execute/rate_limiter.cpp)
 /// enforces it on the INSERT/REPLACE, UPDATE/UPSERT and DELETE executors and
 /// the SELECT cursor.
 struct RateLimit {
@@ -235,7 +232,7 @@ enum class ReturnValue { none, all_old, all_new, updated_old, updated_new };
 
 /// INSERT INTO / REPLACE INTO <table> ( cols ) VALUES ( row ) [, ( row ) ...]
 /// INSERT (insert=true) adds a conditional attribute_not_exists(pk); REPLACE
-/// (insert=false) is unconditional (arch §7). One CInsertCommand backs both in
+/// (insert=false) is unconditional. One CInsertCommand backs both in
 /// the original; one node backs both here. Each row is a positional list of
 /// Values matching `columns` by index.
 struct InsertCmd {
@@ -247,9 +244,9 @@ struct InsertCmd {
     ReturnValue return_value = ReturnValue::none;
 };
 
-// ---- SELECT (W3 part 2) ----------------------------------------------------
+// ---- SELECT ----------------------------------------------------------------
 
-/// EXISTS / NOT EXISTS prefix on a SELECT (arch §7, the original's
+/// EXISTS / NOT EXISTS prefix on a SELECT (the original's
 /// exists_command). Meaningful ONLY inside a write transaction, where an
 /// EXISTS/NOT-EXISTS SELECT becomes a TransactWriteItems ConditionCheck
 /// (attribute_exists / attribute_not_exists on the item's key or projected
@@ -257,19 +254,19 @@ struct InsertCmd {
 /// SELECT normally and ignores this flag (select.cpp CSelectCommand::run never
 /// consults m_exists; only txwrite() does) — the reimplementation reproduces
 /// that: a SelectCmd with exists_mode != none executed as StatementKind::
-/// select_statement runs as an ordinary SELECT (D-2d-3).
+/// select_statement runs as an ordinary SELECT.
 enum class ExistsMode { none, exists, not_exists };
 
-/// A SELECT target: a base table, optionally qualified by `.index` (arch §7,
-/// §8). The original carried this as a 1-or-2 element Aws::Vector<Aws::String>;
-/// a named struct makes the index-vs-no-index distinction explicit.
+/// A SELECT target: a base table, optionally qualified by `.index`. The
+/// original carried this as a 1-or-2 element Aws::Vector<Aws::String>; a named
+/// struct makes the index-vs-no-index distinction explicit.
 struct TableReference {
     std::string table;
     std::optional<std::string> index;  ///< `table.index` form; nullopt for base table
 };
 
 /// RETURN CONSUMED CAPACITY target (the original ReturnConsumedCapacity). The
-/// default is `none`; a ratelimit forces `total` at execution (arch §8). Mixing
+/// default is `none`; a ratelimit forces `total` at execution. Mixing
 /// an explicit RETURN CONSUMED CAPACITY with a ratelimit is a parse-time error
 /// (the original's "You cannot specify both ..." message).
 enum class ReturnConsumedCapacity { none, total, indexes };
@@ -288,7 +285,7 @@ struct SelectCmd {
     ReturnConsumedCapacity rcc = ReturnConsumedCapacity::none;
     std::optional<RateLimit> ratelimit;
     ExistsMode exists_mode = ExistsMode::none;  ///< set by EXISTS/NOT EXISTS (write txn only)
-    /// Vector search (phase 4b, D-4b-1 rev): `NEAREST <n> TO [ … ]`. `topk` is
+    /// Vector search: `NEAREST <n> TO [ … ]`. `topk` is
     /// the whole number after NEAREST; `search_vector` is the bracketed numeric
     /// list (an L-of-N Value). Both set together or neither. Their presence +
     /// a `.index` that resolves to a vector index routes the planner to
@@ -297,23 +294,21 @@ struct SelectCmd {
     std::optional<int> topk;
 };
 
-// ---- UPDATE / UPSERT / DELETE (W5 / 2c) ------------------------------------
+// ---- UPDATE / UPSERT / DELETE ----------------------------------------------
 
 /// One UPDATE SET assignment (port of CUpdateSetElement). A value type with
 /// ordinary move semantics. Serialized through the engine SymbolTable to the
-/// `#lhs = <rhs>` forms (arch §6):
+/// `#lhs = <rhs>` forms:
 ///   * plain value:        `#lhs = :v`         (rhs_value set, rhs_attribute "")
 ///   * attribute copy:     `#lhs = #b`         (rhs_attribute set)
 ///   * arithmetic:         `#lhs = #b +/- :v`  (rhs_attribute + op + rhs_value)
 ///   * if_not_exists:      `#lhs = if_not_exists(#p, :v)`  (if_not_exists_*)
-/// NOTE on if_not_exists (fidelity correction): arch §12 #5 claims
-/// `if_not_exists` is a dead token (not in the keyword table). That is FALSE —
-/// it is in both the original's keyword table (parser/keywords.cpp in the
-/// oracle-archive-v0.8.1 tag) and
-/// ours (src/parser/lexer.l), the original grammar wires it, and the golden
-/// `iut-ifne-*.exp` prove the original emits `SET #a = if_not_exists(#a,:v)`.
-/// Supporting it is therefore FIDELITY (tenet 1/6), not the human-gated
-/// divergence D-2c-15 assumed; it is implemented here so the iut- family
+/// NOTE on if_not_exists (fidelity): `if_not_exists` is a live token, not a
+/// dead one. It is in the oracle's keyword table (ddbsh/parser/keywords.cpp,
+/// added on top of v0.8.1 in commit d89947e) and ours (src/parser/lexer.l), the
+/// original grammar wires it, and the golden `iut-ifne-*.exp` prove the
+/// original emits `SET #a = if_not_exists(#a,:v)`. Supporting it is therefore
+/// fidelity, not a divergence; it is implemented here so the iut- family
 /// matches the golden byte-for-byte.
 struct UpdateSetElement {
     std::string lhs;                           ///< lee_lhs path (dotted/subscripted ok)
@@ -357,17 +352,17 @@ struct DeleteCmd {
     ReturnValue return_value = ReturnValue::none;
 };
 
-// ---- ALTER TABLE (2e) ------------------------------------------------------
+// ---- ALTER TABLE -----------------------------------------------------------
 
 /// ALTER TABLE <table> SET ... (UpdateTable; the original CUpdateTableCommand).
 /// An all-optional-fields model: the grammar fills ONLY the field(s) the clause
 /// provided and leaves the rest nullopt, mirroring the original (which set
 /// exactly the clause's attributes on one UpdateTableRequest). `table_class`
 /// and `deletion_protection` are optional (NOT defaulted) so "clause absent"
-/// serializes to no field in the request (arch §8, D-2e-2). The four oracle
-/// command classes split into four AST nodes sharing one StatementKind::
-/// alter_table (D-2e-1); this is the UpdateTable node. GSI-update and replica
-/// payloads land in later sub-phases (2e-2 / 2e-5).
+/// serializes to no field in the request. The four oracle command classes split
+/// into four AST nodes sharing one StatementKind::alter_table; this is the
+/// UpdateTable node, which also carries the GSI and vector-index updates (the
+/// replica update is AlterReplicaCmd).
 struct AlterTableCmd {
     std::string table;
     std::optional<BillingModeAndThroughput> billing;  ///< SET billing_mode_and_throughput
@@ -378,9 +373,8 @@ struct AlterTableCmd {
     std::optional<bool> deletion_protection;          ///< SET deletion protection enabled|disabled
     std::vector<AttributeDef> attribute_definitions;  ///< ( attr type, ... ) for CREATE GSI
     std::vector<GsiUpdate> gsi_updates;               ///< CREATE / UPDATE / DROP GSI actions
-    std::vector<VectorIndexUpdateDef>
-        vector_index_updates;  ///< CREATE / DROP vector index (phase 4b)
-    /// D-2e-6: a combined `SET billing ... UPDATE GSI (...)` whose table billing
+    std::vector<VectorIndexUpdateDef> vector_index_updates;  ///< CREATE / DROP vector index
+    /// A combined `SET billing ... UPDATE GSI (...)` whose table billing
     /// mode is on-demand drops the GSI updates (the index throughput is implied)
     /// and the original emitted an informational message. The gate is applied in
     /// the grammar action (gsi_updates cleared); this flag records that it fired
@@ -390,11 +384,11 @@ struct AlterTableCmd {
 
 /// ALTER TABLE <table> SET TTL ( attr ) | SET TTL DISABLED (DescribeTimeToLive
 /// + UpdateTimeToLive; the original CUpdateTableTTLCommand). A second ALTER AST
-/// node sharing the one StatementKind::alter_table (D-2e-1). `enabled` is true
+/// node sharing the one StatementKind::alter_table. `enabled` is true
 /// for `SET TTL ( attr )` (the attribute carries the user-supplied name); false
 /// for `SET TTL DISABLED` (the attribute is empty — on disable the executor
 /// reuses the existing TTL attribute name from the DescribeTimeToLive response,
-/// exactly as the original did). D-2e-7.
+/// exactly as the original did).
 struct AlterTtlCmd {
     std::string table;
     bool enabled = false;
@@ -403,12 +397,12 @@ struct AlterTtlCmd {
 
 /// ALTER TABLE <table> SET PITR ENABLED | SET PITR DISABLED (the original
 /// CUpdatePITRCommand -> UpdateContinuousBackups). A third ALTER AST node
-/// sharing the one StatementKind::alter_table (D-2e-1). `enabled` sets the
+/// sharing the one StatementKind::alter_table. `enabled` sets the
 /// PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled flag. On success
 /// the executor emits the `ALTER` status token; EXPLAIN serializes the request
 /// under the quirky label `UpdateContinuousBackupsRequest(...)` — the ONLY
 /// EXPLAIN label in the original that carries a `Request` suffix (the original
-/// pitr.cpp printf). D-2e-8 / D-2e-11.
+/// pitr.cpp printf).
 struct AlterPitrCmd {
     std::string table;
     bool enabled = false;
@@ -417,13 +411,13 @@ struct AlterPitrCmd {
 /// ALTER TABLE <table> ADD|DROP|UPDATE REPLICA <region> ... (the original
 /// CUpdateTableReplica -> UpdateTable with ONE ReplicationGroupUpdate). The
 /// fourth and final ALTER AST node sharing the one StatementKind::alter_table
-/// (D-2e-1). It carries the table name plus the single ReplicaUpdate the clause
+/// It carries the table name plus the single ReplicaUpdate the clause
 /// built (action + region + class/throughput/gsis); the executor copies it into
 /// UpdateTableIn::replica and issues UpdateTable. On success -> the `ALTER`
 /// status token; EXPLAIN -> one `UpdateTable(...)` block (it IS an UpdateTable
-/// call, so the same label as a plain SET), NO trailing status (D-2e-9/-11).
+/// call, so the same label as a plain SET), NO trailing status.
 ///
-/// NOTE (arch §12 #4): the original left its m_delete/m_update/m_create action
+/// NOTE: the original left its m_delete/m_update/m_create action
 /// pointers raw (the vendored oracle later default-initialized them to nullptr).
 /// Our value-type ReplicaUpdate is zero-initialized by construction — a natural
 /// RAII fix, NOT an observable divergence: the original sets exactly one action
@@ -434,7 +428,7 @@ struct AlterReplicaCmd {
     ReplicaUpdate replica;
 };
 
-// ---- BACKUP / RESTORE / SHOW (2f) ------------------------------------------
+// ---- BACKUP / RESTORE / SHOW -----------------------------------------------
 
 /// BACKUP TABLE <table> CALLED <backup_name> (CreateBackup; the original
 /// create_backup.cpp). On success -> StatusOutcome{"BACKUP"}.
@@ -444,15 +438,14 @@ struct CreateBackupCmd {
 };
 
 /// DROP BACKUP <arn> (DeleteBackup; the original drop_backup.cpp). On success
-/// -> StatusOutcome{"DROP BACKUP"}. EXPLAIN emits `DeleteBackup(...)` (the stale
-/// arch §12 #1 "DescribeBackup" claim is wrong — D-2f-7).
+/// -> StatusOutcome{"DROP BACKUP"}. EXPLAIN emits `DeleteBackup(...)` (not
+/// `DescribeBackup(...)`).
 struct DropBackupCmd {
     std::string backup_arn;
 };
 
 /// DESCRIBE BACKUP <arn> (DescribeBackup; the original describe_backup.cpp).
-/// A multi-line ReportOutcome (§5); the label is `Table Id:` (the stale arch
-/// §12 #2 `Tabld Id` typo is wrong — D-2f-7).
+/// A multi-line ReportOutcome; the label is `Table Id:`.
 struct DescribeBackupCmd {
     std::string backup_arn;
 };
@@ -460,7 +453,7 @@ struct DescribeBackupCmd {
 /// RESTORE TABLE <target> FROM BACKUP <arn>  (kind == from_backup), or
 /// RESTORE TABLE <target> FROM <source> TO PITR <ts>  (kind == to_pitr).
 /// One node covers both forms; the executor dispatches on `kind` to the two
-/// distinct APIs (D-2f-1). Slot order (N1): `target` is the table being
+/// distinct APIs. Slot order: `target` is the table being
 /// created; `source` is the backup ARN (from_backup) or the source table name
 /// (to_pitr). `timestamp` is the unquoted ISO-8601 literal (to_pitr only).
 struct RestoreCmd {
@@ -472,7 +465,7 @@ struct RestoreCmd {
 };
 
 /// SHOW [backup_type] BACKUPS [table] (ListBackups, paginated; the original
-/// show_backups.cpp). Both fields may be "" (N3: the backup_type filter is
+/// show_backups.cpp). Both fields may be "" (the backup_type filter is
 /// passed through unvalidated; an empty table name sets no TableName).
 struct ShowBackupsCmd {
     std::string backup_type;
@@ -481,7 +474,7 @@ struct ShowBackupsCmd {
 
 /// SHOW LIMITS (DescribeLimits + paged ListTables/DescribeTable; the original
 /// show_limits.cpp). Carries no fields; the executor sources the `Region:` line
-/// from the session's current region (D-2f-9).
+/// from the session's current region.
 struct ShowLimitsCmd {};
 
 /// SHOW CREATE TABLE [IF NOT EXISTS] [NOWAIT] <table> (DescribeTable +
@@ -505,7 +498,7 @@ using CommandNode =
                  ShowBackupsCmd, ShowLimitsCmd, ShowCreateTableCmd>;
 
 /// A transaction: BEGIN; <homogeneous inner statements> (COMMIT|ROLLBACK);
-/// (arch §7). `access` is fixed by the grammar (a get-sequence vs a
+/// `access` is fixed by the grammar (a get-sequence vs a
 /// write-sequence are distinct non-terminals; a mixed body is a syntax error —
 /// there is no mixed production). `rollback` records the terminator (ROLLBACK =
 /// true, COMMIT = false). `items` are the inner command nodes in parse order:
@@ -515,7 +508,7 @@ using CommandNode =
 ///
 /// Recursion: `items` is a std::vector<CommandNode> where CommandNode is the
 /// variant that also lists TransactCmd — the same incomplete-type-in-std::vector
-/// allowance MultiOutcome relies on (D-2c assumption, gcc14/libstdc++ C++23).
+/// allowance MultiOutcome relies on (gcc14/libstdc++ C++23).
 /// Move-only in practice because inner SelectCmd/UpdateCmd/DeleteCmd own a
 /// unique_ptr<Where>.
 struct TransactCmd {

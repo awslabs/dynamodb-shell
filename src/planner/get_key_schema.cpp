@@ -34,7 +34,7 @@ Result<ResolvedKeySchema> get_key_schema(IDDBClient& client, const std::string& 
         return from_table_key(desc.key_schema, desc);
     }
 
-    // A named index: LSIs are searched before GSIs (arch §10).
+    // A named index: LSIs are searched before GSIs, as in the original.
     for (const auto& lsi : desc.local_secondary_indexes) {
         if (lsi.index_name == index) {
             return from_table_key(lsi.key_schema, desc);

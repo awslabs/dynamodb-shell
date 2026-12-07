@@ -15,7 +15,7 @@
 namespace ddbsh::render::detail {
 
 /// A SearchVectors similarity score as the Renderer prints it after `score `:
-/// std::to_string with the trailing zeros trimmed, sign kept (D-4b-6).
+/// std::to_string with the trailing zeros trimmed, sign kept.
 std::string format_score(double score);
 
 }  // namespace ddbsh::render::detail

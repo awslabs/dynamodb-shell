@@ -6,7 +6,7 @@
 // Drives the reentrant scanner (via the ddbsh_lex bridge defined in the
 // generated lexer) over a borrowed string, pairing each returned token's
 // symbol name with the verbatim lexeme recorded on the Driver by the scanner's
-// YY_USER_ACTION. Scanner setup/teardown is the Driver's RAII job (P2a-02 §7).
+// YY_USER_ACTION. Scanner setup/teardown is the Driver's RAII job.
 
 #include "parser/lex_debug.hpp"
 

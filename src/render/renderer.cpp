@@ -3,17 +3,15 @@
 //
 // renderer.cpp — byte-exact formatting of engine results.
 //
-// The Renderer owns ALL output formatting so byte-compat lives in one place
-// (P2a-03 §5). This implementation covers StatusOutcome / ReportOutcome /
-// EmptyOutcome, the error path, (W5) SelectOutcome, and (W5 part 2)
-// WriteOutcome — the item format
-// (alpha-sorted attributes, quote_if_required, TRUE/FALSE/NULL, the top-level
-// `: ` vs nested `:` asymmetry, lists/maps/empties), the
-// `SELECT (table, cu, rcu, wcu)` consumed-capacity line (arch §9), the per-row
-// INSERT/REPLACE status lines, and (W6) the EXPLAIN block
+// The Renderer owns ALL output formatting so byte-compat lives in one place.
+// It renders every ExecOutcome arm and the error path: status tokens, reports,
+// SELECT items — the item format (alpha-sorted attributes, quote_if_required,
+// TRUE/FALSE/NULL, the top-level `: ` vs nested `:` asymmetry,
+// lists/maps/empties) and the `SELECT (table, cu, rcu, wcu)` consumed-capacity
+// line — vector search results, the per-row INSERT/REPLACE status lines, the
+// bulk-write accounting line, transaction outcomes, and the EXPLAIN block
 // (ApiName({...}) per API call, explain_string 3-space indent / strip_newlines
-// compact form). Remaining write/report refinements land with their outcome
-// arms.
+// compact form).
 
 #include "ddbsh/renderer.hpp"
 
@@ -31,13 +29,13 @@ namespace ddbsh::render {
 
 namespace {
 
-/// A status token renders as the token followed by a newline (arch §7/§9).
+/// A status token renders as the token followed by a newline.
 std::string render_status(const StatusOutcome& s) {
     return s.token + "\n";
 }
 
 /// A report renders its lines joined by newlines, each terminated by a
-/// newline (arch §9 multi-line reports).
+/// newline (multi-line reports).
 std::string render_report(const ReportOutcome& r) {
     std::string out;
     for (const auto& line : r.lines) {
@@ -47,7 +45,7 @@ std::string render_report(const ReportOutcome& r) {
     return out;
 }
 
-// ---- SELECT item formatting (port of select_helper.cpp, arch §9) -----------
+// ---- SELECT item formatting (port of select_helper.cpp) -------------------
 
 /// A string renders bare unless it contains a space/tab/`,`/`:`/newline or any
 /// bracket/brace, in which case it is double-quoted (CSelectHelper::
@@ -63,7 +61,7 @@ std::string quote_if_required(const std::string& input) {
 // serialize_value is the public render_value (defined at namespace scope below,
 // declared in renderer.hpp) — ONE value-formatting implementation, shared by
 // the Renderer's item path here and by embedders calling ddbsh::render::
-// render_value directly (D11). Anonymous-namespace helpers below call it by its
+// render_value directly. Anonymous-namespace helpers below call it by its
 // public name.
 
 /// Render one item (CSelectHelper::show_item): `{name: value, ...}` with
@@ -131,7 +129,7 @@ std::string render_select(const SelectOutcome& s) {
 
 /// A SearchVectors result renders one line per row — `show_item(item) score
 /// <n>` — with the score as a trailing annotation OUTSIDE the item braces so it
-/// never collides with a real attribute name (D-4b-6). Service order (==
+/// never collides with a real attribute name. Service order (==
 /// similarity order) is preserved. When the user asked for consumed capacity, a
 /// trailing vector-capacity summary line is appended.
 std::string render_vector_search(const VectorSearchOutcome& v) {
@@ -157,7 +155,7 @@ std::string render_vector_search(const VectorSearchOutcome& v) {
 }
 
 /// INSERT / REPLACE render one status token per row written, each on its own
-/// line (arch §7 — the original printf("%s\n", op) per PutItem). With RETURN
+/// line (the original printf("%s\n", op) per PutItem). With RETURN
 /// VALUES, the row's line becomes `op: show_item(item)` instead — the status
 /// token is REPLACED by the verb+payload form, not supplemented (insert.cpp:
 /// `printf("%s: %s\n", op, i)`). `items` is either empty (no RV, the common
@@ -176,7 +174,7 @@ std::string render_write(const WriteOutcome& w) {
 
 /// A bulk UPDATE/UPSERT/DELETE renders any RETURN VALUES payloads (one item
 /// per line) FIRST, then the `(n read, m modified, k ccf)` accounting line
-/// (arch §7). The items-then-status order matches the original's unsorted
+/// The items-then-status order matches the original's unsorted
 /// emission (items printed during the per-item loop, the status line after)
 /// and is `-s`-stable (`'U'`/`'D'` < `'{'`). The verb string matches the
 /// original: UPDATE / UPSERT / DELETE.
@@ -187,7 +185,7 @@ std::string render_bulk_write(const BulkWriteOutcome& b) {
         out += '\n';
     }
     if (b.partial) {
-        // A streaming RETURN VALUES fragment (D-P12-15): items only; the
+        // A streaming RETURN VALUES fragment: items only; the
         // accounting line comes with the final fragment.
         return out;
     }
@@ -240,7 +238,7 @@ std::string render_explain(const ExplainOutcome& e) {
 }
 
 /// A transaction that did not return items renders its status token (`ABORT`)
-/// to STDOUT; its diagnostics go to STDERR via render_stderr (D-2d-6), not
+/// to STDOUT; its diagnostics go to STDERR via render_stderr, not
 /// here. (Read-transaction success uses SelectOutcome; write success uses
 /// StatusOutcome{"COMMIT"}.)
 std::string render_transact(const TransactOutcome& t) {
@@ -248,7 +246,7 @@ std::string render_transact(const TransactOutcome& t) {
 }
 
 /// A successful read transaction renders one line per Get response in request
-/// order (D-2d-8). Unlike render_select, which filters empty items, this emits
+/// order. Unlike render_select, which filters empty items, this emits
 /// a line for EVERY response — a miss renders as a blank line — reproducing the
 /// original's `printf("%s\n", show_item(item))` loop (show_item of an empty map
 /// is "", so a miss prints just "\n"). See TransactReadOutcome.
@@ -300,11 +298,11 @@ std::string render_outcome(const ExecOutcome& outcome) {
         outcome);
 }
 
-/// The STDERR portion of an outcome. Only a TransactOutcome carries stderr
-/// data (its diagnostics, D-2d-6); every other arm returns the empty string.
-/// MultiOutcome recurses so a buffered multi-fragment statement still routes
-/// each fragment's diagnostics. Keeping this in the Renderer (not the CLI)
-/// keeps all formatting in one place and the CLI thin (tenet 3).
+/// The STDERR portion of an outcome. Only a StatusOutcome or a TransactOutcome
+/// carries stderr data (its diagnostics, one per line); every other arm returns
+/// the empty string. MultiOutcome recurses so a buffered multi-fragment
+/// statement still routes each fragment's diagnostics. Keeping this in the
+/// Renderer (not the CLI) keeps all formatting in one place and the CLI thin.
 std::string render_outcome_stderr(const ExecOutcome& outcome) {
     return std::visit(
         [](const auto& payload) -> std::string {
@@ -338,7 +336,7 @@ std::string render_outcome_stderr(const ExecOutcome& outcome) {
 
 }  // namespace
 
-/// Format a SearchVectors similarity score (D-4b-6). trim_double trims trailing
+/// Format a SearchVectors similarity score. trim_double trims trailing
 /// zeros but does not handle a leading '-' (DOT_PRODUCT scores can be
 /// negative), so the sign is split off and reapplied.
 std::string detail::format_score(double score) {
@@ -350,7 +348,7 @@ std::string detail::format_score(double score) {
 }
 
 std::string render_value(const Value& v) {
-    // Port of CSelectHelper::serialize_value (arch §9). Nested maps use `:`
+    // Port of CSelectHelper::serialize_value. Nested maps use `:`
     // with NO space after the key (contrast the top-level item `: `), and map
     // keys are emitted alphabetically — the original iterated an Aws::Map
     // (std::map, sorted); our ValueMap keeps source order, so we sort here.
@@ -405,9 +403,9 @@ std::string Renderer::render_stderr(const ExecOutcome& outcome) const {
 }
 
 std::string Renderer::render_error(const Error& error) const {
-    // Byte-exact user string (tenet 5); the CLI writes this to stderr. The
-    // per-Errc mapping to the original's exact strings is completed as each
-    // command family lands; the message field already carries that string.
+    // Byte-exact user string; the CLI writes this to stderr. The message field
+    // already carries the original's exact string, so only the newline is
+    // added here.
     return error.message + "\n";
 }
 

@@ -14,7 +14,7 @@
 // golden. It is provided for completeness and faithfulness of the ported base
 // class (whose serialize() accepts a null symbol table).
 //
-// B21 disposition (phase 2j, AI-2j-6): VERIFIED unreachable. Every planner and
+// This null-symbol-table path is VERIFIED unreachable. Every planner and
 // executor serializer call site passes a non-null SymbolTable (select_planner,
 // write_common, update_executor, delete_executor, transact_build — confirmed by
 // inspection), so no in-scope command execution path reaches this branch. It is

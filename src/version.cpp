@@ -3,9 +3,9 @@
 //
 // version.cpp — assembles the project version string.
 //
-// Mirrors the original's convention (arch §10): a trailing zero segment is
+// Mirrors the original's convention: a trailing zero segment is
 // dropped, so 0.9.1.0 renders "0.9.1" and 0.9.0 renders "0.9". Uses std::format
-// (no fixed stack buffers / sprintf — coding-standards).
+// (no fixed stack buffers / sprintf).
 
 #include "ddbsh/version.hpp"
 

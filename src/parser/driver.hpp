@@ -1,14 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// driver.hpp — per-parse driver for the reentrant flex + bison C++ parser (D3).
+// driver.hpp — per-parse driver for the reentrant flex + bison C++ parser.
 //
 // PRIVATE engine header (not installed): it references the generated bison
 // header and the reentrant flex scanner handle, which must never reach
-// include/ddbsh/ (D11). One Driver instance backs one Session::parse() call:
+// include/ddbsh/. One Driver instance backs one Session::parse() call:
 // it owns the flex scanner handle (via RAII init/destroy), carries the
 // in-progress result and error state, tracks scan position for byte-exact
-// error locations, and never outlives the parse (P2a-02 §7.2). No global
+// error locations, and never outlives the parse. No global
 // scanner/parser state exists, so multiple Sessions parse concurrently without
 // interference.
 
@@ -47,7 +47,7 @@ public:
     /// Parse the NEXT `;`-terminated statement from the (persistent) scanner,
     /// constructing a fresh bison Parser over it. The scanner survives across
     /// calls, so successive calls walk the batch string statement by statement
-    /// until end of input (the W7 multi-statement model). Resets the per-
+    /// until end of input. Resets the per-
     /// statement result/error (but NOT the line/column cursor or the EOF flag,
     /// which stay continuous across the batch — matching the original's
     /// run-loop error locations). Call repeatedly until `empty_at_eof` or
@@ -75,14 +75,14 @@ public:
 
     /// Record the verbatim text of the most recently scanned lexeme and advance
     /// the line/column cursor over it (set by the scanner's YY_USER_ACTION).
-    /// Mirrors the original lexer's count() semantics (arch §4): the cursor
+    /// Mirrors the original lexer's count() semantics: the cursor
     /// points just past the scanned token, so the error location matches the
     /// original's `[line, col]`.
     void on_token(const char* text, int length);
     const std::string& last_lexeme() const { return last_lexeme_; }
 
     /// Assign the next 1-based positional parameter ordinal to a `?` marker
-    /// (prepared-statement facility, D-P5-2). Counts per statement: parse_next()
+    /// (prepared-statement facility). Counts per statement: parse_next()
     /// resets the counter so each statement in a batch numbers its markers from
     /// 1 in text-appearance order. The grammar's `lee_rhs: '?'` /
     /// `insert_value: '?'` actions call this.
@@ -103,14 +103,14 @@ public:
 
     /// Record a parse error. `message` is the bison error text ("syntax
     /// error"); this composes the byte-exact user string `[line, col] message
-    /// at <lexeme>` the original emitted (arch §9, tenet 5).
+    /// at <lexeme>` the original emitted.
     void set_error(const std::string& message);
 
     /// Record a SEMANTIC error from a grammar action with a VERBATIM message
     /// (no `[line, col] ... at <lexeme>` framing). Used where the original
     /// emitted a plain logerror from inside a reduction — e.g. SELECT's
     /// "You cannot specify both a ratelimit and a return_consumed_capacity."
-    /// The message is reproduced byte-for-byte (tenet 5); the recorded error
+    /// The message is reproduced byte-for-byte; the recorded error
     /// makes parse() fail so the statement is rejected.
     void set_semantic_error(std::string message);
     const std::optional<Error>& error() const { return error_; }

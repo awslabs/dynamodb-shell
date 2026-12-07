@@ -26,7 +26,7 @@ Result<ExecOutcome> execute_drop_table(const DropTableCmd& cmd, IDDBClient& clie
         return fail(deleted.error());
     }
 
-    // Block until the table is gone unless NOWAIT (arch §7). The waiter reports
+    // Block until the table is gone unless NOWAIT. The waiter reports
     // a terminal control-plane failure as an Error.
     if (!cmd.nowait) {
         auto waited = client.wait_for_table_gone(cmd.table);

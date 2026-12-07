@@ -6,12 +6,11 @@
 // PRIVATE engine header (not installed). Reproduces the original
 // CDDBSh::st_unique_prefix() byte-for-byte (ddbsh.cpp): a 3-character,
 // little-endian base-52 counter over [a-zA-Z]. The sequence is required for
-// byte-identical EXPLAIN output (arch §14 item 1): counter 0 -> "aaa",
+// byte-identical EXPLAIN output: counter 0 -> "aaa",
 // 1 -> "baa", 2 -> "caa", ... .
 //
-// The original held the counter in the CDDBSh singleton (a process global,
-// T1). Here the counter is owned by the Session (per the Phase-2b rules: "the
-// per-statement prefix source lives on Session, not a global"); this header
+// The original held the counter in the CDDBSh singleton (a process global).
+// Here the counter is owned by the Session, not a global; this header
 // only maps a counter value to its prefix string, so it is pure and
 // unit-testable.
 

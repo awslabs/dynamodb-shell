@@ -17,7 +17,7 @@ namespace {
 /// single-attribute role stays bare — `"attr" KEYTYPE` — byte-identical to the
 /// original show_create_table.cpp get_key_description() so single-key goldens
 /// do not regress. A composite (2+ attr) role is a parenthesized, comma-
-/// separated list — `("a", "b") KEYTYPE` — matching the phase-4a SQLish
+/// separated list — `("a", "b") KEYTYPE` — matching the composite-key
 /// grammar so the emitted DDL round-trips through the parser. Roles are
 /// separated by a leading space (all but the first) and a trailing comma (all
 /// but the last): `"pk" HASH, ("a", "b") RANGE`.
@@ -128,7 +128,7 @@ std::string show_lsis(const std::vector<SecondaryIndexSchema>& lsis) {
     return out;
 }
 
-/// The DISTANCE keyword a vector index reconstructs to (phase 4b). The scanner
+/// The DISTANCE keyword a vector index reconstructs to. The scanner
 /// maps these case-insensitively (dot_product lexes as one identifier token).
 std::string vsi_distance_ddl(VectorDistance d) {
     switch (d) {
@@ -142,8 +142,8 @@ std::string vsi_distance_ddl(VectorDistance d) {
     return "COSINE";
 }
 
-/// Reconstruct the reparseable `VSI ( ... )` clause for SHOW CREATE TABLE
-/// (phase 4b, D-4b-10). The emitted DDL round-trips through the grammar's
+/// Reconstruct the reparseable `VSI ( ... )` clause for SHOW CREATE TABLE.
+/// The emitted DDL round-trips through the grammar's
 /// vector_index_list production:
 ///   VSI ( "name" ON "attr" DIMENSIONS n DISTANCE fn
 ///         [SEARCH KEY ( "a" HASH, "b" FILTER )] PROJECTING ... )
@@ -287,11 +287,11 @@ Result<void> execute_show_backups(const ShowBackupsCmd& cmd, IDDBClient& client,
     request.limit = 100;
 
     // One fragment per non-empty ListBackups page, emitted before the next
-    // page is requested (P12, D-P12-11), as the original show_backups.cpp
-    // printed each page's summaries inside its loop. A failure on a later page
-    // leaves the earlier pages emitted (D-P12-14).
-    // Each fragment also carries its rows by column for the output formats
-    // (P12, D-P12-27); one fragment is one page, so each ends a group. When no
+    // page is requested, as the original show_backups.cpp printed each page's
+    // summaries inside its loop. A failure on a later page leaves the earlier
+    // pages emitted.
+    // Each fragment also carries its rows by column for the output formats;
+    // one fragment is one page, so each ends a group. When no
     // page has a backup, one empty fragment still goes out, so a formatted
     // output shows an empty result set (it renders nothing by default).
     static const std::vector<std::string> columns{"TableName",        "BackupName",
@@ -346,8 +346,8 @@ Result<void> execute_show_limits(const ShowLimitsCmd&, IDDBClient& client,
     }
 
     // The three header lines go out as soon as DescribeLimits returns, before
-    // the ListTables/DescribeTable calls that the totals need (P12,
-    // D-P12-11), as the original show_limits.cpp printed them.
+    // the ListTables/DescribeTable calls that the totals need, as the original
+    // show_limits.cpp printed them.
     ReportOutcome header;
     header.lines.push_back("Region: " + region);
     header.lines.push_back("Account Max (RCU, WCU): " + std::to_string(limits->account_max_rcu) +
@@ -356,7 +356,7 @@ Result<void> execute_show_limits(const ShowLimitsCmd&, IDDBClient& client,
     // ("Table Max (RCU, WCU):  %lld, %lld").
     header.lines.push_back("Table Max (RCU, WCU):  " + std::to_string(limits->table_max_rcu) +
                            ", " + std::to_string(limits->table_max_wcu));
-    // By column for the output formats (P12, D-P12-27): one row per figure,
+    // By column for the output formats: one row per figure,
     // with the region on every row. The header's rows do not end a group, so
     // the text table shows SHOW LIMITS as one box.
     const auto limit_row = [&region](const char* limit, long long rcu, long long wcu) {
@@ -425,7 +425,7 @@ Result<ExecOutcome> execute_show_create_table(const ShowCreateTableCmd& cmd, IDD
     if (!described.has_value()) {
         // The original table_exists() probe returns false on a missing table
         // and logs `The table "<t>" does not exist.` (return 1). Surface that
-        // message as an Error (D12; 2f error text unpinned, D-2f-3).
+        // message as an Error (no golden pins this error text).
         return fail(Errc::no_such_table, "The table \"" + cmd.table + "\" does not exist.");
     }
     const DescribeTableOut& td = described.value();

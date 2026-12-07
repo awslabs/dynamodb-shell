@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// retry_event.cpp — is_throttling_error (P12, D-P12-18; see retry_event.hpp).
+// retry_event.cpp — is_throttling_error (see retry_event.hpp).
 
 #include "ddbsh/retry_event.hpp"
 
