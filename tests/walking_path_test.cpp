@@ -4,7 +4,7 @@
 // walking_path_test.cpp — proves the end-to-end engine seam with no AWS account.
 //
 // text -> Session::parse -> Statement -> Session::execute (via FakeDDBClient)
-// -> ExecOutcome -> Renderer -> bytes. This is the §14 walking skeleton's
+// -> ExecOutcome -> Renderer -> bytes. This is the walking skeleton's
 // fidelity signal: it needs no backend and runs fast.
 
 #include <string>
@@ -24,7 +24,7 @@ ddbsh::Session make_session(ddbsh::test::FakeDDBClient& client) {
 }
 
 TEST(WalkingPath, VersionIsSemantic) {
-    // D15: the reimplementation version starts at 0.9.1; bumped per merge. The
+    // The reimplementation version started at 0.9.1; bumped per merge. The
     // exact value lives in CMake project(VERSION ...); assert it is present and
     // dotted rather than hard-coding a literal that rots on every patch bump.
     const std::string v = ddbsh::version();
@@ -46,7 +46,7 @@ TEST(WalkingPath, ShowVersionRendersBanner) {
 }
 
 TEST(WalkingPath, ShowVersionIsCaseInsensitive) {
-    // arch §4: keywords are case-insensitive.
+    // Keywords are case-insensitive.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     ddbsh::render::Renderer renderer;
@@ -78,7 +78,7 @@ TEST(WalkingPath, EmptyInputRendersNothing) {
 }
 
 TEST(WalkingPath, GarbageInputIsAParseError) {
-    // The failure path is a Result error, never an exception or exit (D12).
+    // The failure path is a Result error, never an exception or exit.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// format_test.cpp — the opt-in output formats (P12 S4, design §4, test 7).
+// format_test.cpp — the opt-in output formats.
 //
 // Offline, against hand-built outcomes and a FakeDDBClient-backed Session:
 //   * decompose() for every ExecOutcome arm;
@@ -17,7 +17,7 @@
 //     arm, on both streams;
 //   * the CLI's output directives and their precedence;
 //   * the CLI's file sink: an embedded NUL cuts a write in the default format
-//     only (review R-S4-1).
+//     only.
 
 #include <cstdio>
 #include <sstream>
@@ -751,7 +751,7 @@ TEST(CliOutputDirective, TheFdOverloadCarriesTheSelectionInAndOut) {
     EXPECT_EQ(format.json_flavor, JsonFlavor::dynamodb);
 }
 
-// ---- the CLI's file sink and NUL bytes (review R-S4-1) -------------------------
+// ---- the CLI's file sink and NUL bytes ----------------------------------------
 
 /// Everything written to `f`, read back from the start.
 std::string file_text(std::FILE* f) {

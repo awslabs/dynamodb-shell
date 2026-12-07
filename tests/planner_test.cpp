@@ -1,16 +1,16 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// planner_test.cpp — W4 SELECT planner unit tests (no live backend).
+// planner_test.cpp — SELECT planner unit tests (no live backend).
 //
-// Pins the GetItem/Query/Scan decision matrix (arch §8) and the exact request
+// Pins the GetItem/Query/Scan decision matrix and the exact request
 // each decision builds — the aliased ProjectionExpression /
 // KeyConditionExpression / FilterExpression strings and the
 // ExpressionAttributeNames / ExpressionAttributeValues maps — against a fixed
 // alias prefix ("aaa", the single-statement prefix the goldens use). Several
 // expectations are copied verbatim from the oracle .exp goldens (isel-1,
 // isel-107, isel-137, isel-189) so this test is a direct fidelity check of the
-// §6 alias scheme and §8 planner, fully offline via FakeDDBClient-served
+// alias scheme and the planner, fully offline via FakeDDBClient-served
 // schemas.
 
 #include <optional>
@@ -259,7 +259,7 @@ TEST(Planner, ScanWithProjectionAndFilter) {
 
 TEST(Planner, HashInequalityIsScan) {
     // A `!=` on the hash key is illegal in a KeyConditionExpression, so the
-    // whole predicate becomes a scan filter (desugared NOT (#a = :v), arch §8).
+    // whole predicate becomes a scan filter (desugared NOT (#a = :v)).
     ddbsh::test::FakeDDBClient client;
     client.set_table(table_a_b("t"));
     ddbsh::Session session = make_session(client);
@@ -307,7 +307,7 @@ TEST(Planner, IndexNonKeyPredicateIsScanWithIndexName) {
     EXPECT_EQ(*r.filter_expression, "attribute_exists(#aaaa1)");
 }
 
-// ---- Composite (multipart) GSI keys (phase 4a) -----------------------------
+// ---- Composite (multipart) GSI keys -----------------------------------------
 
 // A base table (pk `a`, sk `b`) carrying a GSI `g` with a composite partition
 // key (a, b) and a composite sort key (c, d) — the "multi-PK + multi-SK" shape.
@@ -472,7 +472,7 @@ TEST(Planner, MissingIndexIsNoSuchTable) {
     EXPECT_EQ(plan.error().code, ddbsh::Errc::no_such_table);
 }
 
-// ---- not-equal on a sort key (P15, B6, D-P15-8) --------------------------------
+// ---- not-equal on a sort key -------------------------------------------------
 //
 // `<>`, `!=` and `NOT x = v` are one operator. With the hash key `=` and a
 // single not-equal on the (last) sort key, the plan is two Queries: `< v`, then

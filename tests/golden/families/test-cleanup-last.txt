@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Cleanup that runs at the end of the suite (DEV-P11-17).
+# Cleanup that runs at the end of the suite.
 #
 # icd-create-table-35 adds a GSI with warm throughput to icdwarmthroughput0,
 # and DynamoDB can take more than 25 minutes to build it. While an index is

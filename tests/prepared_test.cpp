@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // prepared_test.cpp — native unit tests for prepared / parameterized statements
-// and set/binary binding (D-P5-2 / D-P5-3, Approach H).
+// and set/binary binding.
 //
 // Two offline backends drive the embedding Connection::prepare surface:
 //   * ddbsh::test::FakeDDBClient supplies a key schema and records the request
 //     the engine builds, so an EXPLAIN-EQUIVALENCE check can prove a `?`-bound
-//     statement produces the IDENTICAL request as the equivalent literal (D6).
+//     statement produces the IDENTICAL request as the equivalent literal.
 //   * ddbsh::testing::MemoryClient is a real in-memory store, so a prepare →
 //     bind → execute → re-execute round-trip (including set/binary binds that
 //     have no ddbsh literal syntax) is verified end-to-end with no AWS account.
@@ -34,7 +34,7 @@ using ddbsh::test::FakeDDBClient;
 using ddbsh::testing::MemoryClient;
 
 // Structural equality for two Values (recursive; sets compared order-
-// insensitively, matching DynamoDB's unordered-set semantics — F1).
+// insensitively, matching DynamoDB's unordered-set semantics).
 bool same_value(const Value& a, const Value& b) {
     if (a.type != b.type) {
         return false;
@@ -96,7 +96,7 @@ bool same_vmap(const ddbsh::ValueMap& a, const ddbsh::ValueMap& b) {
     return true;
 }
 
-// ---- EXPLAIN-equivalence: a `?`-bound request == the literal request (D6) --
+// ---- EXPLAIN-equivalence: a `?`-bound request == the literal request -------
 
 TEST(Prepared, ExplainGetItemRequestEqualsLiteral) {
     ddbsh::DescribeTableOut schema;
@@ -195,7 +195,7 @@ TEST(Prepared, BindStringSetRoundTrip) {
     ASSERT_TRUE(db.exec("create table t ( id string ) primary key ( id hash );").has_value());
 
     // A set has NO ddbsh literal syntax; the only way to store one is a typed
-    // bind (D-P5-3).
+    // bind.
     auto ins = db.prepare("insert into t ( id, labels ) values ( ?, ? );");
     ASSERT_TRUE(ins.has_value());
     ins->bind(1, std::string("a")).bind(2, Value::string_set({"red", "green", "blue"}));
@@ -232,7 +232,7 @@ TEST(Prepared, BindBinaryRoundTrip) {
 }
 
 TEST(Prepared, BoundSetMatchesStoredSetOrderInsensitively) {
-    // F1: DynamoDB sets are unordered, so a bound {"c","a","b"} must match a
+    // DynamoDB sets are unordered, so a bound {"c","a","b"} must match a
     // stored {"a","b","c"} in a filter equality.
     MemoryClient client;
     Connection db(SessionConfig{"us-east-1", ""}, client);
@@ -302,7 +302,7 @@ TEST(Prepared, PreparedTransactionWithMarkers) {
     EXPECT_EQ(rows->size(), 2u);
 }
 
-// D-P13-13: `?` is a CONTAINS operand. Binding NULL, a number, a bool and a
+// `?` is a CONTAINS operand. Binding NULL, a number, a bool and a
 // string builds the same Scan request as the literal operand.
 TEST(Prepared, ContainsOperandBindsLikeLiteral) {
     ddbsh::DescribeTableOut schema;
@@ -371,7 +371,7 @@ TEST(Prepared, ParseErrorAtPrepare) {
     EXPECT_EQ(prep.error().code, ddbsh::Errc::parse_error);
 }
 
-// ---- A bound sort-key not-equal re-plans per execution (P15, D-P15-8) -------
+// ---- A bound sort-key not-equal re-plans per execution ----------------------
 
 TEST(Prepared, NotEqualSplitReplansFromTheBoundValue) {
     ddbsh::DescribeTableOut schema;

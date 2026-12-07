@@ -1,12 +1,12 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_client_test.cpp — WireClient end-to-end over a CannedTransport (P6b).
+// wire_client_test.cpp — WireClient end-to-end over a CannedTransport.
 //
-// Proves the serialize -> send -> parse pipeline for each data-plane op (the
-// real "host round-trip" of §14 P6b, offline), the ccf and transport-failure
-// error paths, the SDK-free data-plane EXPLAIN, and the labelled P6c stubs. The
-// CannedTransport both scripts the response and records the exact (operation,
+// Proves the serialize -> send -> parse pipeline for each data-plane op (a
+// host round-trip, offline), the ccf and transport-failure error paths, the
+// SDK-free EXPLAIN, and that the former control-plane stubs now drive the
+// transport. The CannedTransport both scripts the response and records the exact (operation,
 // body) the client produced, so the request bytes are asserted too.
 
 #include <optional>
@@ -185,7 +185,7 @@ TEST(WireClient, ExplainControlPlaneReturnsSerializedBody) {
     CannedTransport transport;
     WireClient client(transport);
 
-    // P6c: every ExplainRequest alternative now serializes SDK-free. A
+    // Every ExplainRequest alternative serializes SDK-free. A
     // control-plane op (DescribeTable) returns its serialized body and makes no
     // transport call.
     ddbsh::DescribeTableIn dt;
@@ -202,7 +202,7 @@ TEST(WireClient, ExplainRestoreToPitrRejectsBadTimestamp) {
     WireClient client(transport);
 
     // The one EXPLAIN alternative that validates: a malformed restore
-    // timestamp yields the SDK adapter's invalid_argument Error (D-P6c-2).
+    // timestamp yields the SDK adapter's invalid_argument Error.
     ddbsh::RestoreToPitrIn bad;
     bad.source_table_name = "t";
     bad.target_table_name = "t2";
@@ -215,7 +215,7 @@ TEST(WireClient, ExplainRestoreToPitrRejectsBadTimestamp) {
     EXPECT_TRUE(transport.calls().empty());
 }
 
-// ---- P6c-b: the former stubs now drive the transport ----------------------
+// ---- the former stubs now drive the transport -----------------------------
 // (full control-plane / transaction / waiter coverage lives in
 // wire_client_control_test.cpp). This asserts the ops are no longer
 // not_implemented: each now serializes and calls the transport.
@@ -237,7 +237,7 @@ TEST(WireClient, ControlPlaneOpsDriveTheTransport) {
 
 TEST(WireClient, ConnectForwardsToTransportOnConnect) {
     // connect() records region/endpoint and forwards them to the transport as a
-    // control request (D-P6f-4). It issues no data-plane send(); the only
+    // control request. It issues no data-plane send(); the only
     // transport interaction is the recorded on_connect.
     CannedTransport transport;
     WireClient client(transport);
@@ -252,7 +252,7 @@ TEST(WireClient, ConnectForwardsToTransportOnConnect) {
 TEST(WireClient, ConnectPropagatesTransportControlError) {
     // A failing on_connect (e.g. the transport refused the new target) is
     // returned by connect(). The Session treats this as non-fatal, but the
-    // client surfaces it faithfully (D-P6f-4).
+    // client surfaces it faithfully.
     CannedTransport transport;
     transport.set_connect_error(
         Error{Errc::service_error, "transport rejected connect", std::nullopt, std::nullopt});
@@ -265,7 +265,7 @@ TEST(WireClient, ConnectPropagatesTransportControlError) {
 }
 
 TEST(WireClient, ConnectionDescriptorDelegatesToTransport) {
-    // SHOW CONNECTION (D-P6f-9): WireClient reports its Transport's descriptor
+    // SHOW CONNECTION: WireClient reports its Transport's descriptor
     // verbatim. Contacts no backend.
     CannedTransport transport;
     transport.set_descriptor("wire/test -> canned backend");

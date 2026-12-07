@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// create_table_exec_test.cpp — W5 part 2b CREATE TABLE execution tests.
+// create_table_exec_test.cpp — CREATE TABLE execution tests.
 //
 // Exercises the non-EXPLAIN CREATE TABLE path offline via FakeDDBClient:
 //   * CREATE issues CreateTable and (unless NOWAIT) waits for the table to
@@ -9,7 +9,7 @@
 //   * The parsed table definition is faithfully copied into the CreateTableIn
 //     request (name, attributes, key schema, billing, index set).
 //   * A nullopt billing (no billing clause) is forwarded as nullopt so the
-//     adapter applies the on-demand default (arch §8).
+//     adapter applies the on-demand default.
 //   * IF NOT EXISTS probes the table first: on an existing table it skips the
 //     CreateTable call but still renders CREATE; on a missing table it creates.
 //   * A CreateTable failure (e.g. ResourceInUse "Table already exists")
@@ -85,7 +85,7 @@ TEST(CreateTableExec, NoBillingClauseForwardsNulloptForOnDemandDefault) {
     EXPECT_EQ(render(*out), "CREATE\n");
 
     ASSERT_EQ(client.create_requests().size(), 1u);
-    // nullopt billing => the adapter applies the on-demand default (arch §8).
+    // nullopt billing => the adapter applies the on-demand default.
     EXPECT_FALSE(client.create_requests()[0].billing.has_value());
 }
 
@@ -167,7 +167,7 @@ TEST(CreateTableExec, GsiAndLsiCaptured) {
 }
 
 TEST(CreateTableExec, CompositeGsiCaptured) {
-    // phase 4a: a composite GSI key is accepted and threaded into the request.
+    // A composite GSI key is accepted and threaded into the request.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -185,7 +185,7 @@ TEST(CreateTableExec, CompositeGsiCaptured) {
 
 TEST(CreateTableExec, CompositeBasePrimaryKeyRejected) {
     // A composite key on a base-table primary key is rejected client-side
-    // (GSI-only; ratified D-4a-1/-8). No CreateTable request is issued.
+    // (composite keys are GSI-only). No CreateTable request is issued.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -214,7 +214,7 @@ TEST(CreateTableExec, CompositeLsiRejected) {
 TEST(CreateTableExec, BasePrimaryKeyMissingHashRejected) {
     // The generalized key_schema grammar accepts a role list with no HASH role;
     // reject it client-side with a clear error rather than sending an empty HASH
-    // list to the service (reviewer S2, phase 4a).
+    // list to the service.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -248,7 +248,7 @@ TEST(CreateTableExec, GsiMissingHashRejected) {
     EXPECT_TRUE(client.create_requests().empty());
 }
 
-// ---- Composite GSI 4-attribute limit (phase 4b backlog, G1) ----------------
+// ---- Composite GSI 4-attribute limit -----------------------------------------
 
 TEST(CreateTableExec, CompositeGsiExceedingFourAttributesRejected) {
     ddbsh::test::FakeDDBClient client;
@@ -263,12 +263,13 @@ TEST(CreateTableExec, CompositeGsiExceedingFourAttributesRejected) {
     EXPECT_TRUE(client.create_requests().empty());
 }
 
-// ---- Vector index (phase 4b) ----------------------------------------------
+// ---- Vector index -------------------------------------------------------------
 
 TEST(CreateTableExec, VsiCaptured) {
     // vsi ( name on vector-attr dimensions n distance fn projecting all ). The
     // vector attribute (embedding) is NOT declared in the attribute list
-    // (D-4b-8). The definition is threaded into CreateTableIn.vector_indexes.
+    // (it is an L-of-N, not a scalar key type). The definition is threaded into
+    // CreateTableIn.vector_indexes.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -287,7 +288,7 @@ TEST(CreateTableExec, VsiCaptured) {
 }
 
 TEST(CreateTableExec, VsiVectorKeywordSynonym) {
-    // `vector ( ... )` is a synonym for `vsi ( ... )` (D-4b-9).
+    // `vector ( ... )` is a synonym for `vsi ( ... )`.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -303,7 +304,7 @@ TEST(CreateTableExec, VsiVectorKeywordSynonym) {
 }
 
 TEST(CreateTableExec, VsiVectorIndexKeywordSynonym) {
-    // `vector index ( ... )` is a synonym for `vsi ( ... )` (D-4b-9).
+    // `vector index ( ... )` is a synonym for `vsi ( ... )`.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -321,7 +322,7 @@ TEST(CreateTableExec, VsiVectorIndexKeywordSynonym) {
 
 TEST(CreateTableExec, VsiSearchSchemaAndInclude) {
     // SEARCH KEY ( attr hash, attr filter ) + PROJECTING INCLUDE; the search
-    // and projected attrs ARE declared (D-4b-8); the vector attr is not.
+    // and projected attrs ARE declared; the vector attr is not.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -342,7 +343,7 @@ TEST(CreateTableExec, VsiSearchSchemaAndInclude) {
 }
 
 TEST(CreateTableExec, VsiVectorAttrDeclaredRejected) {
-    // D-4b-8: the vector attribute must NOT appear in the attribute-type list.
+    // The vector attribute must NOT appear in the attribute-type list.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 

@@ -1,7 +1,7 @@
 -- Copyright 2026 ddbsh reimplementation contributors.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Seed for the contains golden family (P13 T2, issue #20): CONTAINS with a
+-- Seed for the contains golden family (issue #20): CONTAINS with a
 -- NULL, number or boolean operand. The number-set items (pk 4 and 5) have no
 -- ddbsh literal, so the family writes them with ddbsh-put-item.
 --

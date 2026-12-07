@@ -9,9 +9,8 @@
 # standalone (built separately from the engine/CLI/unit-test build via
 # devtools/run-tests) and never links any engine code.
 #
-# Single golden tree (phase 2j, AI-2j-5 — the provenance-based suite/ + reimpl/
-# split was collapsed into one command-family layout; provenance now lives only
-# in git history and the discussion record):
+# Single golden tree (the provenance-based suite/ + reimpl/ split was collapsed
+# into one command-family layout; provenance now lives only in git history):
 #
 #   families/   — one manifest .txt per command family (basic, create-drop,
 #                 select, insert-replace, update, delete, transactions, pitr,
@@ -35,11 +34,12 @@
 #                 formats family). Referenced as ${GOLDEN_DIR}/ddbsh-put-item.
 #
 # The golden `.exp` files, `.sql` seeds, and ddbsh-wait are the fidelity
-# regression contract (D-2i-6: the golden contract is kept, never deleted; the
-# old C++11 engine it came with is removed and preserved only in git history
-# under the oracle-archive-v0.8.1 tag). The reimpl-authored families recorded
-# their expected outputs from the original ddbsh (production `ddbsh-old` binary,
-# D-2i-2) before the engine was retired.
+# regression contract (the golden contract is kept, never deleted; the old
+# C++11 engine it came with is removed and preserved only in git history under
+# the oracle-archive-v0.8.1 tag). Families for commands the original ddbsh
+# supports recorded their expected outputs from the original ddbsh (the
+# production `ddbsh-old` binary) before its engine was retired; families for
+# features the original lacks carry authored goldens.
 #
 # How the reuse works: the original `add_test(... COMMAND ddbshtest ...)` lines
 # name `ddbshtest`. Here `ddbshtest` is an IMPORTED executable whose location is
@@ -47,9 +47,9 @@
 # harness, which drives the shipping `ddbsh`.
 #
 # The global-tables family runs against a real multi-region setup (primary
-# us-east-2, replica us-west-1) as of phase 2j (AI-2j-2); it is registered after
-# every other command family and gated by region-aware ddbsh-wait settling
-# polls. Only test-cleanup-last comes after it.
+# us-east-2, replica us-west-1); it is registered after every other command
+# family and gated by region-aware ddbsh-wait settling polls. Only
+# test-cleanup-last comes after it.
 #
 # Configuration inputs (set by devtools/run-tests or on the command line):
 #   -DDDBSH_SHELL_BIN=<path>   the shipping ddbsh binary (required)
@@ -65,8 +65,9 @@ set(DDBSH_SHELL_BIN "" CACHE FILEPATH "Path to the shipping ddbsh binary")
 set(DDBSH_SDK_LIB "" CACHE PATH "AWS SDK shared-library directory (LD_LIBRARY_PATH)")
 # The SHOW CONNECTION `Backend:` line is the one golden expectation that names
 # the client stack. The default is the native CLI's (AwsDDBClient); the browser
-# edition's fidelity gate (devtools/run-web-golden, P9 D-P9-02-4) configures
-# its own descriptor pattern. Every other expectation is shared byte-for-byte.
+# edition's and the Python package's fidelity gates (devtools/run-web-golden,
+# devtools/run-python-golden) configure their own descriptor patterns. Every
+# other expectation is shared byte-for-byte.
 set(DDBSH_GOLDEN_BACKEND_REGEX "Backend: aws-sdk-cpp \\(direct DynamoDB\\)"
     CACHE STRING "PASS_REGULAR_EXPRESSION for the ishow-connection Backend line")
 set(GOLDEN_DIR "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -103,8 +104,7 @@ set(DATA "${GOLDEN_DIR}/data")
 
 # Registration order (ctest runs serially in registration order):
 #   * The data families come first; they create the tables the next ones query.
-#   * test-cleanup drops the data-family tables, so it comes AFTER them
-#     (D-2h-1 §7).
+#   * test-cleanup drops the data-family tables, so it comes AFTER them.
 #   * cross-account uses its own account's tables and is unaffected by cleanup.
 #   * vector-filters / explain / show / help / formats / contains /
 #     not-equal / statement-end are self-contained (each
@@ -116,7 +116,7 @@ set(DATA "${GOLDEN_DIR}/data")
 #     ddbsh-wait polls.
 #   * test-cleanup-last is registered LAST. It waits until create-drop's
 #     icdwarmthroughput0 has finished building its GSI (or is gone), then
-#     drops it; at the end of the suite that wait is shortest (DEV-P11-17).
+#     drops it; at the end of the suite that wait is shortest.
 set(GOLDEN_FAMILIES
     basic
     create-drop

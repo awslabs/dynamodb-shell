@@ -1,13 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// fake_ddb_client.hpp — an in-process IDDBClient test double (T7).
+// fake_ddb_client.hpp — an in-process IDDBClient test double.
 //
 // Proves the engine is unit-testable with NO AWS account: it fills the
 // library's SDK-free structs directly. Table key schemas are registered up
-// front via set_table() so the planner can resolve pk/rk offline (W4); canned
+// front via set_table() so the planner can resolve pk/rk offline; canned
 // read responses are registered via set_items()/set_pages() and consumed
-// capacity via set_consumed_capacity() so SELECT execution (W5) — including
+// capacity via set_consumed_capacity() so SELECT execution — including
 // Query/Scan pagination and the consumed-capacity totalizer — is exercised
 // fully offline. Registration happens before any Session runs, and the read
 // ops only read the registry, so sharing one instance across the
@@ -29,8 +29,8 @@
 
 namespace ddbsh::test {
 
-/// Build a single-key TableKeySchema from scalar attribute names (phase 4a
-/// generalized the type to ordered lists). An empty `range` yields no sort
+/// Build a single-key TableKeySchema from scalar attribute names (the type
+/// holds ordered lists, for composite keys). An empty `range` yields no sort
 /// key. Composite-key tests populate the vectors directly.
 inline ddbsh::TableKeySchema make_key_schema(std::string hash, std::string range = "") {
     ddbsh::TableKeySchema ks;
@@ -43,7 +43,7 @@ inline ddbsh::TableKeySchema make_key_schema(std::string hash, std::string range
 
 /// A minimal fake: describe_table serves schemas registered with set_table();
 /// get_item/query/scan serve canned items (with optional multi-page cursors)
-/// and consumed capacity. Extended per sub-phase as execution ports need.
+/// and consumed capacity. Extended as the executor tests need.
 class FakeDDBClient : public ddbsh::IDDBClient {
 public:
     /// Register a table's key schema (and optional secondary indexes) so the
@@ -241,7 +241,7 @@ public:
 
     /// Pages served to a query whose KeyConditionExpression is exactly `kc`,
     /// in place of set_pages/set_items (the two legs of a not-equal split
-    /// read different pages; P15, D-P15-8).
+    /// read different pages).
     void set_query_pages(std::string kc, std::vector<std::vector<ItemRow>> pages) {
         query_pages_[std::move(kc)] = std::move(pages);
     }
@@ -662,7 +662,7 @@ public:
 
     // The fake cannot reproduce the AWS SDK's byte-exact SerializePayload()
     // (that IS the point of the real adapter — golden parity validates it via
-    // the real AwsDDBClient, W7). For offline plumbing tests it records the
+    // the real AwsDDBClient). For offline plumbing tests it records the
     // request and returns a deterministic placeholder body WITH a tab, so an
     // executor-path test still exercises the Renderer's explain_string
     // transform; byte-exactness of the JSON is a golden concern, not a fake one.

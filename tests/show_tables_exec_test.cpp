@@ -1,11 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// show_tables_exec_test.cpp — W5 part 2c-i SHOW TABLES execution tests.
+// show_tables_exec_test.cpp — SHOW TABLES execution tests.
 //
 // Exercises the non-EXPLAIN SHOW TABLES path offline via FakeDDBClient:
 //   * ListTables names are described per-table (DescribeTable + DescribeTTL) and
-//     shaped into the pipe-delimited status row (arch §7), byte-for-byte with
+//     shaped into the pipe-delimited status row, byte-for-byte with
 //     the original show_tables.cpp printf.
 //   * BRIEF prints just the names; LIKE filters by regex.
 //   * A per-table describe/ttl failure collapses that row to just the name
@@ -222,13 +222,13 @@ TEST(ShowTables, InvalidLikePatternIsErrorNotCrash) {
     ddbsh::Session session = make_session(client);
 
     // An unbalanced bracket is an invalid ECMAScript regex; the engine reports
-    // an Error rather than throwing across the boundary (D12).
+    // an Error rather than throwing across the boundary.
     auto out = session.run("show tables like \"[unterminated\";");
     ASSERT_FALSE(out.has_value());
     EXPECT_EQ(out.error().code, Errc::parse_error);
 }
 
-// ---- Vector index (phase 4b, D-4b-10) --------------------------------------
+// ---- Vector index -------------------------------------------------------------
 
 TEST(ShowTables, VsiCountColumn) {
     ddbsh::test::FakeDDBClient client;
@@ -245,7 +245,7 @@ TEST(ShowTables, VsiCountColumn) {
 
     auto out = session.run("show tables;");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
-    // GSI: 2 | LSI : 1 | VSI : 1 (always-shown column, D-4b-10).
+    // GSI: 2 | LSI : 1 | VSI : 1 (always-shown column).
     EXPECT_NE(render(*out).find("GSI: 2 | LSI : 1 | VSI : 1 |\n"), std::string::npos)
         << render(*out);
 }

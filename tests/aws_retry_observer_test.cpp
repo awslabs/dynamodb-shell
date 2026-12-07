@@ -1,8 +1,8 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// aws_retry_observer_test.cpp — the AWS SDK retry decorator (P12 test 6, the
-// C++ SDK part; D-P12-18 as amended in "Principal Review — c940d4c").
+// aws_retry_observer_test.cpp — the AWS SDK retry decorator (the C++ SDK side
+// of the retry event).
 //
 // Two layers:
 //   1. ObservingRetryStrategy against a fake inner strategy, offline: every
@@ -194,8 +194,9 @@ TEST(ObservingRetryStrategy, ApprovedRetryRaisesOneEventWithTheRecordedDelay) {
 }
 
 TEST(ObservingRetryStrategy, NonRetryableErrorRaisesNoEvent) {
-    // The SDK calls CalculateDelayBeforeNextRetry for this failure too; the
-    // decorator must not report it (the A3 error the principal caught).
+    // The SDK calls CalculateDelayBeforeNextRetry for this failure too, even
+    // though ShouldRetry said no, so a computed delay is not a retry; the
+    // decorator must not report it.
     Fixture f;
     const AWSError<CoreErrors> ccf(CoreErrors::UNKNOWN, RetryableType::NOT_RETRYABLE,
                                    "ConditionalCheckFailedException",
@@ -353,7 +354,7 @@ TEST(AwsDDBClientRetryObserver, RegistrationSurvivesConnectAndClears) {
     EXPECT_EQ(inner->should_retry_calls, 4);  // the retries still happened
 }
 
-// The default-strategy branch of rebuild(), the one the CLI always takes (R-S2-1):
+// The default-strategy branch of rebuild(), the one the CLI always takes:
 // no retryStrategy in the base configuration, so rebuild() wraps the strategy
 // the DynamoDB client's own factory builds. The expected budget is read from
 // that same factory (DynamoDBClientConfiguration replaces the core default),

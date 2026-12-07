@@ -1,15 +1,15 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// memory_client_test.cpp — offline unit tests for the phase-5a MemoryClient
-// extensions (D-P5-4): FilterExpression evaluation, opt-in bounded paging,
+// memory_client_test.cpp — offline unit tests for the MemoryClient
+// extensions: FilterExpression evaluation, opt-in bounded paging,
 // transactions, and the minimal control-plane state round-trip.
 //
 // These exercise the new surfaces the way an embedder would — through a
 // ddbsh::Connection driven against a genuine ddbsh::testing::MemoryClient (no
 // AWS, no credentials, no network). The engine builds the serialized filter /
 // key-condition / projection and the alias maps; MemoryClient interprets them.
-// Per D-P5-A8 this offline coverage is ADDITIONAL to the real-DDB gate, never a
+// This offline coverage is ADDITIONAL to the real-DDB gate, never a
 // substitute.
 
 #include "ddbsh/connection.hpp"
@@ -86,7 +86,7 @@ TEST(MemoryClientFilter, ScanContains) {
     EXPECT_EQ((*rows)[0].get_string("id"), "c");  // "gamma"
 }
 
-// P13 T2 (D-P13-3, issue #20): CONTAINS with a NULL, boolean or number
+// Issue #20: CONTAINS with a NULL, boolean or number
 // operand, and the DynamoDB rule that an operand whose type cannot be in the
 // path matches nothing (the live icont-* goldens pin the same results).
 TEST(MemoryClientFilter, ScanContainsScalarOperands) {
@@ -255,7 +255,7 @@ TEST(MemoryClientPaging, PagedQueryCrossesBoundaries) {
     EXPECT_EQ(rows->size(), 5u);
 }
 
-// ---- Not-equal (P15, D-P15-8) ------------------------------------------------
+// ---- Not-equal ----------------------------------------------------------------
 
 // The `ine-*` golden seed's base table: pk 1 with sk 1..9 (x = 10 * sk, except
 // sk 4, which has no x), and pk 2 with sk 3 (x = 30).
@@ -354,7 +354,7 @@ TEST(MemoryClientTxn, WriteTransactionCommits) {
     EXPECT_EQ(rows->size(), 2u);
 }
 
-// P11 F2: a transactional Put must be stored under its own primary key.
+// A transactional Put must be stored under its own primary key.
 // MemoryClient once computed that key in the same call that moved the row into
 // the table, and on GCC x86_64 the move ran first, so every Put landed under
 // one empty key. A row count misses that for a single Put; reading each item

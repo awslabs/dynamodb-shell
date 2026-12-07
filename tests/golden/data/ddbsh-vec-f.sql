@@ -1,7 +1,7 @@
 -- Copyright 2026 ddbsh reimplementation contributors.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Seed for the vector-filters golden family (P13 T1): SearchConditionExpression
+-- Seed for the vector-filters golden family: SearchConditionExpression
 -- operators on vector-index inline filters.
 --
 -- Two vector indexes on the same 2-dimension vector `v`:

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// lexer_test.cpp — tokenizer fidelity tests (arch §4, Phase 2b W1).
+// lexer_test.cpp — tokenizer fidelity tests.
 //
 // Drives the ported reentrant scanner through the engine-internal debug_lex
 // helper and asserts the token sequence for the quirks that must be preserved

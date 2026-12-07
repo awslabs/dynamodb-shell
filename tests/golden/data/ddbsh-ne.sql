@@ -1,8 +1,9 @@
 -- Copyright 2026 ddbsh reimplementation contributors.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Seed for the not-equal golden family (P15, B6, D-P15-8): `<>`, `!=` and
--- `NOT x = v` on a sort key, which plan as two Queries (`< v`, then `> v`).
+-- Seed for the not-equal golden family: `<>`, `!=` and `NOT x = v` on a sort
+-- key, which plan as two Queries (`< v`, then `> v`) because DynamoDB rejects
+-- a not-equal in a KeyConditionExpression.
 --
 -- ddbsh_ne: pk N HASH, sk N RANGE; LSI ne_lsi (pk HASH, l RANGE); GSI ne_gsi
 -- (g HASH, h RANGE); composite GSI ne_cgsi ((g, q) HASH, (h, r) RANGE).

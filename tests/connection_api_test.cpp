@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// connection_api_test.cpp — native unit tests for the embedding API (P4d).
+// connection_api_test.cpp — native unit tests for the embedding API.
 //
 // Drives the ddbsh::Connection / Results / Row / Cell / PreparedStatement
 // surface offline against a genuine ddbsh::testing::MemoryClient (no AWS, no
@@ -256,7 +256,7 @@ TEST(ConnectionApi, RenderMatchesCliBytes) {
 
     auto r = db.exec("select * from t where id = \"a\";");
     ASSERT_TRUE(r.has_value());
-    // Attributes alpha-sorted, top-level ": " spacing (arch §9).
+    // Attributes alpha-sorted, top-level ": " spacing.
     EXPECT_EQ(r->render(), "{id: a, title: hello}\n");
 }
 
@@ -370,7 +370,7 @@ TEST(ConnectionApi, OwningClientConstructor) {
     EXPECT_EQ(rows->size(), 0u);
 }
 
-// P12 (D-P12-18): Connection::set_retry_observer forwards to its client, keeps
+// Connection::set_retry_observer forwards to its client, keeps
 // working after reconnect(), and refuses a closed handle.
 class ObserverRecordingClient : public MemoryClient {
 public:

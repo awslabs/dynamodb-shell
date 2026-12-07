@@ -1,9 +1,9 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// help_test.cpp — HELP parsing + rendering unit tests (no backend, D-B).
+// help_test.cpp — HELP parsing + rendering unit tests (no backend).
 //
-// HELP contacts no API (arch §7): the original printed a fixed usage string
+// HELP contacts no API: the original printed a fixed usage string
 // from the parser; the reimplementation parses to a HelpCmd and emits the same
 // bytes from execute() as a ReportOutcome. These tests pin:
 //   * every HELP form parses to StatementKind::help with the right HelpTopic,
@@ -87,7 +87,7 @@ TEST(Help, ParsesToHelpKindWithTopic) {
 }
 
 TEST(Help, IsCaseInsensitive) {
-    // arch §4: keywords are matched case-insensitively.
+    // Keywords are matched case-insensitively.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto result = session.parse("HELP SHOW CREATE TABLE;");

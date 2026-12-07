@@ -1,13 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_serialize_diff_test.cpp — the P6a EXPLAIN-vs-wire differential gate
-// (P6-02 §9.1).
+// wire_serialize_diff_test.cpp — the EXPLAIN-vs-wire differential gate.
 //
 // The SDK-free ddbsh::wire codec becomes a PRODUCTION serializer the live
 // browser transport depends on, so every byte it emits must match what the AWS
 // SDK would send. This test asserts, for a corpus covering every field and
-// every AttributeValue type of every in-scope data-plane op, that
+// every AttributeValue type of every in-scope data-plane op (and, further down,
+// the control-plane, backup/restore, transaction and vector ops), that
 //
 //     ddbsh::wire::serialize(in).body  ==  AwsDDBClient::explain_request(in)
 //
@@ -154,7 +154,7 @@ Value map_of(ValueMap entries) {
 }
 
 // An item exercising every AttributeValue type, including nested L/M and empty
-// collections (arch §9 supports empty [] / {}).
+// collections.
 ValueMap all_types_item() {
     ValueMap m;
     m.emplace_back("s", Value::string_value("hello"));
@@ -337,7 +337,7 @@ TEST_F(WireDiff, StringEscaping) {
 }
 
 // ===========================================================================
-// P6c — control-plane, backup/restore, transaction, and vector ops.
+// Control-plane, backup/restore, transaction, and vector ops.
 // ===========================================================================
 
 // ---- helpers ---------------------------------------------------------------
@@ -382,7 +382,7 @@ BillingModeAndThroughput on_demand(std::optional<long long> r, std::optional<lon
 // TransactWriteItems is the one op whose SDK body cannot byte-match any
 // SDK-free serializer: TransactWriteItemsRequest auto-populates a RANDOM
 // ClientRequestToken (an idempotency UUID) that SerializePayload always emits.
-// The wire serializer omits the token (D-P6c-9: non-golden-affecting — no
+// The wire serializer omits the token (non-golden-affecting — no
 // golden pins it, and the SDK value is random, so byte-parity is impossible by
 // construction; the live wire path simply does not send an idempotency token).
 // The differential gate strips the token member from the SDK body before
@@ -782,8 +782,8 @@ TEST_F(WireDiff, TransactWriteItemsAllKinds) {
     cc.condition_expression = "attribute_exists(#aaaa1)";
     cc.expression_attribute_names = ExpressionAttributeNames{{"#aaaa1", "id"}};
     in.items = {put, upd, del, cc};
-    // The SDK auto-adds a random ClientRequestToken; strip it before comparing
-    // (D-P6c-9). The rest of the TransactItems body is pinned byte-for-byte.
+    // The SDK auto-adds a random ClientRequestToken; strip it before comparing.
+    // The rest of the TransactItems body is pinned byte-for-byte.
     ddbsh::wire::WireRequest wire = ddbsh::wire::serialize(in);
     EXPECT_EQ(wire.operation, "TransactWriteItems");
     ddbsh::ExplainRequest req = in;
@@ -831,7 +831,7 @@ TEST_F(WireDiff, ListTablesEmptyBody) {
 }
 
 // The paged (cursor) ListTables body the WireClient threads for the second and
-// later pages (P6c-b). serialize_list_tables is not a serialize() overload (it
+// later pages. serialize_list_tables is not a serialize() overload (it
 // is reached only by the internal paging loop), so pin it directly against an
 // SDK ListTablesRequest with ExclusiveStartTableName set.
 TEST_F(WireDiff, ListTablesWithCursor) {

@@ -33,7 +33,7 @@
 #       neither, so the wait times out instead of passing on an error. The
 #       test-cleanup-last family uses it before it drops a table whose GSI may
 #       still be building: DynamoDB refuses DeleteTable while an index is
-#       being created (DEV-P11-17).
+#       being created.
 #
 #   ddbsh-wait pitr <table> <ENABLED|DISABLED>
 #       Wait until the table's PointInTimeRecoveryStatus equals the target.
@@ -42,7 +42,7 @@
 #       Wait until TableStatus == ACTIVE and the table's WarmThroughput.Status
 #       == ACTIVE, i.e. an ALTER ... SET WARM THROUGHPUT has finished.
 #       table-settled does not cover this: during the update the table can
-#       stay ACTIVE while its warm throughput is UPDATING (D-P10-19).
+#       stay ACTIVE while its warm throughput is UPDATING.
 #
 #   ddbsh-wait replica-active <table> <primary-region> <replica-region>
 #       Global-tables settling: poll DescribeTable in <primary-region> until the

@@ -1,8 +1,8 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# not-equal.txt — LIVE real-DynamoDB goldens for a not-equal on a key (P15, B6,
-# D-P15-2 and D-P15-8).
+# not-equal.txt — LIVE real-DynamoDB goldens for a not-equal on a key, a
+# deliberate divergence from v0.8.1 (see below).
 #
 # `<>`, `!=` and `NOT x = v` are one operator. A filter or condition keeps the
 # spelling the user typed (`#a <> :v` for `<>`, `NOT (#a = :v)` for `!=`). With
@@ -12,7 +12,7 @@
 # negated AND, a literal of another type than the key, a not-equal on the
 # partition key or on a non-last composite component) the plan stays a Scan,
 # as in v0.8.1. v0.8.1 put `<>` on the sort key into the KeyConditionExpression,
-# which DynamoDB rejects (B6).
+# which DynamoDB rejects, so the two-Query plan replaces it.
 #
 # The seed ${DATA}/ddbsh-ne.sql builds three tables:
 #
@@ -66,7 +66,7 @@
 # drops them at the end. test-cleanup also drops them (if exists nowait).
 #
 # AUTHORED goldens (the not-equal split postdates v0.8.1), recorded against
-# real DynamoDB (632195519165, us-east-1) and checked by hand against the seed.
+# real DynamoDB in us-east-1 and checked by hand against the seed.
 #
 # WARNING: creates and drops REAL DynamoDB tables (ddbsh_ne, ddbsh_ne_w,
 # ddbsh_ne_s) per run.

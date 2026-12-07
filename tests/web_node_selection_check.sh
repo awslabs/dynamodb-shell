@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # web_node_selection_check.sh — check which Node the browser-edition devtools
-# pick (P11 F1).
+# pick.
 #
 # devtools/vendor-aws-sdk-js and devtools/lib-web.sh's web_setup_emsdk both
 # need Node 20 or newer, and both pick it with web_select_node: a Node 20+

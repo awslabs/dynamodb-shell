@@ -2,19 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # composite-gsi.txt — LIVE real-DynamoDB data goldens for composite
-# (multi-part) GSI keys (phase 4b, P4b-02). The existing iexp-select-mpgsi
-# golden pins the EXPLAIN (Query-vs-Scan) plan for ONE key shape; this family
-# closes the gap the human called out: there was no live DATA SELECT that
-# inserts rows into a composite-GSI table and asserts the returned items, and
-# no coverage of the other key shapes as data queries.
+# (multi-part) GSI keys. The existing iexp-select-mpgsi golden pins the EXPLAIN
+# (Query-vs-Scan) plan for ONE key shape; this family adds live DATA SELECTs
+# that insert rows into a composite-GSI table and assert the returned items,
+# and covers the other key shapes as data queries.
 #
 # These goldens are AUTHORED (the original ddbsh predates composite GSI keys,
-# so there is no oracle) and human-audited before merge (D-4a-10 / D-2i-5 /
-# P4b-02). Data-plane rows come back in DynamoDB hash order, so every DATA
+# so there is no oracle) and were checked by hand before they were committed.
+# Data-plane rows come back in DynamoDB hash order, so every DATA
 # SELECT uses -s (LC_ALL=C sort) and a sorted byte-exact .exp. EXPLAIN plan
 # assertions are deterministic (no -s).
 #
-# Key-shape matrix (the four shapes the human enumerated):
+# Key-shape matrix (four shapes):
 #   A: single-element PK + multi-element SK   gidx on ( a hash, (b,c) range )
 #   B: multi-element PK  + single-element SK  gidx on ( (a,b) hash, c range )
 #   C: multi PK + multi SK                    gidx on ( (a,b) hash, (c,d) range )
@@ -22,7 +21,7 @@
 # Plus a live UPDATE/DELETE-via-composite-index data case (shape C) on its own
 # table so the destructive statements do not perturb the SELECT fixtures.
 #
-# Query-vs-Scan rule pinned on real data (design 2026-10-25-P4a-02 item 5): a
+# Query-vs-Scan rule pinned on real data: a
 # Query requires `=` on EVERY partition-key component; a missing hash component
 # demotes to Scan + FilterExpression. Sort-key conditions form a gap-free
 # left-to-right prefix.

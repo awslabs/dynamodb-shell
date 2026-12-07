@@ -2,21 +2,22 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# tests/golden/golden-runner.sh — the external golden harness (Option C, D23).
+# tests/golden/golden-runner.sh — the external golden harness.
 #
 # This is REPLACEABLE TEST-RUNNER TOOLING, not compiled C++ and not part of the
 # engine or the CLI. It reproduces the original `ddbshtest` harness CLI surface
 # (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j) by driving the SHIPPING `ddbsh`
 # binary as a subprocess with legitimate production flags, then doing the
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
-# This lets the original golden family files (tests/*.txt) and golden results
-# (tests/results/*.exp) be reused VERBATIM against the new engine: the CTest
-# `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this script
-# via an IMPORTED target in tests/golden/CMakeLists.txt (D24 family routing).
+# This lets the original golden family files and golden results (tests/*.txt
+# and tests/results/*.exp in v0.8.1, now tests/golden/families/*.txt and
+# tests/golden/results/*.exp) be reused VERBATIM against the new engine: the
+# CTest `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
+# script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #
-# Rationale (D23, human-approved "Option C"): the harness tests exactly what
-# ships (one input path, one build, no test-binary drift), keeps zero test logic
-# in the engine or CLI, and is trivially replaceable.
+# Rationale: the harness tests exactly what ships (one input path, one build,
+# no test-binary drift), keeps zero test logic in the engine or CLI, and is
+# trivially replaceable.
 #
 # The shell binary is resolved from DDBSH_SHELL_BIN (exported by
 # devtools/run-tests or the golden CMake project). DDBSH_SDK_LIB, if set, is
@@ -30,7 +31,7 @@
 #     quiet; the goldens contain no startup banner).
 #   * -e is forwarded when the test requests abort-on-error.
 #   * -o <format> forwards `--output <format>` and -j <flavor> forwards
-#     `--json-flavor <flavor>` (P12, the formats family). The original harness
+#     `--json-flavor <flavor>` (the formats family). The original harness
 #     had no format option; these exist only for the reimplementation's opt-in
 #     output formats, and no value is checked here (the shell rejects an
 #     unknown one, which the formats family itself tests).

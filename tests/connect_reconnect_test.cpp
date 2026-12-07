@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // connect_reconnect_test.cpp — the CONNECT reconnection seam + prompt-hint
-// accessor (AI-2j-3 / D-2j-10 / D-2j-2a).
+// accessor.
 //
-// Pins two parity behaviors the reimplementation was missing (B10/B11):
+// Pins two parity behaviors with the original:
 //   * CONNECT drives IDDBClient::connect(region, endpoint) so every later
 //     statement targets the new region/endpoint — the original's reconnect().
 //   * Session::connection_hint() reflects the CONNECT live, so a CLI re-reading
@@ -39,7 +39,7 @@ ddbsh::Session make_session(ddbsh::IDDBClient& client, const std::string& region
     return ddbsh::Session(ddbsh::SessionConfig{region, endpoint}, client);
 }
 
-// ---- the client is reconnected on CONNECT (B11) ----------------------------
+// ---- the client is reconnected on CONNECT ----------------------------------
 
 TEST(ConnectReconnect, DrivesClientConnectWithRegion) {
     RecordingConnectClient client;
@@ -65,7 +65,7 @@ TEST(ConnectReconnect, DrivesClientConnectWithEndpoint) {
     EXPECT_EQ(client.connects[0].second, "http://localhost:8000");
 }
 
-// ---- connection_hint reflects the CONNECT live (B10) -----------------------
+// ---- connection_hint reflects the CONNECT live -----------------------------
 
 TEST(ConnectReconnect, HintStartsAtStartupConfig) {
     RecordingConnectClient client;

@@ -1,20 +1,20 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// batch_test.cpp — W7 multi-statement batch parsing (no backend).
+// batch_test.cpp — multi-statement batch parsing (no backend).
 //
 // Exercises Session::parse_batch(), the engine's one-shot full-string entry
-// point for the human-ratified isql-batch model (2026-10-14): the engine is
-// handed a complete string, parses every `;`-separated statement in order,
-// tolerates a missing trailing `;` on the final statement (the original string
-// source appended one — arch §4), and surfaces a trailing parse error while
-// still returning the statements that parsed before it. These are pure
+// point for the isql-batch model: the engine is handed a complete string,
+// parses every `;`-separated statement in order, tolerates a missing trailing
+// `;` on the final statement (the original string source appended one), and
+// surfaces a trailing parse error while still returning the statements that
+// parsed before it. These are pure
 // parse-level checks (no IDDBClient behavior needed); a trivial FakeDDBClient
 // satisfies the Session's borrowed-client contract.
 //
-// The TokenTrace cases pin the architect's lookahead concern (2026-10-14): a
-// fresh bison Parser per statement over a persistent scanner must not drop the
-// next statement's leading token at the `;` boundary. If it did, the second
+// The TokenTrace cases pin a lookahead hazard: a fresh bison Parser per
+// statement over a persistent scanner must not drop the next statement's
+// leading token at the `;` boundary. If it did, the second
 // statement would be missing or malformed.
 
 #include <string>
@@ -132,7 +132,7 @@ TEST(Batch, TrailingIncompleteTailIsErrorButPrefixReturned) {
 }
 
 TEST(Batch, TokenTraceSecondStatementIntact) {
-    // The architect's lookahead concern: the first statement's YYACCEPT at ';'
+    // The lookahead hazard: the first statement's YYACCEPT at ';'
     // must not swallow the second statement's leading token. Verify the second
     // statement parses with its full content (a DROP TABLE with the right name
     // and NOWAIT), not a truncated fragment.
@@ -171,11 +171,11 @@ TEST(Batch, ErrorLocationStaysContinuousAcrossStatements) {
     EXPECT_NE(batch.error->message.find("["), std::string::npos);
 }
 
-// ---- B4: a statement ends only at ';' or at end of input --------------------
+// ---- a statement ends only at ';' or at end of input ------------------------
 
 TEST(Batch, TrailingTokenAfterCompleteStatementIsASyntaxError) {
     // Each text is a complete statement followed by a token that does not
-    // belong to it. Before B4 the prefix parsed as a statement and the token
+    // belong to it. Previously the prefix parsed as a statement and the token
     // was lost; now the statement is a syntax error at that token, as in
     // v0.8.1 (every command production ended in ';').
     struct Case {
@@ -222,8 +222,8 @@ TEST(Batch, TrailingTokenStopsTheBatchAtThatStatement) {
 }
 
 TEST(Batch, FinalStatementWithoutSemicolonStillEndsAtEndOfInput) {
-    // The B4 fix keeps the optional final ';' (arch §4): end of input still
-    // ends a statement, for a command, an EXPLAIN and a transaction.
+    // Ending a statement only at ';' keeps the optional final ';': end of
+    // input still ends a statement, for a command, an EXPLAIN and a transaction.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     for (const char* text :

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # vector-filters.txt — LIVE real-DynamoDB goldens for SearchConditionExpression
-# operators on vector-index inline filters (P13 T1).
+# operators on vector-index inline filters.
 #
 # DynamoDB's inline filters now take range and membership operators, not only
 # equality (the guide's "SearchConditionExpression reference for vector
@@ -31,7 +31,7 @@
 # drops it at the end. test-cleanup also drops it (if exists nowait).
 #
 # AUTHORED goldens (SearchVectors postdates v0.8.1, so there is no oracle),
-# recorded against real DynamoDB (632195519165, us-east-1) and checked by eye
+# recorded against real DynamoDB in us-east-1 and checked by eye
 # against the seed table above.
 #
 # WARNING: creates and drops a REAL DynamoDB table (ddbsh_vec_f) per run.

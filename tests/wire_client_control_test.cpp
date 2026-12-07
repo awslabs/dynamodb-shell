@@ -3,14 +3,14 @@
 //
 // wire_client_control_test.cpp — WireClient control-plane / transaction /
 // waiter coverage over a CannedTransport, plus the Session-over-WireClient
-// round-trip (P6c-b; the design §6.3, §6.4).
+// round-trip.
 //
-// Extends wire_client_test.cpp (the data-plane round-trips) with the P6c-b
-// surface: the ListTables internal paging loop, the five composed-error
-// wrappers (§4.3), the two table waiters (scripted poll sequences, with the
-// poll delay overridden to a no-op so the loop runs instantly), EXPLAIN for the
-// previously-stubbed alternatives, and — now that describe_table lands — a real
-// ddbsh::Session driving the full engine over the wire client.
+// Extends wire_client_test.cpp (the data-plane round-trips) with the
+// control-plane surface: the ListTables internal paging loop, the five
+// composed-error wrappers, the two table waiters (scripted poll sequences, with
+// the poll delay overridden to a no-op so the loop runs instantly), EXPLAIN for
+// the control-plane alternatives, and a real ddbsh::Session driving the full
+// engine over the wire client (describe_table included).
 
 #include <chrono>
 #include <optional>
@@ -38,7 +38,7 @@ using ddbsh::wire::WireClient;
 
 // A WireClient whose waiter backoff sleep is a no-op, so the scripted poll loops
 // run instantly in the test (no real sleep). backoff_sleep is the single
-// platform-coupled seam (D-P6c-6; shared with the HT-1 retry path); overriding
+// platform-coupled seam (shared with the retry path); overriding
 // it exercises the waiter logic without wall-clock cost.
 class NoSleepWireClient : public WireClient {
 public:
@@ -69,7 +69,7 @@ TEST(WireClientControl, ListTablesPagesInternally) {
     EXPECT_TRUE(transport.drained());
 }
 
-// ---- ListTables one page per call (SHOW TABLES streaming, D-P12-12) --------
+// ---- ListTables one page per call (SHOW TABLES streaming) ------------------
 
 TEST(WireClientControl, ListTablesPageIsOneRoundTripWithTheCursor) {
     CannedTransport transport;
@@ -168,7 +168,7 @@ TEST(WireClientControl, ListBackupsReturnsOnePage) {
     EXPECT_EQ(transport.calls()[0].operation, "ListBackups");
 }
 
-// ---- composed error messages (§4.3) ----------------------------------------
+// ---- composed error messages ----------------------------------------------
 
 TEST(WireClientControl, TransactWriteComposesFailureMessage) {
     CannedTransport transport;
@@ -184,7 +184,7 @@ TEST(WireClientControl, TransactWriteComposesFailureMessage) {
     auto out = client.transact_write_items(in);
     ASSERT_FALSE(out.has_value());
     EXPECT_EQ(out.error().code, Errc::service_error);
-    // Empty reqid segment on the wire path (D-P6c-5).
+    // Empty reqid segment on the wire path.
     EXPECT_EQ(out.error().message,
               "Transaction failed. TransactionCanceledException. . "
               "Transaction cancelled, please refer to ...");

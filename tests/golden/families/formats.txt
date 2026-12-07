@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# formats.txt — golden family for the opt-in output formats (P12, D-P12-21..27):
+# formats.txt — golden family for the opt-in output formats:
 # `--output json|csv|table`, `--json-flavor plain|dynamodb`, and the
 # `set output` / `set json-flavor` batch directives.
 #
@@ -19,7 +19,7 @@
 # goldens are byte-exact. SHOW TABLES carries a table id and an ARN, which
 # differ per run and per account, so those cases match a regex.
 #
-# Recorded against real DynamoDB (632195519165, us-east-1) and reviewed by eye.
+# Recorded against real DynamoDB in us-east-1 and reviewed by eye.
 #
 # WARNING: creates and drops a REAL DynamoDB table (ddbsh_fmt) per run.
 
