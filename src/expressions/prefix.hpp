@@ -31,7 +31,7 @@ inline constexpr int kPrefixLength = 3;
 
 /// Map a 0-based counter to its 3-char base-52 prefix, little-endian — exactly
 /// as the original st_unique_prefix() computed it. @param counter the
-/// per-session statement counter value (0 for the first statement).
+/// per-session counter value (0 for the first statement).
 inline std::string unique_prefix(unsigned long counter) {
     constexpr unsigned long base = sizeof(kPrefixChars) - 1;  // 52 (drop NUL)
     std::string prefix;

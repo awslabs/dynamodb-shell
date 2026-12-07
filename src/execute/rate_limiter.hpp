@@ -18,7 +18,7 @@
 //     non-negative; otherwise sleep for deficit/rate seconds and re-refresh in
 //     a loop until the bucket is non-negative.
 //
-// Output is UNCHANGED by the limiter — it only sleeps. This class is
+// This class is
 // a deliberate PORTABILITY improvement over the original's gettimeofday/usleep:
 // it uses std::chrono + std::this_thread::sleep_for (cross-platform), with the
 // clock and sleep INJECTABLE so the native unit test exercises the bucket math

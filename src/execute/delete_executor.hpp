@@ -14,7 +14,7 @@
 //     table.
 // No WHERE => delete all (full scan + per-item DeleteItem). A
 // ConditionalCheckFailed is a ccf counter increment, not an error;
-// success emits ONE BulkWriteOutcome{del, read, modified, ccf}.
+// success emits BulkWriteOutcome{del, read, modified, ccf}.
 //
 // EXPLAIN asymmetry (the original's, reproduced, not fixed):
 //   * SCAN path: emit the Scan block ONCE, then RUN the scan and emit one

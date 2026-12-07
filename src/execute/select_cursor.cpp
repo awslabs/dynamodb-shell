@@ -134,8 +134,7 @@ Result<const std::vector<ItemRow>*> SelectRowCursor::next_page() {
                 // Owe a throttle before the next fetch (do_query/do_scan:
                 // readlimit() after setting the next ExclusiveStartKey). It is
                 // taken at the top of the next iteration or next_page() call,
-                // after this page is returned. Output bytes are unaffected —
-                // the limiter only sleeps.
+                // after this page is returned.
                 throttle_pending_ = limiter_.has_value();
             }
         }

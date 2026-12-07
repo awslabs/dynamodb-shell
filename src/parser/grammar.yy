@@ -339,9 +339,8 @@
 
 %%
 
-/* ONE `;`-terminated statement per parser invocation, then YYACCEPT (exactly
- * the original's run loop: its yyparse YYACCEPTs after each top-level command
- * and is re-entered for the next statement). The Driver keeps a
+/* ONE `;`-terminated statement per parser invocation, then YYACCEPT.
+ * The Driver keeps a
  * single persistent scanner alive for the whole batch string and constructs a
  * fresh Parser per statement over it (Driver::parse_next); the YYACCEPT below
  * returns control to that loop at each statement boundary WITHOUT requiring the
@@ -1818,8 +1817,7 @@ optional_return_value:
 
 /* ---- SELECT --------------------------------------------------------------
  * The trailing ';' is consumed by `input`. The original rejected combining an
- * explicit RETURN CONSUMED CAPACITY with a ratelimit (both force
- * ReturnConsumedCapacity on the request); we reproduce that byte-exact error
+ * explicit RETURN CONSUMED CAPACITY with a ratelimit; we reproduce that byte-exact error
  * via a semantic error on the Driver, which makes the parse fail (the
  * statement is not executed). */
 select_command:

@@ -131,7 +131,7 @@ struct Session::Impl {
     SessionConfig config;
     IDDBClient& client;  // borrowed; the embedder guarantees it outlives us
 
-    // Per-session statement counter backing the deterministic expression-alias
+    // Per-session counter backing the deterministic expression-alias
     // prefix. The original kept this in the CDDBSh singleton (a process
     // global); here it lives on the Session so
     // concurrent sessions never share alias state. next_alias_prefix() mints

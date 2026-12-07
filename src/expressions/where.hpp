@@ -76,9 +76,7 @@ public:
     /// + separate key-condition recompute with ONE computation reused for
     /// rendering.
     ///
-    /// When the clause is not query-safe only because of a not-equal on the
-    /// last prefix attribute, the plan splits it into two Queries (see
-    /// split_on_not_equal). `key_types` are the declared
+    /// `key_types` are the declared
     /// key types from DescribeTable (null or missing entries: unknown).
     std::optional<QueryKeyPlan> plan_query(const std::vector<std::string>& pk,
                                            const std::vector<std::string>& rk,

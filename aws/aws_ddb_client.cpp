@@ -2217,10 +2217,8 @@ std::string AwsDDBClient::connection_descriptor() const {
 }
 
 std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& explicit_profile) {
-    // Resolve the profile name the SAME way the credentials resolve:
-    // explicit profile, else AWS_PROFILE, else AWS_DEFAULT_PROFILE, else
-    // "default". This keeps the trust bundle following the same profile as the
-    // credentials.
+    // Resolve the profile name: explicit profile, else AWS_PROFILE, else
+    // AWS_DEFAULT_PROFILE, else "default".
     std::string profile;
     if (explicit_profile.has_value() && !explicit_profile->empty()) {
         profile = *explicit_profile;

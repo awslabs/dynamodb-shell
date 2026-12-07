@@ -6,7 +6,7 @@
 // PRIVATE engine header (not installed). SDK-free port of the original
 // expressions/symbol_table.hpp (CSymbolTable). Generates `#a<prefix><n>`
 // attribute-name aliases and `:v<prefix><n>` value aliases, 1-based, where
-// `<prefix>` is the per-statement base-52 prefix (see prefix.hpp). The exact
+// `<prefix>` is the base-52 prefix (see prefix.hpp). The exact
 // alias scheme is a fidelity contract — EXPLAIN output
 // is byte-compared against the golden files.
 //
@@ -36,7 +36,7 @@ namespace ddbsh::engine {
 
 class SymbolTable {
 public:
-    /// @param prefix the per-statement base-52 prefix (from unique_prefix()).
+    /// @param prefix the base-52 prefix (from unique_prefix()).
     explicit SymbolTable(std::string prefix) : prefix_(std::move(prefix)) {}
 
     /// Add an attribute path, returning its token form. A dotted path is split

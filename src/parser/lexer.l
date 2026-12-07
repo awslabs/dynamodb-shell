@@ -24,8 +24,7 @@
  *
  * %option reentrant makes the scanner state a per-call yyscan_t (no globals),
  * so multiple Sessions scan concurrently. Input is pulled from the
- * Driver's borrowed text via a custom YY_INPUT, decoupling the scanner from any
- * FILE pointer or terminal. Tokens are bison symbol_types
+ * Driver's borrowed text via a custom YY_INPUT. Tokens are bison symbol_types
  * (api.token.constructor). NOTE: we deliberately do NOT use flex
  * %option case-insensitive — that would also fold the float exponent 'E', which
  * must be uppercase-only. Case-insensitive KEYWORD matching is done

@@ -10,7 +10,8 @@
 //   * empty pages are drained (an all-empty result emits one empty fragment
 //     carrying the column hint);
 //   * consumed capacity is totalized across pages and emitted as a FINAL
-//     capacity-only fragment;
+//     capacity-only fragment, only when the user asked (RETURN CONSUMED
+//     CAPACITY);
 //   * the concatenation of the streamed fragments renders BYTE-IDENTICALLY to
 //     the single buffered SelectOutcome the buffering overload produces — the
 //     golden fidelity contract.

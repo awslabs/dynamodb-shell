@@ -6,7 +6,7 @@
 // PRIVATE engine header (not installed). SDK-free port of the original
 // command/describe.cpp: a DescribeTable (+ a DescribeTimeToLive that
 // the original fetches but does not display in non-EXPLAIN mode), then the
-// multi-section report — basic info, billing/throughput, warm throughput, PITR
+// multi-section report — for example basic info, billing/throughput, warm throughput, PITR
 // (DescribeContinuousBackups), the per-GSI/LSI detail, stream, table class, SSE,
 // and replica auto-scaling (DescribeTableReplicaAutoScaling). The result is a
 // ReportOutcome (the executor shapes the lines; the Renderer joins them).

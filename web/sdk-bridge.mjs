@@ -16,7 +16,7 @@
 //
 // DOM-free: imported by both the page (app.js) and the Node golden shim
 // (ddbsh-node.mjs), so the page and the fidelity gate run the same code.
-// Credentials live only in this module's closure and the SDK client's
+// Credentials live in this module's closure and the SDK client's
 // config: never on `window` or `Module`, never logged, never stored.
 //
 // Retry events: the bridge wraps the SDK client's retry

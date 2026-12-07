@@ -207,10 +207,8 @@ Result<std::string> WireClient::explain_request(const ExplainRequest& req) {
             if constexpr (std::is_same_v<T, RestoreToPitrIn>) {
                 // The one EXPLAIN alternative that can fail to serialize: the
                 // restore timestamp must parse (the SDK's WasParseSuccessful()
-                // gate). Validate first and return the SDK adapter's exact
-                // invalid_argument Error on failure, so the
-                // wire path matches the SDK path byte-for-byte on both the
-                // success body and the error.
+                // gate). Validate first and return the SDK adapter's
+                // invalid_argument Error on failure.
                 if (!iso8601_to_epoch(in.restore_datetime).has_value()) {
                     return fail(Errc::invalid_argument,
                                 "Invalid restore timestamp: " + in.restore_datetime);

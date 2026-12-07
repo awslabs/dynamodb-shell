@@ -39,8 +39,8 @@ constexpr char kOnDemandGsiIgnored[] =
 /// The generalized `key_schema` grammar rule accepts a role list
 /// with no HASH role; reject it client-side so the shell gives a clear error
 /// rather than sending an empty HASH list to the service. Composite (multi-
-/// attribute) GSI keys are allowed here (GSI-only feature); only the missing-
-/// partition-key case is rejected. The error string is new to this shell (the
+/// attribute) GSI keys are allowed here (GSI-only feature).
+/// The error string is new to this shell (the
 /// original's grammar rejected a key list without HASH as a syntax error, so
 /// no oracle pins this message).
 Result<void> validate_gsi_updates(const AlterTableCmd& cmd) {

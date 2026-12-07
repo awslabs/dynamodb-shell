@@ -418,7 +418,7 @@ if(DDBSH_BUILD_TESTS)
     # The SDK-free ddbsh::wire serializer becomes a production codec the live
     # browser transport depends on. This test asserts
     # serialize(in).body == AwsDDBClient::explain_request(in) (the raw SDK
-    # SerializePayload bytes) for a corpus covering every AttributeValue type
+    # SerializePayload bytes) for most of a corpus covering every AttributeValue type
     # and most fields of the data-plane ops. It needs the SDK
     # (ddbsh::aws), so it is built only with DDBSH_BUILD_AWS; it makes no network
     # call (serialization is offline). It provides its own main() to wrap the

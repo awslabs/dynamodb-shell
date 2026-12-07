@@ -304,7 +304,7 @@ std::string render_outcome(const ExecOutcome& outcome) {
 /// carries stderr data (its diagnostics, one per line); every other arm returns
 /// the empty string. MultiOutcome recurses so a buffered multi-fragment
 /// statement still routes each fragment's diagnostics. Keeping this in the
-/// Renderer (not the CLI) keeps all formatting in one place and the CLI thin.
+/// Renderer (not the CLI) keeps the CLI thin.
 std::string render_outcome_stderr(const ExecOutcome& outcome) {
     return std::visit(
         [](const auto& payload) -> std::string {

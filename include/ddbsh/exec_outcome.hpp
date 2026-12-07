@@ -6,12 +6,6 @@
 // Execution produces DATA (ExecOutcome), never pre-formatted bytes; the
 // Renderer turns it into the exact golden bytes at the edge. The engine writes
 // nothing to any stream.
-//
-// ExecOutcome (below) is a variant with one alternative per observable shape:
-// status tokens, reports, empty input, SELECT rows, INSERT/REPLACE tokens,
-// EXPLAIN blocks, bulk UPDATE/UPSERT/DELETE accounting, transaction outcomes
-// and read-transaction items, vector search results, and MultiOutcome, the
-// buffered form of several fragments.
 
 #ifndef DDBSH_EXEC_OUTCOME_HPP
 #define DDBSH_EXEC_OUTCOME_HPP

@@ -6,8 +6,7 @@
 //
 // A RecordingClient (a FakeDDBClient that logs each API call) and a LogSink
 // (logs each emitted fragment, rendered, and each end_statement) share one
-// event log, so each test asserts the exact interleaving of calls and emits:
-// fragment k is in the log before API call k+1. Covered:
+// event log. Covered:
 //   SHOW TABLES — one row per fragment, between the per-table describes,
 //       ListTables read page by page;
 //   SHOW BACKUPS — one fragment per ListBackups page;

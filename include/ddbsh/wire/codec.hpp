@@ -24,12 +24,6 @@
 // across the CLI and the web app, except the random ClientRequestToken that
 // only the SDK fills on TransactWriteItems (the differential test strips it)
 // and a string with an embedded NUL byte (the SDK's cJSON stops at it).
-// SerializePayload emits the SDK model's Jsonize() in member-declaration
-// order, formatted by cJSON's readable printer (tab indentation, `"key":\t`
-// after each key, `,\n` between object members, `, ` between array elements,
-// no trailing newline). This codec reproduces that
-// byte-for-byte; the differential test (tests/wire_serialize_diff_test.cpp)
-// pins it against the real SDK.
 
 #ifndef DDBSH_WIRE_CODEC_HPP
 #define DDBSH_WIRE_CODEC_HPP
@@ -66,9 +60,7 @@ WireRequest serialize(const DeleteItemIn& in);
 // ---- Control-plane, backup/restore, transaction, vector serializers --------
 // The remaining request structs. Each builds the AWS-JSON-1.0 body in
 // the SDK's Jsonize member order and sets `operation` to the op's X-Amz-Target
-// suffix. Byte-identical to the SDK adapter's SerializePayload() for the
-// translated request (the byte-parity contract), pinned by the extended
-// differential gate (tests/wire_serialize_diff_test.cpp). The three ops not in
+// suffix. The three ops not in
 // the ExplainRequest variant (DescribeLimits, ListTables, ListBackups — the
 // SHOW commands have no EXPLAIN) are reached only by the WireClient execution
 // path; the differential gate pins them against a directly-built SDK

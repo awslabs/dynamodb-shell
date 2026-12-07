@@ -17,8 +17,8 @@
 // Scope and honest limitations (documented, not hidden):
 //   * Primary-key addressing: a get_item by full key, a query by a
 //     partition-key equality (plus an optional sort-key predicate: =, <, <=, >,
-//     >=, begins_with, BETWEEN), and a scan of the whole table all work, except
-//     that a get_item key lookup matches a number only when it is spelled the same way
+//     >=, begins_with, BETWEEN), and a scan of the whole table all work, except,
+//     for example, that a get_item key lookup matches a number only when it is spelled the same way
 //     (1 vs 1.0; see value_key), distinct keys can collide when a key
 //     string contains `\x1f`, and a query returns matches in insertion order,
 //     not sort-key order.
@@ -43,8 +43,7 @@
 //     paging cursor keys off the base-table primary key.
 //   * Conditions honored: attribute_not_exists(pk) (INSERT) and
 //     attribute_exists(pk) (UPDATE/DELETE guards) by primary-key presence; a
-//     mismatch returns Errc::conditional_check_failed, which the engine reports
-//     as the original's "The conditional request failed".
+//     mismatch returns Errc::conditional_check_failed.
 //   * Transactions: transact_get_items reads N items by key;
 //     transact_write_items applies Put / Update / Delete / ConditionCheck over
 //     the same primary-key store, atomically — every sub-item's condition is

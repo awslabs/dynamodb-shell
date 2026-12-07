@@ -219,8 +219,8 @@ stack and the bucket's settings, and none with `--anonymous`. See
 
 ## Boundaries
 
-- The engine (`include/ddbsh/*.hpp`, `src/`) and `ddbsh-wire` stay SDK-free and
-  terminal-free (`engine_boundary_check`). Emscripten headers appear only in
+- The engine (`include/ddbsh/*.hpp`, `src/`) and `ddbsh-wire` stay SDK-free
+  (`engine_boundary_check`). Emscripten headers appear only in
   this directory's TUs and, behind `#if defined(__EMSCRIPTEN__)`, in
   `wire/wire_client.cpp`, where `WireClient::backoff_sleep` calls
   `emscripten_sleep`.

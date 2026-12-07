@@ -150,7 +150,7 @@ if (indexHtml) {
         "object-src 'none'",
         // Trusted Types: no string reaches a DOM injection sink
         // (innerHTML, a script URL, eval-like calls) and no Trusted Types
-        // policy may be created. The page writes text with textContent only.
+        // policy may be created.
         "require-trusted-types-for 'script'",
         "trusted-types 'none'",
     ].join("; ");

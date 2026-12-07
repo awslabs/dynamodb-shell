@@ -42,7 +42,7 @@ Result<ExecOutcome> execute_alter_table_explain(const AlterTableCmd& cmd, IDDBCl
 /// Execute an ALTER TABLE SET TTL ... (DescribeTimeToLive + UpdateTimeToLive;
 /// the original CUpdateTableTTLCommand). Three sub-behaviors:
 ///   1. DescribeTimeToLive is ALWAYS called first (even under EXPLAIN); a
-///      failure returns the Error with no output (the original's -1 path).
+///      failure returns the Error.
 ///   2. Disabling an already-disabled table short-circuits to
 ///      StatusOutcome{"ALTER"} with NO UpdateTimeToLive call — and, matching
 ///      the original (which performs this check before its explaining() branch),
@@ -57,17 +57,14 @@ Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client
 /// the original CUpdatePITRCommand). On success -> StatusOutcome{"ALTER"}; under
 /// EXPLAIN -> one `UpdateContinuousBackupsRequest(...)` block (one of the two
 /// EXPLAIN labels the original gives a `Request` suffix), NO trailing status.
-/// A service failure is returned as an Error (the IDDBClient implementation
-/// composes the "Setting PITR failed. ..." message).
+/// A service failure is returned as an Error.
 Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& client, bool explain);
 
 /// Execute an ALTER TABLE ADD|DROP|UPDATE REPLICA ... (UpdateTable with ONE
 /// ReplicationGroupUpdate; the original CUpdateTableReplica). On success ->
 /// StatusOutcome{"ALTER"}; under EXPLAIN -> one `UpdateTable(...)` block (the
 /// SAME label as a plain SET — a replica ALTER is still an UpdateTable call),
-/// NO trailing status. A service failure is returned as an Error (the
-/// IDDBClient implementation composes the "Update Table failed. ..."
-/// message).
+/// NO trailing status. A service failure is returned as an Error.
 Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient& client,
                                           bool explain);
 

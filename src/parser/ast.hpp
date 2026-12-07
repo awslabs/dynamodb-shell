@@ -272,7 +272,7 @@ struct TableReference {
 };
 
 /// RETURN CONSUMED CAPACITY target (the original ReturnConsumedCapacity). The
-/// default is `none`; a ratelimit forces `total` at execution. Mixing
+/// default is `none`. Mixing
 /// an explicit RETURN CONSUMED CAPACITY with a ratelimit is a parse-time error
 /// (the original's "You cannot specify both ..." message).
 enum class ReturnConsumedCapacity { none, total, indexes };

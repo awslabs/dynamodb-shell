@@ -25,10 +25,6 @@
 # golden harness) and are reproduced byte-for-byte by the reimplementation.
 # EXPLAIN output is deterministic (no sort, no -s).
 #
-# EXPLAIN SELECT /
-# EXPLAIN UPDATE / EXPLAIN DELETE / EXPLAIN transaction are already covered by
-# the isel-/iut-/delete/itxt- families.
-#
 # ${RD} is the single golden results dir (tests/golden/results), set by
 # tests/golden/CMakeLists.txt.
 

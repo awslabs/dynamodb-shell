@@ -47,10 +47,7 @@ public:
     /// calls, so successive calls walk the batch string statement by statement
     /// until end of input. Resets the per-
     /// statement result/error (but NOT the line/column cursor or the EOF flag,
-    /// which stay continuous across the batch). The column matches the
-    /// original's, which did not reset it between statements; the original
-    /// reset its line to 1 before each statement, so in a multi-line batch a
-    /// later statement's error line can differ. Call repeatedly until
+    /// which stay continuous across the batch). Call repeatedly until
     /// `empty_at_eof` or `error`.
     Step parse_next();
 
@@ -76,8 +73,7 @@ public:
     /// Record the verbatim text of the most recently scanned lexeme and advance
     /// the line/column cursor over it (set by the scanner's YY_USER_ACTION).
     /// Mirrors the original lexer's count() semantics: the cursor
-    /// points just past the scanned token, so the error location matches the
-    /// original's `[line, col]` (apart from the line, see parse_next()).
+    /// points just past the scanned token.
     void on_token(const char* text, int length);
     const std::string& last_lexeme() const { return last_lexeme_; }
 

@@ -49,7 +49,8 @@
 //                (e.g. a local ExtendDB server).
 //   --show-retries
 //                write one line to stderr for every retry the AWS SDK makes
-//                (throttling or a transient error), before its backoff.
+//                when DynamoDB throttles a request or a request fails with a
+//                transient error, before the SDK waits out its backoff.
 //                Off by default.
 //   --output default|json|csv|table
 //                the output format for rows: ddbsh's own
@@ -308,8 +309,7 @@ int main(int argc, char** argv) {
         client_storage.emplace(region, endpoint);
     }
     ddbsh::aws::AwsDDBClient& client = *client_storage;
-    // --show-retries: one stderr line per SDK retry, before
-    // its backoff. Off by default, so default output is byte-identical.
+    // --show-retries: Off by default, so default output is byte-identical.
     if (show_retries) {
         client.set_retry_observer(&retry_writer);
     }

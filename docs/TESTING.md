@@ -52,7 +52,7 @@ the details for maintainers.
 - **Where the golden suite runs.** In two dedicated AWS accounts, which GitHub
   signs in to through OIDC with no stored credentials: one for the whole suite
   (us-east-1, plus us-east-2 and us-west-1 for the global-tables family) and one
-  for the cross-account family. Local runs never use these accounts.
+  for the cross-account family.
 - **Pull requests from forks.** GitHub gives them no OIDC token, so the golden
   suite cannot run. Instead, the job "Golden suite (real DynamoDB): fork pull
   request" fails with an explanation. A maintainer can run the suite after

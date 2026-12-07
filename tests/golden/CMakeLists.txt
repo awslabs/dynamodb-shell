@@ -20,7 +20,7 @@
 #                 global-tables, test-cleanup, test-cleanup-last). The
 #                 original add_test lines are reused with edits (for
 #                 example, seed paths go through ${DATA} and test-cleanup
-#                 also drops the added families' tables);
+#                 also drops some of the added families' tables);
 #                 `ddbshtest` is an IMPORTED target
 #                 that resolves to the harness (see below).
 #   results/    — ALL golden `.exp` files. Referenced as ${RD}.

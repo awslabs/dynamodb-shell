@@ -51,8 +51,8 @@ struct OpenOptions {
 
     /// Poll-loop budget for the CREATE/DROP ACTIVE/gone waiters. This bounds
     /// the poll loop's elapsed time, distinct from an SDK per-request timeout
-    /// (set that via client_config). Unset => the original's unbounded
-    /// backoff loop.
+    /// (set that via client_config). nullopt sets no time limit, as the
+    /// original's loop had none.
     std::optional<std::chrono::milliseconds> waiter_timeout;
 };
 
