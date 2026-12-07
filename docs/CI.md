@@ -105,7 +105,7 @@ The `real-dynamodb` job:
    built in step 1, through the same two profiles, whenever the target check
    passed. They create and drop `ddbsh_py_live` in the main account and the
    cross-account family's `ddbsh_test_table_1` in the cross account. The log
-   is `discussions/test-cipython-<hash>.log`.
+   is `test-results/test-cipython-<hash>.log`.
 7. Runs the cleanup tests afterwards (`ctest -R '^test-cleanup'`: the
    `test-cleanup` and `test-cleanup-last` families) whenever the target check
    passed, even after a failure or a cancellation. They drop the suite's fixed
@@ -115,7 +115,7 @@ The `real-dynamodb` job:
    `test-cleanup-last` waits up to 15 minutes for `icdwarmthroughput0`'s index
    to finish before it drops that table. A wait that runs out, or a refused
    drop, fails the step. The step's 20-minute limit leaves room for the wait.
-8. Uploads `discussions/test-*` as the artifact `real-dynamodb-<run>-<attempt>`
+8. Uploads `test-results/test-*` as the artifact `real-dynamodb-<run>-<attempt>`
    (kept 14 days) and adds the run's summary to the job summary. On a pull
    request, the checkout is GitHub's merge of the branch into `main`, so the
    file names carry that merge commit's short hash, not the branch head's.

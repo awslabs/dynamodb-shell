@@ -24,7 +24,7 @@
 #      credentials for the default profile: creates and drops one
 #      ddbsh_web_smoke_<pid> table.
 #
-# Output: discussions/test-websmoke-<HEAD-short>.log.
+# Output: test-results/test-websmoke-<HEAD-short>.log.
 #
 # Env: AWS_REGION (default us-east-1), DDBSH_WEB_CRED_SECONDS, plus
 # devtools/lib-web.sh's (EMSDK, EMSDK_PYTHON, DDBSH_WASM_BUILD_DIR).
@@ -38,9 +38,9 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$REPO_DIR/devtools/lib-web.sh"
 
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
-LOG_FILE="$DISCUSSIONS_DIR/test-websmoke-${HASH}.log"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
+LOG_FILE="$RESULTS_DIR/test-websmoke-${HASH}.log"
 export AWS_REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 
 web_setup_emsdk

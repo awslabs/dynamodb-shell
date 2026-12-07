@@ -30,7 +30,7 @@
 # descriptor pattern via DDBSH_GOLDEN_BACKEND_REGEX; the native default is
 # unchanged (tests/golden/CMakeLists.txt).
 #
-# Artifacts (discussions/, named by HEAD short hash; the orchestration repo's
+# Artifacts (test-results/, named by HEAD short hash; the orchestration repo's
 # devtools/run-tests copies them back):
 #   test-webgolden-<hash>.log   full ctest output + offline gate output
 #   test-webgolden-<hash>.txt   target echo + counts
@@ -56,10 +56,10 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$REPO_DIR/devtools/lib-web.sh"
 
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
-LOG_FILE="$DISCUSSIONS_DIR/test-webgolden-${HASH}.log"
-SUMMARY_FILE="$DISCUSSIONS_DIR/test-webgolden-${HASH}.txt"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
+LOG_FILE="$RESULTS_DIR/test-webgolden-${HASH}.log"
+SUMMARY_FILE="$RESULTS_DIR/test-webgolden-${HASH}.txt"
 GOLDEN_BUILD="${DDBSH_WEB_GOLDEN_BUILD_DIR:-$REPO_DIR/build-golden-web}"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 export AWS_REGION="$REGION"

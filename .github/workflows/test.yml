@@ -330,12 +330,12 @@ jobs:
       - name: Check the target
         id: target
         run: |
-          mkdir -p discussions
+          mkdir -p test-results
           hash="$(git rev-parse --short HEAD)"
           devtools/check-ci-target \
             "arn:aws:sts::291751120739:assumed-role/ddbsh-ci-tests/" \
             "arn:aws:sts::457765142880:assumed-role/ddbsh-ci-cross/" \
-            build-engine/ddbsh 2>&1 | tee "discussions/test-citarget-$hash.log"
+            build-engine/ddbsh 2>&1 | tee "test-results/test-citarget-$hash.log"
 
       - name: Golden suite
         timeout-minutes: 90
@@ -348,7 +348,7 @@ jobs:
         timeout-minutes: 20
         run: |
           hash="$(git rev-parse --short HEAD)"
-          log="$GITHUB_WORKSPACE/discussions/test-cipython-$hash.log"
+          log="$GITHUB_WORKSPACE/test-results/test-cipython-$hash.log"
           cd "$RUNNER_TEMP"
           "$DDBSH_PY" -m pytest -p no:cacheprovider -q "$GITHUB_WORKSPACE/python/livetests" 2>&1 | tee "$log"
 
@@ -364,21 +364,21 @@ jobs:
         run: |
           hash="$(git rev-parse --short HEAD)"
           ctest --test-dir build-golden -R '^test-cleanup' --output-on-failure --no-tests=error 2>&1 |
-            tee "discussions/test-cicleanup-$hash.log"
+            tee "test-results/test-cicleanup-$hash.log"
 
       - name: Upload the test artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: real-dynamodb-${{ github.run_id }}-${{ github.run_attempt }}
-          path: discussions/test-*
+          path: test-results/test-*
           if-no-files-found: warn
           retention-days: 14
 
       - name: Job summary
         if: always()
         run: |
-          for f in discussions/test-all-*.txt; do
+          for f in test-results/test-all-*.txt; do
             [ -e "$f" ] || continue
             { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done

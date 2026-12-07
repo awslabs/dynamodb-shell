@@ -32,7 +32,7 @@
 #      self-signed cert, and once with the CA bundle set ONLY via the profile's
 #      `ca_bundle` config key (no flag, no env) to prove the P8 profile path,
 #   7. capture everything into
-#      discussions/test-extenddb-native-<HEAD-short>.log.
+#      test-results/test-extenddb-native-<HEAD-short>.log.
 #
 # No credential ever touches a real AWS account. Everything is local and
 # loopback.
@@ -47,9 +47,9 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
-LOG_FILE="$DISCUSSIONS_DIR/test-extenddb-native-${HASH}.log"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
+LOG_FILE="$RESULTS_DIR/test-extenddb-native-${HASH}.log"
 
 EXTENDDB_PORT="${DDBSH_EXTENDDB_PORT:-18444}"
 REGION="${DDBSH_REGION:-${AWS_REGION:-us-east-1}}"

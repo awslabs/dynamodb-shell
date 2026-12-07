@@ -55,7 +55,7 @@ wheel.packages = ["python/ddbsh"]
 install.components = ["python"]
 sdist.exclude = [
     "build*",
-    "discussions",
+    "test-results",
     ".github",
     "web/vendor/aws-sdk/node_modules",
 ]

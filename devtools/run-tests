@@ -26,12 +26,12 @@
 # deterministic backend-free fidelity signal; a native failure fails the gate.
 #
 # The test target (endpoint + access key id) is echoed and verified before any
-# test runs. Two artifacts are written into this repo's discussions/ directory,
+# test runs. Two artifacts are written into this repo's test-results/ directory,
 # named by the current HEAD short hash so they are tracked in version control
 # and copied back by the orchestration repo's devtools/run-tests:
 #
-#   discussions/test-<suite>-<HEAD-short>.log   full ctest output (both sub-runs)
-#   discussions/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
+#   test-results/test-<suite>-<HEAD-short>.log   full ctest output (both sub-runs)
+#   test-results/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
 #
 # Usage:
 #   devtools/run-tests                     # full suite (label: all)
@@ -112,18 +112,18 @@ LIVE_SAMPLE=0
 # --web-golden: run the browser edition's fidelity gate instead (P9,
 # D-P9-02-4): the whole golden suite through ddbsh.wasm + the AWS SDK for
 # JavaScript, via devtools/run-web-golden. Remaining args go to ctest. Its
-# artifacts are discussions/test-webgolden-<hash>.{log,txt}.
+# artifacts are test-results/test-webgolden-<hash>.{log,txt}.
 WEB_GOLDEN=0
 # --web-smoke: run the browser edition's quick gates instead (P9 §4.5): wasm
 # build, offline web gates, storage grep gate and the live UI-path smoke, via
 # devtools/run-web-smoke. Takes no further args. Its artifact is
-# discussions/test-websmoke-<hash>.log.
+# test-results/test-websmoke-<hash>.log.
 WEB_SMOKE=0
 # --python: run the Python package's gates instead (P13 T3): build the wheel
 # into a virtualenv, run the offline and live pytest suites, and the whole
 # golden suite through `python -m ddbsh`, via devtools/run-python-golden.
 # Remaining args go to ctest. Its artifacts are
-# discussions/test-python-<hash>.{log,txt}.
+# test-results/test-python-<hash>.{log,txt}.
 PYTHON_GATE=0
 # --build-only (D-P11-28): build the CLI and configure the golden project, then
 # stop before the target echo. Takes no further args.
@@ -238,11 +238,11 @@ HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown
 # tests/golden/ during phase 2j (AI-2j-5). It is consumed by the golden harness
 # via -DGOLDEN_DIR below.
 GOLDEN_DIR_PATH="$REPO_DIR/tests/golden"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
 
-LOG_FILE="$DISCUSSIONS_DIR/test-${SUITE}-${HASH}.log"
-SUMMARY_FILE="$DISCUSSIONS_DIR/test-${SUITE}-${HASH}.txt"
+LOG_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.log"
+SUMMARY_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.txt"
 
 # AWS SDK install prefix (where AWSSDKConfig.cmake / the libs live). The oracle
 # CMake resolves the SDK via find_package(AWSSDK), so first-time configure must
@@ -384,7 +384,7 @@ NATIVE_OUT=0
 RC_NATIVE=0
 if [ "${DDBSH_SKIP_NATIVE:-0}" -eq 0 ]; then
     NATIVE_BUILD="${DDBSH_NATIVE_BUILD_DIR:-$REPO_DIR/build-unit}"
-    NATIVE_LOG="$DISCUSSIONS_DIR/test-native-${HASH}.log"
+    NATIVE_LOG="$RESULTS_DIR/test-native-${HASH}.log"
     echo "=== Configuring + building native unit tests ($HASH) ===" | tee -a "$SUMMARY_FILE"
     NATIVE_CFG=(-DCMAKE_BUILD_TYPE=Debug
                 -DCMAKE_PREFIX_PATH="$DDBSH_SDK_PREFIX"

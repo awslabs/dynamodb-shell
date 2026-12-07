@@ -34,7 +34,7 @@
 # matches SHA256SUMS or the time runs out, then runs the checks, so an
 # invalidation that has not finished shows up as sha256 failures.
 #
-# Output: discussions/test-<label>-<HEAD-short>.log (label default: s3host,
+# Output: test-results/test-<label>-<HEAD-short>.log (label default: s3host,
 # or anonymous with --anonymous). Needs curl and sha256sum; the stack mode also
 # needs python3, the AWS CLI, and credentials that can read the stack's
 # outputs and the bucket's configuration (s3:GetBucket*, ListBucket).
@@ -110,8 +110,8 @@ else
 fi
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-mkdir -p "$REPO_DIR/discussions"
-LOG="$REPO_DIR/discussions/test-${LABEL}-${HASH}.log"
+mkdir -p "$REPO_DIR/test-results"
+LOG="$REPO_DIR/test-results/test-${LABEL}-${HASH}.log"
 REGION="${AWS_REGION:-us-east-1}"
 DIST_DIR="${DDBSH_WEB_DIST_DIR:-$REPO_DIR/build-preset/wasm-release/dist}"
 WORK="$(mktemp -d)"

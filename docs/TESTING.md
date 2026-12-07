@@ -24,7 +24,7 @@ chain (`~/.aws`, `AWS_PROFILE`, `AWS_REGION`; the default region is
 any test runs, the script echoes the target (endpoint, access key id and caller
 ARN). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
 id only by its first and last four characters. The script's artifacts are
-`discussions/test-<suite>-<hash>.{log,txt}`, named by the commit.
+`test-results/test-<suite>-<hash>.{log,txt}`, named by the commit.
 
 ## Running the native unit tests directly
 
@@ -78,7 +78,7 @@ the live parts talk to real DynamoDB.
   the page, against real DynamoDB, and diffs against the same `.exp` files as
   the native CLI. The only expectation that differs is the `ishow-connection`
   `Backend:` pattern (`DDBSH_GOLDEN_BACKEND_REGEX`). Artifacts:
-  `discussions/test-webgolden-<hash>.{log,txt}`.
+  `test-results/test-webgolden-<hash>.{log,txt}`.
 - **`devtools/run-tests --web-smoke`** (or `devtools/run-web-smoke`) builds and
   packages the bundle and runs the offline gates, which CI and `--web-golden`
   run too: the glue has no `eval`/`new Function`; `app-core.test.mjs`;
@@ -92,7 +92,7 @@ the live parts talk to real DynamoDB.
   same upload commands. Then it runs a short live smoke through the page's
   `DdbshSession.run` and `runStreaming` paths on one `ddbsh_web_smoke_<pid>`
   table. Artifact:
-  `discussions/test-websmoke-<hash>.log`.
+  `test-results/test-websmoke-<hash>.log`.
 - **`devtools/check-web-hosting <stack> [label]`** checks a deployed
   [hosting](HOSTING.md) stack from outside: every published file over HTTPS
   (status, content type, `Cache-Control`, the eight security headers, sha256
@@ -102,7 +102,7 @@ the live parts talk to real DynamoDB.
   site's address and needs no credentials; `--bucket-domain <name>` adds the
   anonymous S3 refusals, and `--wait <seconds>` first waits until the site
   serves the packaged bundle.
-  Artifact: `discussions/test-<label>-<hash>.log` (label default `s3host`, or
+  Artifact: `test-results/test-<label>-<hash>.log` (label default `s3host`, or
   `anonymous`).
 
 `run-web-golden` and `run-web-smoke` mint short-term credentials with
@@ -134,7 +134,7 @@ runs, against real DynamoDB:
 It needs a Python 3.9 or later with its C headers (`DDBSH_PYTHON`, default
 `python3`; on Amazon Linux install `python3.11-devel`), and network access to
 PyPI for the build requirements. Credentials come from the standard AWS chain,
-as for the native suite. Artifacts: `discussions/test-python-<hash>.{log,txt}`.
+as for the native suite. Artifacts: `test-results/test-python-<hash>.{log,txt}`.
 
 In CI, `python.yml` runs the offline suite against every wheel it builds (25
 wheels on five platforms), and the `real-dynamodb` job of `test.yml` runs the

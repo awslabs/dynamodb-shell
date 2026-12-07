@@ -35,9 +35,8 @@
 # build-golden/, and CMake preset dirs under build/)
 build*
 
-# Test artifacts are staged here by devtools/run-tests and tracked in the
-# orchestration repo's discussions/ (named by HEAD short hash), not here.
-/discussions/
+# Test logs and summaries written by devtools/run-tests and CI; not tracked.
+/test-results/
 
 # CTest scratch output
 /Testing/

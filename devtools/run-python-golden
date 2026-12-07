@@ -24,7 +24,7 @@
 # Credentials, region and profiles come from the standard AWS chain, as for
 # the native suite (the cross-account family uses the `cross-acct` profile).
 #
-# Artifacts (discussions/, named by HEAD short hash; the orchestration repo's
+# Artifacts (test-results/, named by HEAD short hash; the orchestration repo's
 # devtools/run-tests copies them back):
 #   test-python-<hash>.log   build + pytest + full ctest output
 #   test-python-<hash>.txt   target echo + counts
@@ -55,10 +55,10 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$REPO_DIR/devtools/lib-web.sh"
 
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
-LOG_FILE="$DISCUSSIONS_DIR/test-python-${HASH}.log"
-SUMMARY_FILE="$DISCUSSIONS_DIR/test-python-${HASH}.txt"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
+LOG_FILE="$RESULTS_DIR/test-python-${HASH}.log"
+SUMMARY_FILE="$RESULTS_DIR/test-python-${HASH}.txt"
 GOLDEN_BUILD="${DDBSH_PYTHON_GOLDEN_BUILD_DIR:-$REPO_DIR/build-golden-python}"
 VENV="${DDBSH_PYTHON_VENV:-$REPO_DIR/build-python/venv-gate}"
 # A fresh CMake build for every gate run, so a cached compiler or option from
