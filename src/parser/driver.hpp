@@ -49,8 +49,10 @@ public:
     /// calls, so successive calls walk the batch string statement by statement
     /// until end of input. Resets the per-
     /// statement result/error (but NOT the line/column cursor or the EOF flag,
-    /// which stay continuous across the batch — matching the original's
-    /// run-loop error locations). Call repeatedly until `empty_at_eof` or
+    /// which stay continuous across the batch). The column matches the
+    /// original's, which never reset it; the original reset its line to 1
+    /// before each statement, so in a multi-line batch a later statement's
+    /// error line can differ. Call repeatedly until `empty_at_eof` or
     /// `error`.
     Step parse_next();
 

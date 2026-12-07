@@ -16,9 +16,8 @@
 // (consuming one unique prefix) inside make_put_request for every INSERT row.
 // REPLACE builds no SymbolTable and consumes no prefix.
 //
-// EXPLAIN of an INSERT/REPLACE is NOT handled here (it renders the serialized
-// PutItem request(s) instead); the caller routes an explaining write
-// elsewhere.
+// EXPLAIN of an INSERT/REPLACE is handled by execute_insert_explain below,
+// which renders the serialized PutItem request(s).
 //
 // Never aborts; a key-schema, validation, or service/conditional failure
 // is returned as an Error.

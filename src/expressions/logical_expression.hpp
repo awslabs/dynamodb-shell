@@ -48,7 +48,8 @@ using KeyMap = std::map<std::string, Value>;
 /// scalar path.
 ///
 /// A not-equal split: when the clause's only predicate
-/// on the last sort-key prefix attribute is a not-equal, the Query is issued
+/// on the last sort-key prefix attribute is a not-equal and
+/// split_on_not_equal accepts it (see there), the Query is issued
 /// twice, once for each side of the value. `ne_split` names that attribute;
 /// `leg` says which side this rendering is for (`lower` renders `#sk < :v`,
 /// `upper` renders `#sk > :v`). The defaults (no split) keep every other call

@@ -9,7 +9,7 @@
 // WHY HAND-WRITTEN. A third-party JSON library (nlohmann, RapidJSON) would add
 // a dependency and WASM binary weight for a job this small, and the request
 // codec already uses a hand-written emitter for the same reasons.
-// A ~200-line reader keeps ddbsh-wire dependency-free and lean on every
+// A small hand-written reader keeps ddbsh-wire dependency-free and lean on every
 // platform. A vendored single-header reader is a drop-in behind this same
 // interface if ever preferred.
 //

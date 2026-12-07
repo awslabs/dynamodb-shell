@@ -202,7 +202,7 @@ body {
 }
 
 /* Each transcript block is a <pre>: preserves whitespace, no HTML parsing.
-   Text is inserted via textContent only (never innerHTML). */
+   Text goes in as Text nodes or via textContent (never innerHTML). */
 .result-pane pre {
     margin: 0;
     white-space: pre-wrap;

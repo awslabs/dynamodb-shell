@@ -18,9 +18,9 @@
 // PAY_PER_REQUEST, matching where the original applied the default
 // (create_table.cpp).
 //
-// EXPLAIN of a CREATE is NOT handled here (it renders the serialized
-// CreateTable request instead and must not contact the service); the
-// caller routes an explaining CREATE elsewhere.
+// EXPLAIN of a CREATE is handled by execute_create_table_explain below, which
+// renders the serialized CreateTable request and does not contact the
+// service.
 //
 // Never aborts; a service or waiter failure is returned as an Error.
 

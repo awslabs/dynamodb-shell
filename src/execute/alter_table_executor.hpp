@@ -19,7 +19,7 @@
 // ReplicationGroupUpdate).
 //
 // Never aborts; a service failure is returned as an Error (the IDDBClient
-// implementation composes the byte-exact "Update Table failed. ..." message).
+// implementation composes the byte-exact failure message for each call).
 
 #ifndef DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP

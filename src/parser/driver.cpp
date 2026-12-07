@@ -36,8 +36,8 @@ Driver::~Driver() {
 
 Driver::Step Driver::parse_next() {
     // Fresh per-statement state; the scanner, EOF flag, and line/column cursor
-    // persist across statements (the cursor stays continuous so a later
-    // statement's error reports the original's `[line, col]`).
+    // persist across statements (the column continues as the original's did;
+    // the original restarted its line at 1 for each statement).
     result_.reset();
     error_.reset();
     param_count_ = 0;

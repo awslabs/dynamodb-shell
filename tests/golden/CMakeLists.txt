@@ -10,7 +10,8 @@
 # devtools/run-tests) and never links any engine code.
 #
 # Single golden tree (the provenance-based suite/ + reimpl/ split was collapsed
-# into one command-family layout; provenance now lives only in git history):
+# into one command-family layout; each family's comments state where its
+# goldens came from):
 #
 #   families/   — one manifest .txt per command family (basic, create-drop,
 #                 select, insert-replace, update, delete, transactions, pitr,
@@ -19,7 +20,8 @@
 #                 contains, not-equal, statement-end,
 #                 global-tables, test-cleanup, test-cleanup-last). The
 #                 original add_test lines are reused; seed paths go through
-#                 ${DATA}, and other changes are recorded in their comments;
+#                 ${DATA}, test-cleanup also drops the added families'
+#                 tables, and other changes are recorded in their comments;
 #                 `ddbshtest` is an IMPORTED target
 #                 that resolves to the harness (see below).
 #   results/    — ALL golden `.exp` files (the relocated original suite goldens

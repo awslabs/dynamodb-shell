@@ -306,7 +306,8 @@ std::optional<ConsumedCapacity> from_sdk_consumed_capacity(
 // ---- Request builders (shared by the execute ops and explain_request) ------
 // Building the SDK request is factored out of each execute op so EXPLAIN
 // serializes the EXACT request the op would send (byte-identical to what
-// runs).
+// runs, apart from the random ClientRequestToken the SDK fills on each
+// TransactWriteItems request).
 
 Aws::DynamoDB::Model::GetItemRequest build_get_item(const GetItemIn& in) {
     Aws::DynamoDB::Model::GetItemRequest request;

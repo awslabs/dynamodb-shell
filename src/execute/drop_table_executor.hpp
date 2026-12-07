@@ -9,9 +9,9 @@
 // describe_table and silently succeeds (no output) when the table is absent,
 // exactly as the original (which prints nothing and returns 0 in that case).
 //
-// EXPLAIN of a DROP is NOT handled here (it must not contact the service and
-// renders the serialized DeleteTable request instead); the caller routes
-// an explaining DROP elsewhere.
+// EXPLAIN of a DROP is handled by execute_drop_table_explain below, which
+// renders the serialized DeleteTable request and does not contact the
+// service.
 //
 // Never aborts; a service or waiter failure is returned as an Error.
 

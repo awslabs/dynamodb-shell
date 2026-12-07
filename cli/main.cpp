@@ -27,10 +27,11 @@
 //   * This isql batch input is a deliberate, documented divergence from the
 //     original ddbsh's bare unquoted-';' interactive model. It is
 //     additive at the CLI layer only; the engine still parses ';'-terminated
-//     statements, so golden `.exp` commands (all ';'-terminated, flushed by
-//     EOF) are byte-identical. See README "isql-mode input".
+//     statements, so golden `.exp` commands (statements separated by ';',
+//     flushed by EOF) are byte-identical. See "isql-mode input" in
+//     docs/reference/README.md.
 //
-// Flags (mirroring the original ddbsh getopt surface):
+// Flags (the original's -c, -f, -q, -e, -d, plus ddbsh's own):
 //   -c "<cmds>"  run a batch string, then exit (mutually exclusive with -f)
 //   -f <file>    run a file, then exit (mutually exclusive with -c)
 //   -q           quiet: suppress the startup banner

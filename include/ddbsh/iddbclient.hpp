@@ -284,8 +284,9 @@ struct UpdateTableOut {};
 // attribute — the user-supplied name on enable, or the existing name (read back
 // from DescribeTimeToLive) on disable. The SDK-free struct keeps the seam
 // AWS-type-free; the CLI adapter translates it to
-// Aws::DynamoDB::Model::UpdateTimeToLiveRequest and composes the byte-exact
-// "Error updating TTL. ..." failure message the original logged.
+// Aws::DynamoDB::Model::UpdateTimeToLiveRequest and composes the
+// "Error updating TTL. ..." failure message the original logged, without the
+// original's `[file, line]` log prefix.
 struct UpdateTimeToLiveIn {
     std::string table_name;
     bool enabled = false;
@@ -751,7 +752,8 @@ public:
     virtual ~IDDBClient() = default;
 
     /// Reconfigure which region/endpoint subsequent calls target, mirroring the
-    /// original CConnectCommand's reconnect(): the original rebuilt
+    /// original CONNECT (setRegionAndEndpoint, then CDDBSh::reconnect() before
+    /// the next statement): the original rebuilt
     /// its DynamoDBClient and re-resolved credentials so every statement after a
     /// CONNECT hit the new region/endpoint. This is NOT a DynamoDB API call — it
     /// swaps the underlying client. The engine's CONNECT arm calls this so a
@@ -802,7 +804,8 @@ public:
     /// CUpdateTableTTLCommand). The executor probes DescribeTimeToLive first,
     /// then calls this (skipping it when disabling an already-disabled table).
     /// A service failure is returned as an Error (the adapter composes the
-    /// byte-exact "Error updating TTL. ..." message).
+    /// "Error updating TTL. ..." message, without the original's `[file, line]`
+    /// log prefix).
     virtual Result<UpdateTimeToLiveOut> update_time_to_live(const UpdateTimeToLiveIn&) = 0;
 
     /// UpdateContinuousBackups for an ALTER TABLE SET PITR ... (the original

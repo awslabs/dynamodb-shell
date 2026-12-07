@@ -3,8 +3,10 @@
 //
 // renderer.cpp — byte-exact formatting of engine results.
 //
-// The Renderer owns ALL output formatting so byte-compat lives in one place.
-// It renders every ExecOutcome arm and the error path: status tokens, reports,
+// The Renderer owns all item, EXPLAIN and status-token formatting so
+// byte-compat lives in one place; report executors shape their lines and the
+// Renderer joins them. It renders every ExecOutcome arm and the error path:
+// status tokens, reports,
 // SELECT items — the item format (alpha-sorted attributes, quote_if_required,
 // TRUE/FALSE/NULL, the top-level `: ` vs nested `:` asymmetry,
 // lists/maps/empties) and the `SELECT (table, cu, rcu, wcu)` consumed-capacity

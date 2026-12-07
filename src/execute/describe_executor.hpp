@@ -12,9 +12,8 @@
 // ReportOutcome (the executor shapes the lines; the Renderer joins them).
 // The engine never writes to a stream.
 //
-// EXPLAIN of a DESCRIBE is NOT handled here (it renders the four serialized
-// requests instead of calling them); DESCRIBE is routed here only in the
-// non-EXPLAIN case.
+// EXPLAIN of a DESCRIBE is handled by execute_describe_explain below, which
+// serializes the four requests instead of sending them.
 //
 // Never aborts/throws across the boundary. A DescribeTable failure is
 // returned as an Error (the original's has_dtr()==false => run() returns -1

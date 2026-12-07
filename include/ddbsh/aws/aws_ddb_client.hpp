@@ -56,8 +56,8 @@ public:
     /// (non-empty wins) and ALWAYS sets the ddbsh user-agent last, so the
     /// service still sees "ddbsh - version X.Y[.Z]" regardless of the caller's
     /// config. `waiter_timeout` caps how long the CREATE/DROP ACTIVE/gone
-    /// waiters poll (a poll-loop budget, SDK-free in nature); nullopt
-    /// preserves the original's unbounded backoff loop byte-for-byte. `profile`
+    /// waiters poll (a poll-loop budget, SDK-free in nature); nullopt sets no
+    /// time limit, as the original's loop had none. `profile`
     /// (non-empty) resolves credentials from that named profile instead of the
     /// default chain.
     AwsDDBClient(const std::string& region, const std::string& endpoint,

@@ -42,7 +42,8 @@ namespace ddbsh::engine {
 /// sk_prefix=={} or {r}.
 ///
 /// `ne_split` is set when the clause's only predicate on
-/// the last prefix attribute is a not-equal: the plan is then two Queries, the
+/// the last prefix attribute is a not-equal and split_on_not_equal accepts it:
+/// the plan is then two Queries, the
 /// lower leg (`#sk < :v`) and the upper leg (`#sk > :v`), with the same filter.
 struct QueryKeyPlan {
     std::vector<std::string> pk;

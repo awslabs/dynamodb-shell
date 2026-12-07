@@ -104,9 +104,9 @@ The `real-dynamodb` job:
 5. Runs the golden suite with `devtools/run-tests` (90 minutes at most).
 6. Runs the live Python tests (`python/livetests`) with the Python package it
    built in step 1, through the same two profiles, whenever the target check
-   passed. They create and drop `ddbsh_py_live` in the main account and the
-   cross-account family's `ddbsh_test_table_1` in the cross account. The log
-   is `test-results/test-cipython-<hash>.log`.
+   passed and the run was not cancelled. They create and drop `ddbsh_py_live`
+   in the main account and the cross-account family's `ddbsh_test_table_1` in
+   the cross account. The log is `test-results/test-cipython-<hash>.log`.
 7. Runs the cleanup tests afterwards (`ctest -R '^test-cleanup'`: the
    `test-cleanup` and `test-cleanup-last` families) whenever the target check
    passed, even after a failure or a cancellation. They drop the suite's fixed
@@ -141,8 +141,9 @@ it if you need its result.
 
 **Leftover tables.** The cleanup step drops the tables that most families
 create. It does not list the tables of the composite-GSI, vector, explain,
-show and global-tables families, or the create-drop family's `icddpe` and
-`icddpd`: only the tests that create them drop them. A run that stops in the
+show, formats, statement-end and global-tables families, or the create-drop
+family's `icddpe` and `icddpd`: only the tests that create them drop them. A
+run that stops in the
 middle of one of those families can therefore leave its tables behind. A
 leftover usually makes one later run fail, and that run removes it. When no
 run is in progress, any table in the two CI accounts is a leftover; a
@@ -312,7 +313,7 @@ version cannot be replaced; fix forward with the next patch version.
   (`ddbsh`) and `pypi-libddbsh` (`libddbsh`).
 - **Run workflow** publishes to TestPyPI, in the environments `testpypi`
   (`ddbsh`) and `testpypi-libddbsh` (`libddbsh`), from
-  `main`, a `dev/*` branch or a tag. Use it to try a publish before a release;
+  `main`, a `dev/*` branch or a tag matching `v[0-9]*`. Use it to try a publish before a release;
   TestPyPI also keeps a version once uploaded, so a second run of one version
   uploads only the files the index does not have yet. GitHub offers **Run
   workflow** (and `gh workflow run`) only for a workflow that is on the
@@ -352,7 +353,8 @@ test.pypi.org, with the values above.
 ## Updating the pins
 
 - **Actions** are pinned by full commit SHA, with the release in a comment
-  (`uses: actions/checkout@<sha> # v7.0.1`). To update one, look up the
+  (`uses: actions/checkout@<sha> # v7.0.1`), except the Homebrew bump action
+  in `homebrew.yml`, which is pinned by its tag (`v3.11.0`). To update one, look up the
   release's commit (for an annotated tag, the commit it points to), replace
   the SHA and the comment in every workflow that uses the action, and run
   [actionlint](https://github.com/rhysd/actionlint) on the workflows.
@@ -375,10 +377,11 @@ test.pypi.org, with the values above.
 
 ## Rules for workflow changes
 
-- Every workflow starts with `permissions: {}`, and each job asks only for
-  what it needs: `contents: read`, plus `id-token: write` for the jobs that
-  sign in to AWS (`real-dynamodb`, the site's `publish`) and the two PyPI
-  publish jobs, which have no other permission.
+- Every workflow except `homebrew.yml` starts with `permissions: {}`, and
+  each job asks only for what it needs: `contents: read`, plus
+  `id-token: write` for the jobs that sign in to AWS (`real-dynamodb`, the
+  site's `publish`) and the four publish jobs of `pypi.yml` (one per package
+  per index), which have no other permission.
 - `actions/checkout` runs with `persist-credentials: false`.
 - Pull requests trigger workflows through `pull_request`, never
   `pull_request_target`, which would run a fork's code with this repository's

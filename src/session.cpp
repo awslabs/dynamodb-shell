@@ -305,7 +305,9 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
         case StatementKind::help: {
             // HELP contacts no API. The original printed the usage
             // text during the parse (parser.y help_command); we carry the topic
-            // on the AST and emit the identical bytes here as a ReportOutcome,
+            // on the AST and emit the same bytes here as a ReportOutcome
+            // (except HELP CREATE TABLE, ALTER TABLE and SELECT, which document
+            // newer syntax),
             // keeping the engine terminal-free (same pattern as SHOW VERSION).
             const auto& help = std::get<engine::HelpCmd>(statement.ast()->command);
             return emit_single(
@@ -315,8 +317,8 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
             // CONNECT updates the session's region/endpoint AND reconnects the
             // injected client so every later statement (in this batch and
             // across batches) targets the new region/endpoint — faithfully
-            // matching the original CConnectCommand, which calls
-            // setRegionAndEndpoint + reconnect.
+            // matching the original CONNECT, which called setRegionAndEndpoint
+            // and then CDDBSh::reconnect() before the next statement.
             // The original's reconnect() was non-fatal (it logged and
             // continued, still emitting CONNECT), so a connect() failure is
             // deliberately NOT surfaced as this statement's Error (matching the

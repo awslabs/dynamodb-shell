@@ -5,8 +5,8 @@
 //
 // Exercises the non-EXPLAIN SHOW TABLES path offline via FakeDDBClient:
 //   * ListTables names are described per-table (DescribeTable + DescribeTTL) and
-//     shaped into the pipe-delimited status row, byte-for-byte with
-//     the original show_tables.cpp printf.
+//     shaped into the pipe-delimited status row: the original show_tables.cpp
+//     printf's fields, then a `VSI : <n> |` column.
 //   * BRIEF prints just the names; LIKE filters by regex.
 //   * A per-table describe/ttl failure collapses that row to just the name
 //     (the original's has_dtr() && has_ttl() guard).

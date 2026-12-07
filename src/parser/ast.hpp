@@ -34,9 +34,10 @@
 
 namespace ddbsh::engine {
 
-/// Strip a matched pair of surrounding double quotes from a lexeme, exactly as
-/// the original util/unquote.cpp did: if the string is >= 2 chars and both
-/// ends are '"', drop the first and last char; otherwise return it unchanged.
+/// Strip a matched pair of surrounding double quotes from a lexeme, as the
+/// fixed C++11 program's util/unquote.cpp did (7dba487 added its length
+/// check): if the string is >= 2 chars and both ends are '"', drop the first
+/// and last char; otherwise return it unchanged.
 /// NOTE (fidelity): the original does NOT collapse SQL-style ""
 /// doubling here — the doubled quotes survive in the returned value. Preserve
 /// that.
@@ -428,9 +429,11 @@ struct AlterPitrCmd {
 /// NOTE: the original left its m_delete/m_update/m_create action
 /// pointers raw (the vendored oracle later default-initialized them to nullptr).
 /// Our value-type ReplicaUpdate is zero-initialized by construction — a natural
-/// RAII fix, NOT an observable divergence: the original sets exactly one action
-/// per invocation and guards the rest with `if (ptr)`, so the serialized
-/// UpdateTable request is identical.
+/// RAII fix, NOT an observable divergence from the fixed C++11 program
+/// (7dba487), which sets exactly one action per invocation, defaults the
+/// others to nullptr and guards them with `if (ptr)`, so the serialized
+/// UpdateTable request is identical (v0.8.1's guard read uninitialized
+/// members).
 struct AlterReplicaCmd {
     std::string table;
     ReplicaUpdate replica;

@@ -280,10 +280,10 @@ TEST(RestoreExec, FailurePropagates) {
     EXPECT_EQ(out.error().message, "nope");
 }
 
-// RESTORE-to-PITR error propagation: the oracle's restore_pitr returns 0 even
-// on API failure; the reimplementation propagates the error
-// via Result/Error. This pins that hardening so a future regression to the
-// oracle's swallow-the-error behavior fails the gate.
+// RESTORE-to-PITR error propagation: v0.8.1's restore_pitr returns 0 even on
+// API failure; the reimplementation propagates the error
+// via Result/Error. This pins that hardening so a future regression to
+// v0.8.1's swallow-the-error behavior fails the gate.
 TEST(RestoreExec, ToPitrFailurePropagates) {
     ddbsh::test::FakeDDBClient client;
     client.set_restore_to_pitr_error(

@@ -209,7 +209,7 @@ fi
 
 # The native and web golden suites share the ddbsh_test_* tables in one
 # account; take the exclusive lock they all use so two runs from this
-# checkout never overlap (devtools/lib-web.sh).
+# checkout do not overlap (where flock(1) is available; devtools/lib-web.sh).
 # shellcheck source=devtools/lib-web.sh
 . "$REPO_DIR/devtools/lib-web.sh"
 web_golden_lock "$REPO_DIR"
@@ -370,7 +370,8 @@ read -r e_pass e_out < <(counts "$ENGINE_LOG")
 # --- Native unit tests: offline GoogleTest suite ----------------------------
 # The native suite (GoogleTest, FakeDDBClient) is the deterministic, backend-
 # free fidelity signal (EXPLAIN alias numbering, request-shape assertions,
-# reentrancy). It builds + runs on every gate invocation and writes a
+# reentrancy). It builds + runs on every default and --full-engine
+# invocation and writes a
 # HEAD-matched artifact alongside the golden one, and a native failure
 # propagates to the gate exit code. It is offline (no AWS), so it runs
 # regardless of the backend target. Set DDBSH_SKIP_NATIVE=1 to skip (e.g. a

@@ -24,8 +24,10 @@
 //
 // request_id is left nullopt on the wire path: the (operation, body)
 // -> body Transport does not surface the x-amzn-RequestId header. This is
-// observable only in the composed transaction-failure message and any
-// caller that prints request_id. The native goldens run through the SDK
+// observable in every composed failure message that carries a request id
+// ("Transaction failed.", "Update Table failed.", "Error updating TTL.",
+// "Setting PITR failed.") and in any caller that prints request_id. The
+// native goldens run through the SDK
 // client; the browser and Python goldens run through this wire client, and
 // the goldens that print the composed message match its request id with
 // `[A-Z0-9]*`, so an empty id still passes.
