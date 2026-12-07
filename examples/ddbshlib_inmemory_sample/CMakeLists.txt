@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Standalone CMake project for the ddbsh OFFLINE embedding sample (D29).
+# Standalone CMake project for the ddbsh OFFLINE embedding sample.
 #
 # A DELIBERATELY EXTERNAL consumer of the installed find_package(ddbsh)
 # package. Unlike the live sample it links ONLY `ddbsh::ddbsh` (the SDK-free

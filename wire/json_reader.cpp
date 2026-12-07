@@ -1,10 +1,10 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// json_reader.cpp — the SDK-free JSON reader (P6b; see json_reader.hpp).
+// json_reader.cpp — the SDK-free JSON reader (see json_reader.hpp).
 //
 // A hand-written recursive-descent parser producing a minimal ordered DOM.
-// Strings are decoded (the inverse of P6a write_string): the named escapes
+// Strings are decoded (the inverse of the codec's write_string): the named escapes
 // cJSON emits (\" \\ \/ \b \f \n \r \t), \uXXXX (with surrogate-pair handling),
 // and literal bytes (incl. UTF-8 continuation) copied verbatim. Numbers are
 // kept as their verbatim token text. A bounded recursion depth guards against a

@@ -1,12 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_client.cpp — WireClient implementation (P6b data plane; P6c-b full
-// surface; see wire_client.hpp).
+// wire_client.cpp — WireClient implementation (see wire_client.hpp).
 //
-// Each op is the same three-step pipeline: serialize the request (P6a/P6c-a),
-// send it through the Transport, parse the response (P6b/P6c-b, mapping a
-// `__type` document to an Error). explain_request std::visits the ExplainRequest
+// Each op is the same three-step pipeline: serialize the request, send it
+// through the Transport, parse the response (mapping a `__type` document to an
+// Error). explain_request std::visits the ExplainRequest
 // variant and returns the serialized body for every alternative (SDK-free).
 // ListTables pages internally (mirroring the AWS adapter's LastEvaluatedTableName
 // loop); ListBackups returns one page (the adapter does too — the SHOW BACKUPS
@@ -14,7 +13,7 @@
 // UpdateTimeToLive, UpdateContinuousBackups) re-wrap a service-returned Error in
 // the adapter's composed failure message. The two waiters poll DescribeTable
 // over the transport, classifying retry-vs-terminal by the `__type` exception
-// NAME (D-P6c-7). SDK-free + terminal-free (the wire boundary rule).
+// NAME. SDK-free + terminal-free (the wire boundary rule).
 
 #include "ddbsh/wire/wire_client.hpp"
 
@@ -39,9 +38,9 @@
 namespace ddbsh::wire {
 namespace {
 
-// Re-wrap a service-returned Error in the adapter's composed failure message
-// (§4.3). On the wire path the request-id is empty (D-P6b-2 / D-P6c-5), so the
-// composed string carries an empty reqid segment (e.g. "Transaction failed.
+// Re-wrap a service-returned Error in the adapter's composed failure message.
+// On the wire path the request-id is empty, so the composed string carries an
+// empty reqid segment (e.g. "Transaction failed.
 // TransactionCanceledException. . <message>"). The code is forced to
 // service_error to match the adapter (transact_failed_error and the update/
 // ttl/pitr composers all return service_error regardless of the mapped type).
@@ -52,11 +51,11 @@ Error compose_wire_error(const char* prefix, const char* sep, const Error& e) {
     return Error{Errc::service_error, std::move(composed), e.service_error_name, e.request_id};
 }
 
-// Coarse retry classification for the waiters (D-P6c-7). The wire transport
+// Coarse retry classification for the waiters. The wire transport
 // surfaces only the `__type` exception NAME, not the SDK's ShouldRetry(), so
 // recognize the common transient names as "keep polling" and treat everything
 // else as terminal. Acceptable because no golden exercises the wire waiter and
-// the in-browser backend (P6d) settles in one or two polls.
+// the in-browser backend settles in one or two polls.
 bool is_transient_wire_error(const std::string& name) {
     return name == "ThrottlingException" || name == "ProvisionedThroughputExceededException" ||
            name == "RequestLimitExceeded" || name == "InternalServerError" ||
@@ -66,16 +65,16 @@ bool is_transient_wire_error(const std::string& name) {
 
 // serialize -> send -> parse for an op whose response maps straight to its
 // *Out (no composed error, no paging). Now routes through send_retrying so a
-// retryable service error is retried (HT-1); defined as a WireClient member
+// retryable service error is retried; defined as a WireClient member
 // (below) so it can reach the retry seam.
 
 }  // namespace
 
-// ---- retry seam (HT-1) -----------------------------------------------------
+// ---- retry seam --------------------------------------------------------------
 
 Result<std::string> WireClient::send_retrying(std::string_view operation, std::string_view body) {
     // One send with bounded exponential-backoff-plus-full-jitter retry on a
-    // retryable service error (§4.1). On success, a non-retryable error, or an
+    // retryable service error. On success, a non-retryable error, or an
     // opaque transport failure the first send's bytes are returned unchanged, so
     // every currently-green path is byte-for-byte and call-count unchanged; the
     // retry arm is reachable only when a transient `__type` body comes back.
@@ -83,8 +82,8 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
         auto resp = transport_.send(operation, body);
         if (!resp) {
             // Opaque transport-level failure (no `__type` to classify): the seam
-            // cannot tell "backend down" from "one blip", so do not retry
-            // (D-HT1-3). Return the same Error the one-shot path returned.
+            // cannot tell "backend down" from "one blip", so do not retry.
+            // Return the same Error the one-shot path returned.
             return resp;
         }
         const std::optional<std::string> name = error_type_name(*resp);
@@ -93,11 +92,11 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
             // Success body, terminal error document, or attempts exhausted. On
             // exhaustion we return the last `__type` body (not a synthesized
             // error) so the caller's parse_* maps the exact byte-identical error
-            // string the one-shot path would have (§4.1, fidelity).
+            // string the one-shot path would have (fidelity).
             return resp;
         }
-        // The retry is decided: compute the backoff, tell the observer (P12,
-        // D-P12-18) with the delay about to be slept, then sleep and re-send.
+        // The retry is decided: compute the backoff, tell the observer with the
+        // delay about to be slept, then sleep and re-send.
         const std::chrono::milliseconds delay = retry_delay(attempt);
         // One load: a clear on another thread between a check and the call
         // must not turn into a null call.
@@ -121,10 +120,11 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
 }
 
 std::chrono::milliseconds WireClient::retry_delay(unsigned attempt) {
-    // Full jitter over an exponentially growing, capped ceiling (§4.5): base
+    // Full jitter over an exponentially growing, capped ceiling: base
     // 50ms, doubling per attempt, capped at 1000ms; actual sleep is a uniform
     // draw in [0, ceiling]. Full jitter de-synchronizes a burst (e.g. the
-    // SHOW TABLES describe burst that triggers HT-1), avoiding a thundering herd.
+    // SHOW TABLES describe burst, which can be throttled), avoiding a
+    // thundering herd.
     constexpr long long kBaseMs = 50;
     constexpr long long kCapMs = 1000;
     long long ceiling = kCapMs;
@@ -157,17 +157,17 @@ Result<void> WireClient::connect(const std::string& region, const std::string& e
     endpoint_ = endpoint;
     // Forward the new target to the transport so a backend-bound transport (the
     // browser edition's JS SDK bridge) can re-target before the next send()
-    // (D-P6f-4). The default Transport::on_connect is a no-op success, so the
+    // The default Transport::on_connect is a no-op success, so the
     // host test doubles are unaffected. CONNECT is best-effort: the Session
     // ignores this result (the original's reconnect() was non-fatal), so a
     // refused reconnect still records the new region/endpoint locally (the
-    // browser transport then fails closed, P9 D-P9-02-6).
+    // browser transport then fails closed).
     return transport_.on_connect(region, endpoint);
 }
 
 std::string WireClient::connection_descriptor() const {
     // The wire client is a thin shell over its Transport; the Transport knows
-    // its own kind and backend binding (D-P6f-9). Report it verbatim.
+    // its own kind and backend binding. Report it verbatim.
     return transport_.descriptor();
 }
 
@@ -196,9 +196,9 @@ Result<DeleteItemOut> WireClient::delete_item(const DeleteItemIn& in) {
 }
 
 Result<std::string> WireClient::explain_request(const ExplainRequest& req) {
-    // Every ExplainRequest alternative serializes SDK-free (P6a data-plane +
-    // P6c control-plane/transaction/vector); the EXPLAIN body is exactly the
-    // serialized request body (P6-02 §3.2), byte-proven == the SDK's
+    // Every ExplainRequest alternative serializes SDK-free (data plane, control
+    // plane, transactions, vector); the EXPLAIN body is exactly the
+    // serialized request body, byte-proven == the SDK's
     // SerializePayload() by the differential gate. The engine's executors wrap
     // it in ApiName(...) and apply the EXPLAIN label (including the two
     // *Request-suffixed labels), so no quirk lives here.
@@ -209,7 +209,7 @@ Result<std::string> WireClient::explain_request(const ExplainRequest& req) {
                 // The one EXPLAIN alternative that can fail to serialize: the
                 // restore timestamp must parse (the SDK's WasParseSuccessful()
                 // gate). Validate first and return the SDK adapter's exact
-                // invalid_argument Error on failure (D-P6c-2 / §2.2), so the
+                // invalid_argument Error on failure, so the
                 // wire path matches the SDK path byte-for-byte on both the
                 // success body and the error.
                 if (!iso8601_to_epoch(in.restore_datetime).has_value()) {
@@ -288,7 +288,7 @@ Result<RestoreFromBackupOut> WireClient::restore_table_from_backup(const Restore
 
 Result<RestoreToPitrOut> WireClient::restore_table_to_point_in_time(const RestoreToPitrIn& in) {
     // A malformed restore timestamp never reaches the transport — surface it as
-    // the adapter's exact invalid_argument Error (D-2f-4 / §2.2), before
+    // the adapter's exact invalid_argument Error, before
     // serializing (the RestoreToPitr serializer is total and assumes a valid
     // timestamp).
     if (!iso8601_to_epoch(in.restore_datetime).has_value()) {
@@ -331,7 +331,7 @@ Result<ListTablesOut> WireClient::list_tables(const ListTablesIn&) {
 }
 
 Result<ListTablesPageOut> WireClient::list_tables_page(const ListTablesPageIn& in) {
-    // One ListTables round trip (P12, D-P12-12); the cursor is threaded through
+    // One ListTables round trip; the cursor is threaded through
     // serialize_list_tables, so the wire body is the one list_tables sends. An
     // empty cursor means the first page (see ListTablesPageIn), as in
     // AwsDDBClient, so it is not sent as an ExclusiveStartTableName.
@@ -404,7 +404,7 @@ Result<TableReplicaAutoScalingOut> WireClient::describe_table_replica_auto_scali
 void WireClient::backoff_sleep(std::chrono::milliseconds interval) {
 #if defined(__EMSCRIPTEN__)
     // Asyncify yields to the browser event loop so the transport's fetch can
-    // make progress between polls (P6d).
+    // make progress between polls.
     emscripten_sleep(static_cast<unsigned int>(interval.count()));
 #else
     std::this_thread::sleep_for(interval);
@@ -412,22 +412,22 @@ void WireClient::backoff_sleep(std::chrono::milliseconds interval) {
 }
 
 double WireClient::jitter_unit() {
-    // Full-jitter fraction in [0, 1) (HT-1 §4.7). Per-instance RNG (no global
+    // Full-jitter fraction in [0, 1). Per-instance RNG (no global
     // state): the engine may run multiple sessions concurrently.
     std::uniform_real_distribution<double> dist(0.0, 1.0);
     return dist(rng_);
 }
 
 Result<void> WireClient::wait_for_table_active(const std::string& table_name) {
-    // Bounded exponential backoff: 100ms doubling to a 2s cap (arch §10). Poll
+    // Bounded exponential backoff: 100ms doubling to a 2s cap. Poll
     // DescribeTable until the table reports ACTIVE. CREATING/UPDATING keep
     // polling; any other status cannot progress to ACTIVE and is terminal.
     // A ResourceNotFoundException (eventual consistency right after create) or a
     // transient error keeps polling; any other service error is terminal. A
     // transport-level failure is terminal (no `__type` to classify).
     //
-    // This waiter deliberately uses transport_.send directly, NOT send_retrying
-    // (HT-1 §4.2): it already owns an unbounded poll-with-backoff loop that
+    // This waiter deliberately uses transport_.send directly, NOT send_retrying:
+    // it already owns an unbounded poll-with-backoff loop that
     // treats a transient `__type` as "keep polling", so wrapping each send in a
     // second bounded retry would be redundant and could interact badly with the
     // outer loop.
@@ -465,13 +465,13 @@ Result<void> WireClient::wait_for_table_active(const std::string& table_name) {
 }
 
 Result<void> WireClient::wait_for_table_gone(const std::string& table_name) {
-    // Bounded exponential backoff: 100ms doubling to a 2s cap (arch §10). Poll
+    // Bounded exponential backoff: 100ms doubling to a 2s cap. Poll
     // DescribeTable until it reports ResourceNotFoundException (gone). A table
     // that still exists keeps polling; a transient error keeps polling; any
     // other service error is terminal; a transport-level failure is terminal.
     //
     // Like wait_for_table_active, this waiter uses transport_.send directly, NOT
-    // send_retrying (HT-1 §4.2): its own poll loop already absorbs transient
+    // send_retrying: its own poll loop already absorbs transient
     // errors by retrying.
     std::chrono::milliseconds interval(100);
     const std::chrono::milliseconds cap(2000);

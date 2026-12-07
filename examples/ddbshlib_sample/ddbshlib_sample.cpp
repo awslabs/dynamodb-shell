@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// ddbshlib_sample.cpp — the LIVE embedding sample (P4d, D28).
+// ddbshlib_sample.cpp — the LIVE embedding sample.
 //
 // A standalone program that embeds the ddbsh library through the new
 // ODBC/DB-Library-style embedding API (ddbsh::aws::open -> Database) and runs
@@ -21,7 +21,7 @@
 //
 // Every Result is checked (no unchecked deref) and the uniquified table is
 // dropped on EVERY exit path by a scope-guard, so a failed step never strands
-// a live table (D22/D23).
+// a live table.
 //
 // WARNING — THIS IS LIVE. It creates and deletes a REAL DynamoDB table and
 // writes/reads REAL items, incurring REAL (tiny) cost. Credentials/region

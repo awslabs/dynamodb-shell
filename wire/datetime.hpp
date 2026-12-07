@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // datetime.hpp — a compact, SDK-free epoch<->ISO-8601 datetime codec internal
-// to ddbsh-wire (P6c).
+// to ddbsh-wire.
 //
 // WHY THIS EXISTS. The AWS adapter produces the DESCRIBE/SHOW report datetimes
 // with Aws::Utils::DateTime::ToGmtString(ISO_8601) and parses the one request
@@ -21,7 +21,7 @@
 //     a lowercase 't'), which the WireClient surfaces as the same
 //     invalid_argument Error the adapter returns. It ALSO returns nullopt for a
 //     trailing numeric offset (+/-HH:MM) form, which the SDK would ACCEPT — a
-//     deliberate divergence (D-P6c-10), safe because ddbsh's T_TIMESTAMP lexer
+//     deliberate divergence, safe because ddbsh's T_TIMESTAMP lexer
 //     ("YYYY-MM-DDThh:mm:ssZ" only) can never produce an offset.
 //
 //   * epoch_to_iso8601 — the inverse the response parsers need: a DynamoDB
@@ -34,7 +34,7 @@
 //
 // PORTABLE. The civil<->days conversion is Howard Hinnant's algorithm (valid
 // for the full proleptic Gregorian range), not timegm/gmtime_r, so there is no
-// platform dependence and the Emscripten/WASM target (P6d) needs no change.
+// platform dependence and the Emscripten/WASM target needs no change.
 //
 // SDK-FREE + TERMINAL-FREE. Lives under wire/, scanned by the engine boundary
 // check: no terminal, no process globals, no I/O.
@@ -62,7 +62,7 @@ std::string epoch_to_iso8601(double epoch_seconds);
 /// milliseconds). Returns nullopt for anything else. A bare date, lenient
 /// separators, or a lowercase 't' are rejected because the SDK rejects them too
 /// (its WasParseSuccessful() == false path). A trailing non-UTC +/-HH:MM offset
-/// is ALSO rejected, but as a deliberate divergence (D-P6c-10): the SDK would
+/// is ALSO rejected, but as a deliberate divergence: the SDK would
 /// accept that form ("+00:00" even succeeds as UTC), yet ddbsh's T_TIMESTAMP
 /// lexer can only produce the 'Z' form, so the offset grammar is unreachable
 /// via SQL and accepted only through a hand-built RestoreToPitrIn.

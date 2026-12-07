@@ -158,7 +158,7 @@ def test_prepared_statement_reuse(mem: ddbsh.Connection) -> None:
 
 
 def test_contains_parameter(mem: ddbsh.Connection) -> None:
-    """D-P13-13: `?` is a CONTAINS operand; NULL, a number, a bool and a
+    """`?` is a CONTAINS operand; NULL, a number, a bool and a
     string each bind."""
     cur = mem.cursor()
     cur.execute("create table t ( id string ) primary key ( id hash );")
@@ -170,7 +170,7 @@ def test_contains_parameter(mem: ddbsh.Connection) -> None:
 
 
 def test_not_equal_spellings_agree(mem: ddbsh.Connection) -> None:
-    """P15, D-P15-8: `<>` and `!=` on the sort key return the same rows in
+    """`<>` and `!=` on the sort key return the same rows in
     the same order (two Queries, below then above the value)."""
     cur = mem.cursor()
     cur.execute("create table ne ( pk number, sk number ) primary key ( pk hash, sk range );")

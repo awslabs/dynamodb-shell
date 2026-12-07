@@ -8,12 +8,10 @@
 // `LineSource` (an abstract one-line-at-a-time seam) through the Sybase-isql
 // batch model and hands each assembled batch to the engine `Session`. Splitting
 // it out of main.cpp lets the driver be unit-tested offline against a
-// `FakeDDBClient`-backed `Session` + an in-memory `LineSource`, closing the
-// carried "isql-assembly lacks a focused subprocess test" debt (2h-3).
+// `FakeDDBClient`-backed `Session` + an in-memory `LineSource`.
 //
 // The readline-backed interactive `StdinLineSource` stays in main.cpp so this
-// unit (and the test that links it) remains free of a terminal dependency
-// (tenet 3 / D6).
+// unit (and the test that links it) remains free of a terminal dependency.
 
 #ifndef DDBSH_CLI_REPL_HPP
 #define DDBSH_CLI_REPL_HPP
@@ -36,16 +34,16 @@ namespace ddbsh::cli {
 /// The CLI's file-writing sink: a FormattingSink (ddbsh/format.hpp) whose
 /// writer puts result bytes on `out` and diagnostics on `err`, flushing after
 /// every write, so a streaming command's output appears as its data arrives
-/// (P12, D-P12-1) and a multi-row INSERT interleaves its written status tokens
-/// with a mid-batch error exactly as the original did (AI-4 / D-2c-12). In the
+/// and a multi-row INSERT interleaves its written status tokens with a
+/// mid-batch error exactly as the original did. In the
 /// default format it writes exactly what the Renderer renders; `--output` and
-/// `set output` select another format (P12, D-P12-26). Both streams default to
+/// `set output` select another format. Both streams default to
 /// the process's stdout/stderr; tests pass temporary files.
 ///
 /// In the default format a write stops at an embedded NUL byte, as the
 /// original's printf did, so the default bytes are unchanged. The other
 /// formats write every byte, so a CSV cell holding U+0000 keeps the rest of
-/// its row and page (P12 review R-S4-1).
+/// its row and page.
 ///
 /// The writer refers to this sink's current format, so the sink can be neither
 /// copied nor moved.
@@ -67,7 +65,7 @@ std::string unknown_output_format_message(std::string_view id);
 ///   unknown JSON flavor: <id> (expected plain, dynamodb)
 std::string unknown_json_flavor_message(std::string_view id);
 
-/// The text of one `--show-retries` line (P12, D-P12-20), newline included:
+/// The text of one `--show-retries` line, newline included:
 ///   ddbsh: Scan throttled (ProvisionedThroughputExceededException); attempt 2 of 3 in 150 ms
 ///   ddbsh: Query failed (InternalServerError); attempt 3 of 3 in 40 ms
 /// "throttled" when the event is a throttle, else "failed"; the error code in
@@ -96,10 +94,10 @@ struct Terminator {
     std::string word = "go";  ///< the terminator word when !blank_line
 };
 
-// Resolve the TLS CA-bundle path with AWS-CLI-parity precedence (D1 P7, D-P8-2):
+// Resolve the TLS CA-bundle path with AWS-CLI-parity precedence:
 // the explicit `--ca-bundle` flag wins over the `AWS_CA_BUNDLE` environment
 // variable, which in turn wins over the resolved profile's `ca_bundle` config
-// setting (the third, lowest source added in P8). An empty flag string, an
+// setting (the third, lowest source). An empty flag string, an
 // empty/unset env value, and an empty/nullopt profile value each do not count
 // as "set". Returns the first source that is set, or nullopt when none is.
 // Pure logic (no SDK, no terminal), so it is unit-testable in the cli-core
@@ -121,8 +119,8 @@ bool is_terminator_line(std::string_view trimmed, const Terminator& term);
 // line was the directive and was consumed.
 bool try_set_terminator_directive(std::string_view trimmed, Terminator& term);
 
-// Recognize the CLI-only output directives at the start of a batch (P12,
-// D-P12-26): `set output <format>` (default, json, csv, table) and
+// Recognize the CLI-only output directives at the start of a batch:
+// `set output <format>` (default, json, csv, table) and
 // `set json-flavor <flavor>` (plain, dynamodb). Keywords and values are ASCII
 // case-insensitive; surrounding quotes on the value are stripped. Returns true
 // if the line was one of them and was consumed. A known value updates
@@ -156,9 +154,9 @@ struct BatchStatus {
     bool aborted = false;  ///< abort_on_error fired on a failing statement
     // The LAST EXECUTED statement's error status (nullopt when no command ran,
     // e.g. a pure parse-error or empty batch). This drives the process exit
-    // code with the original's last-executed-statement semantics (2h-3): a
+    // code with the original's last-executed-statement semantics: a
     // later success RESETS an earlier failure to success, matching the oracle
-    // run loop whose `retval` is overwritten by every pCommand->run() (arch §3).
+    // run loop whose `retval` is overwritten by every pCommand->run().
     std::optional<bool> last_error;
 };
 
@@ -173,7 +171,7 @@ struct BatchStatus {
 // matching the original run loop. When `abort_on_error` is set, execution stops
 // at the first failing statement (that failure is then the last executed →
 // nonzero exit). The same batch policy drives both the CLI and the browser
-// embedding surface, so it lives in exactly one place (D-P6d-5).
+// embedding surface, so it lives in exactly one place.
 BatchStatus run_batch(ddbsh::Session& session, const ddbsh::render::Renderer& renderer,
                       std::string_view text, bool abort_on_error, ddbsh::OutcomeSink& sink,
                       const std::function<void(const std::string&)>& report_error);
@@ -184,10 +182,10 @@ BatchStatus run_batch(ddbsh::Session& session, const ddbsh::render::Renderer& re
 // batch start), stop-on-quit, and abort-on-error. Returns the exit code: the
 // last EXECUTED statement's error status across the whole source (0 if the
 // last executed statement succeeded or none ran), with the original's
-// last-executed-statement semantics (2h-3). Output goes to stdout/stderr
+// last-executed-statement semantics. Output goes to stdout/stderr
 // through a FileRenderingSink. When `format` is set, the sink starts with
 // that selection and `*format` receives the selection in force at the end, so
-// the CLI can carry a config file's `set output` into the session (D-P12-26).
+// the CLI can carry a config file's `set output` into the session.
 int run_source(ddbsh::Session& session, const ddbsh::render::Renderer& renderer, LineSource& src,
                Terminator& term, bool abort_on_error,
                ddbsh::render::FormatOptions* format = nullptr);
@@ -200,7 +198,7 @@ int run_source(ddbsh::Session& session, const ddbsh::render::Renderer& renderer,
 // run_batch). An output directive changes `sink`'s options for the
 // statements that follow. The FD-writing overload delegates here with the
 // CLI's stdout/stderr sink, so the CLI bytes are unchanged; the browser
-// embedding (web/bindings.cpp runScript, P9 D-P9-02-11) buffers them into
+// embedding (web/bindings.cpp runScript) buffers them into
 // ordered segments instead.
 int run_source(ddbsh::Session& session, const ddbsh::render::Renderer& renderer, LineSource& src,
                Terminator& term, bool abort_on_error, ddbsh::render::FormattingSink& sink,

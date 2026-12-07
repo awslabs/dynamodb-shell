@@ -1,8 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// bindings.cpp — the nanobind extension module `ddbsh._core` (P13 T3,
-// D-P13-5..8).
+// bindings.cpp — the nanobind extension module `ddbsh._core`.
 //
 // The Python package's native half. It owns the SDK-free engine stack and
 // exposes two thin classes the pure-Python layer (python/ddbsh/) wraps:
@@ -18,13 +17,13 @@
 //             that borrows its engine's client, so each cursor has its own
 //             result position and prepared statement.
 //
-// No engine logic lives here or in Python (tenet 3): parsing, planning,
+// No engine logic lives here or in Python: parsing, planning,
 // execution, rendering and the wire codec are the library's. This file only
 // converts values (ddbsh::Value <-> Python objects), maps errors, and manages
 // the GIL.
 //
 // Threads and the GIL. Every engine call releases the GIL, so two Python
-// threads with two connections run concurrently (D3 reentrancy). The Python
+// threads with two connections run concurrently (the engine is reentrant). The Python
 // transport and the retry callback re-acquire it. One connection (its client
 // and every cursor's ddbsh::Connection) is guarded by one mutex, taken only
 // after the GIL is released, so a second thread using the same connection
@@ -273,7 +272,7 @@ std::string binary_base64(nb::handle h) {
     return nb::cast<std::string>(encoded.attr("decode")("ascii"));
 }
 
-// Python -> ddbsh::Value, the reverse of to_py (D-P13 T3 type mapping). bool
+// Python -> ddbsh::Value, the reverse of to_py. bool
 // is tested before int (bool is an int subclass). A float binds as its repr
 // (shortest round-trip text); Decimal is the exact form. GIL held.
 ddbsh::Value from_py(nb::handle h) {
@@ -340,7 +339,7 @@ ddbsh::Value from_py(nb::handle h) {
 // ---- the Python transport -------------------------------------------------------
 
 // A ddbsh::wire::Transport over a Python object with send(operation, body) ->
-// str, on_connect(region, endpoint) and descriptor() -> str (D-P13-5). Called
+// str, on_connect(region, endpoint) and descriptor() -> str. Called
 // with the GIL released (inside an engine call); each method re-acquires it.
 // An exception the Python side raises becomes a transport-level Error and is
 // kept so the caller can attach it as __cause__ (or re-raise a
@@ -476,7 +475,7 @@ private:
 
 // ---- retry events ---------------------------------------------------------------
 
-/// The Python view of one ddbsh::RetryEvent (P12, D-P12-18).
+/// The Python view of one ddbsh::RetryEvent.
 struct PyRetryEvent {
     std::string operation;
     int attempt = 0;
@@ -606,7 +605,7 @@ public:
     /// same-stream text coalesced, stream "stdout" or "stderr", and the CLI's
     /// exit status. When `on_output` is not None it is also called as
     /// on_output(stream, text) for each piece as the engine emits it (timely
-    /// output, P12). The first exception it raises stops further calls and the
+    /// output). The first exception it raises stops further calls and the
     /// transport (the rest of the run sends nothing to DynamoDB), and is raised
     /// when the run ends. A KeyboardInterrupt or SystemExit from the transport
     /// or the retry callback stops the run the same way and is raised as

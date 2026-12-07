@@ -1,6 +1,6 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
-"""The `libddbsh` alias (python/alias, D-P13-4): it re-exports `ddbsh`, and
+"""The `libddbsh` alias (python/alias): it re-exports `ddbsh`, and
 its version and `ddbsh==` pin equal the project version."""
 
 from __future__ import annotations

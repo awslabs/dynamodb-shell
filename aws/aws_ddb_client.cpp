@@ -4,14 +4,14 @@
 // aws_ddb_client.cpp — AWS-backed IDDBClient adapter (the ddbsh-aws component).
 //
 // Constructs a real DynamoDBClient with the standard credential resolution and
-// optional endpoint override (mirrors the original CDDBShDDBClientConfig, arch
-// §3/§10). All in-scope ops are now implemented here: the control-plane ops
+// optional endpoint override (mirrors the original CDDBShDDBClientConfig).
+// All in-scope ops are now implemented here: the control-plane ops
 // (create_table / delete_table / describe_table / describe_time_to_live /
 // describe_continuous_backups / describe_table_replica_auto_scaling /
 // list_tables), the ACTIVE/gone waiters, and the data-plane ops (get_item /
 // query / scan / put_item) with full ddbsh::Value <-> Aws::AttributeValue
 // translation. This is the sole place the SDK meets the library's SDK-free
-// structs (D11).
+// structs.
 
 #include "ddbsh/aws/aws_ddb_client.hpp"
 #include "ddbsh/version.hpp"
@@ -85,9 +85,9 @@ using SdkValueType = Aws::DynamoDB::Model::ValueType;
 
 // Turn a service error into the library Error (byte-exact message carried
 // through to the Renderer; a ConditionalCheckFailedException's message is the
-// service's own "The conditional request failed", arch §9). A
+// service's own "The conditional request failed"). A
 // ConditionalCheckFailed is tagged with Errc::conditional_check_failed so the
-// UPDATE/DELETE executors can intercept it and count it as a ccf (D-2c-7)
+// UPDATE/DELETE executors can intercept it and count it as a ccf
 // rather than aborting; INSERT/PutItem still surfaces it as a hard error (the
 // executor does not intercept it there), preserving the original's behavior.
 Error from_sdk_error(const Aws::Client::AWSError<Aws::DynamoDB::DynamoDBErrors>& err) {
@@ -98,13 +98,13 @@ Error from_sdk_error(const Aws::Client::AWSError<Aws::DynamoDB::DynamoDBErrors>&
                  std::string(err.GetRequestId().c_str())};
 }
 
-// ---- ddbsh::Value <-> Aws::DynamoDB::Model::AttributeValue (D11 seam) ------
+// ---- ddbsh::Value <-> Aws::DynamoDB::Model::AttributeValue (the SDK seam) -
 // This is the SOLE place the library's SDK-free Value meets the SDK's recursive
-// AttributeValue. The parser only ever builds S/N/BOOL/NUL/L/M literals (arch
-// §4 — no binary/set input), but responses can carry any type, so both
+// AttributeValue. The parser only ever builds S/N/BOOL/NUL/L/M literals (no
+// binary/set input), but responses can carry any type, so both
 // directions handle all ten. Empty L/M are marked explicitly (SetL/SetM with an
 // empty collection) so an empty `[]`/`{}` round-trips as a list/map, not an
-// unset value (arch §9 supports empty collections).
+// unset value (empty collections are supported).
 
 SdkAttributeValue to_sdk_value(const Value& v);
 
@@ -307,8 +307,8 @@ std::optional<ConsumedCapacity> from_sdk_consumed_capacity(
 
 // ---- Request builders (shared by the execute ops and explain_request) ------
 // Building the SDK request is factored out of each execute op so EXPLAIN
-// serializes the EXACT request the op would send (byte-identical to what runs),
-// per P2a-03 §4.3.
+// serializes the EXACT request the op would send (byte-identical to what
+// runs).
 
 Aws::DynamoDB::Model::GetItemRequest build_get_item(const GetItemIn& in) {
     Aws::DynamoDB::Model::GetItemRequest request;
@@ -467,7 +467,7 @@ Aws::DynamoDB::Model::DeleteItemRequest build_delete_item(const DeleteItemIn& in
 // ---- Transaction request builders (shared by the execute ops + explain) ----
 // One Get / Put / Update / Delete / ConditionCheck per inner sub-item; no
 // ReturnValues are set on write sub-items (the original never set them in a
-// transaction, D-2d-10).
+// transaction).
 
 Aws::DynamoDB::Model::TransactGetItemsRequest build_transact_get_items(
     const TransactGetItemsIn& in) {
@@ -595,13 +595,13 @@ void AwsDDBClient::set_retry_observer(ddbsh::RetryObserver* observer) {
 }
 
 void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoint) {
-    // Start from the caller's base configuration when supplied (R-P4d-3:
-    // timeouts, retry, max connections, proxy, …); otherwise a default one,
-    // exactly as before.
+    // Start from the caller's base configuration when supplied (timeouts,
+    // retry, max connections, proxy, …); otherwise a default one, exactly as
+    // before.
     Aws::Client::ClientConfiguration cfg =
         base_config_.value_or(Aws::Client::ClientConfiguration{});
     // Wrap the retry strategy the SDK would have used in the observing
-    // decorator (P12, D-P12-18): the caller's retryStrategy when set, else the
+    // decorator: the caller's retryStrategy when set, else the
     // one the DynamoDB client builds from its own factory. That factory is
     // DynamoDB-specific (DynamoDBClientConfiguration::LoadDynamoDBSpecificConfig
     // replaces the core default), so it is read from a DynamoDBClientConfiguration
@@ -617,7 +617,7 @@ void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoin
     cfg.retryStrategy =
         std::make_shared<detail::ObservingRetryStrategy>(std::move(inner), retry_slot_);
     // Overlay region/endpoint (non-empty wins), then ALWAYS the ddbsh
-    // user-agent last (D25), so the service sees "ddbsh - version X.Y[.Z]"
+    // user-agent last, so the service sees "ddbsh - version X.Y[.Z]"
     // regardless of the caller's config.
     if (!region.empty()) {
         cfg.region = region;
@@ -628,7 +628,7 @@ void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoin
     cfg.userAgent = Aws::String("ddbsh - version ") + Aws::String(ddbsh::version().c_str());
 
     if (!profile_.empty()) {
-        // Explicit named-profile credential resolution (R-P4d-3 OpenOptions
+        // Explicit named-profile credential resolution (the OpenOptions
         // profile). The default-chain path below is unchanged when no profile
         // is named.
         auto provider = Aws::MakeShared<Aws::Auth::ProfileConfigFileAWSCredentialsProvider>(
@@ -766,7 +766,7 @@ namespace {
 
 // Compose the byte-exact transaction-failure message the original logged
 // (transact-read.hpp / transact-write.hpp): "Transaction failed. <name>.
-// <reqid>. <message>" (D-2d-9). itxt-11 asserts this via a regex. The Error is
+// <reqid>. <message>". itxt-11 asserts this via a regex. The Error is
 // Errc::service_error so the CLI exits nonzero (WILL_FAIL).
 Error transact_failed_error(const Aws::Client::AWSError<Aws::DynamoDB::DynamoDBErrors>& err) {
     std::string name(err.GetExceptionName().c_str());
@@ -811,7 +811,7 @@ namespace {
 
 // ---- CreateTable translation (ddbsh::CreateTableIn -> SDK request) ---------
 // Mirrors how the original built the Aws CreateTable request directly in the
-// grammar + create_table.cpp (arch §7/§8).
+// grammar + create_table.cpp.
 
 Aws::DynamoDB::Model::ScalarAttributeType to_sdk(ScalarType t) {
     switch (t) {
@@ -828,7 +828,7 @@ Aws::DynamoDB::Model::ScalarAttributeType to_sdk(ScalarType t) {
 // Build the KeySchemaElement list in canonical [HASH…, RANGE…] order (all
 // partition-key elements first in composite order, then all sort-key
 // elements). This is the only order that round-trips through DescribeTable and
-// the shape DynamoDB expects for composite GSI keys (phase 4a).
+// the shape DynamoDB expects for composite GSI keys.
 Aws::Vector<Aws::DynamoDB::Model::KeySchemaElement> to_sdk_key_schema(const KeySchema& ks) {
     Aws::Vector<Aws::DynamoDB::Model::KeySchemaElement> out;
     for (const auto& name : ks.hash) {
@@ -882,7 +882,7 @@ Aws::DynamoDB::Model::ProvisionedThroughput to_sdk_provisioned(const BillingMode
 
 // Build an OnDemandThroughput from the (optional per-dimension) max request
 // units. A -1 sentinel (clear-one / UNLIMITED clear-both) is carried verbatim,
-// exactly as the original's grammar encoded it (arch §8).
+// exactly as the original's grammar encoded it.
 Aws::DynamoDB::Model::OnDemandThroughput to_sdk_ondemand(const OnDemandThroughput& od) {
     Aws::DynamoDB::Model::OnDemandThroughput out;
     if (od.max_read_request_units.has_value()) {
@@ -1029,11 +1029,11 @@ Aws::DynamoDB::Model::TableClass to_sdk_table_class(TableClass tc) {
                : Aws::DynamoDB::Model::TableClass::STANDARD;
 }
 
-// ---- Vector index / SearchVectors translation (phase 4b) -------------------
+// ---- Vector index / SearchVectors translation -------------------------------
 // SDK-free VectorIndexDef / SearchVectorsIn -> SDK types. Field names pinned
 // against AWS SDK for C++ 1.11.916 (SearchConditionExpression, SearchResults,
-// Create/Delete-only VectorIndexUpdate; D-4b-4). The vector attribute is NOT an
-// AttributeDefinition (it is an L-of-N, not a scalar key; D-4b-8).
+// Create/Delete-only VectorIndexUpdate). The vector attribute is NOT an
+// AttributeDefinition (it is an L-of-N, not a scalar key).
 Aws::DynamoDB::Model::VectorDistanceFunction to_sdk_vector_distance(VectorDistance d) {
     switch (d) {
         case VectorDistance::euclidean:
@@ -1192,7 +1192,7 @@ Aws::DynamoDB::Model::CreateTableRequest build_create_table(const CreateTableIn&
 }
 
 // ---- Replica translation (ddbsh::ReplicaUpdate -> ReplicationGroupUpdate) --
-// Port of the original CUpdateTableReplica (arch §7): ADD -> Create, UPDATE ->
+// Port of the original CUpdateTableReplica: ADD -> Create, UPDATE ->
 // Update, DROP -> Delete, exactly one action per ReplicationGroupUpdate.
 // ADD/UPDATE always set the TableClassOverride (the original defaults it to
 // STANDARD when the clause is absent — reproduced via value_or) and set the
@@ -1262,7 +1262,7 @@ Aws::DynamoDB::Model::ReplicationGroupUpdate to_sdk_replica_update(const Replica
 }
 
 // ---- UpdateTable translation (ddbsh::UpdateTableIn -> SDK request) ---------
-// Mirrors the original CUpdateTableCommand (arch §7): set ONLY the fields the
+// Mirrors the original CUpdateTableCommand: set ONLY the fields the
 // ALTER clause provided, leaving the rest unset so the SDK omits them from the
 // payload. Billing always sets BOTH the mode and the matching throughput
 // (provisioned => ProvisionedThroughput; on-demand => OnDemandThroughput),
@@ -1320,7 +1320,7 @@ Aws::DynamoDB::Model::UpdateTableRequest build_update_table(const UpdateTableIn&
 
     // A replica ALTER carries exactly one ReplicationGroupUpdate (the original
     // CUpdateTableReplica::run added one). Only a replica ALTER sets this; a
-    // plain SET leaves it nullopt (D-2e-12).
+    // plain SET leaves it nullopt.
     if (in.replica.has_value()) {
         request.AddReplicaUpdates(to_sdk_replica_update(*in.replica));
     }
@@ -1334,7 +1334,7 @@ Aws::DynamoDB::Model::DeleteTableRequest build_delete_table(const DeleteTableIn&
     return request;
 }
 
-// Mirrors the original CUpdateTableTTLCommand (arch §7): one
+// Mirrors the original CUpdateTableTTLCommand: one
 // UpdateTimeToLiveRequest carrying a TimeToLiveSpecification{Enabled,
 // AttributeName}. The executor supplies the effective attribute name (the
 // user's on enable, the existing one on disable), so this is a flat translation.
@@ -1349,7 +1349,7 @@ Aws::DynamoDB::Model::UpdateTimeToLiveRequest build_update_time_to_live(
     return request;
 }
 
-// Mirrors the original CUpdatePITRCommand (arch §7): one
+// Mirrors the original CUpdatePITRCommand: one
 // UpdateContinuousBackupsRequest carrying a PointInTimeRecoverySpecification
 // {PointInTimeRecoveryEnabled}. A flat translation.
 Aws::DynamoDB::Model::UpdateContinuousBackupsRequest build_update_continuous_backups(
@@ -1394,7 +1394,7 @@ Aws::DynamoDB::Model::RestoreTableFromBackupRequest build_restore_from_backup(
 // Build the RestoreTableToPointInTime request. The restore timestamp is parsed
 // from ISO-8601 (the original restore_pitr.cpp ctor did the same via
 // Aws::Utils::DateTime). `ok` reports whether the parse succeeded so the caller
-// can surface a malformed timestamp as an Error (D-2f-4) rather than silently
+// can surface a malformed timestamp as an Error rather than silently
 // sending an invalid DateTime.
 Aws::DynamoDB::Model::RestoreTableToPointInTimeRequest build_restore_to_pitr(
     const RestoreToPitrIn& in, bool& ok) {
@@ -1479,7 +1479,7 @@ Result<UpdateTableOut> AwsDDBClient::update_table(const UpdateTableIn& in) {
         // Compose the byte-exact message the original logged on an UpdateTable
         // failure: "Update Table failed. <ExceptionName>. <RequestId>.
         // <Message>" (update_table.cpp logerror, note the space in "Update
-        // Table"). Unpinned by golden (icd asserts success paths), D-2e-13.
+        // Table"). Unpinned by golden (icd asserts success paths).
         const auto& err = outcome.GetError();
         std::string message =
             "Update Table failed. " + std::string(err.GetExceptionName().c_str()) + ". " +
@@ -1499,7 +1499,7 @@ Result<UpdateTimeToLiveOut> AwsDDBClient::update_time_to_live(const UpdateTimeTo
         // Compose the byte-exact message the original logged on an
         // UpdateTimeToLive failure: "Error updating TTL. <ExceptionName>.
         // <RequestId>.\n\t<Message>" (update_table_ttl.cpp logerror). Unpinned
-        // by golden (ipt/icd assert success paths), D-2e-13.
+        // by golden (ipt/icd assert success paths).
         const auto& err = outcome.GetError();
         std::string message = "Error updating TTL. " + std::string(err.GetExceptionName().c_str()) +
                               ". " + std::string(err.GetRequestId().c_str()) + ".\n\t" +
@@ -1520,7 +1520,7 @@ Result<UpdateContinuousBackupsOut> AwsDDBClient::update_continuous_backups(
         // Compose the byte-exact message the original logged on an
         // UpdateContinuousBackups failure: "Setting PITR failed. <ExceptionName>.
         // <RequestId>.\n\t<Message>" (pitr.cpp logerror). Unpinned by golden
-        // (ipt asserts success paths), D-2e-13.
+        // (ipt asserts success paths).
         const auto& err = outcome.GetError();
         std::string message = "Setting PITR failed. " +
                               std::string(err.GetExceptionName().c_str()) + ". " +
@@ -1630,7 +1630,7 @@ Result<RestoreToPitrOut> AwsDDBClient::restore_table_to_point_in_time(const Rest
     auto request = build_restore_to_pitr(in, parsed);
     if (!parsed) {
         // A malformed restore timestamp never reaches the service — surface it
-        // as an Error (D-2f-4); the library never aborts on user input (D12).
+        // as an Error; the library never aborts on user input.
         return fail(Errc::invalid_argument, "Invalid restore timestamp: " + in.restore_datetime);
     }
     const detail::RetryOperationScope retry_scope(request.GetServiceRequestName());
@@ -1723,7 +1723,7 @@ Result<ListTablesOut> AwsDDBClient::list_tables(const ListTablesIn&) {
 }
 
 Result<ListTablesPageOut> AwsDDBClient::list_tables_page(const ListTablesPageIn& in) {
-    // One ListTables request (P12, D-P12-12). No Limit: the service default
+    // One ListTables request. No Limit: the service default
     // page (100 names) is what the original show_tables.cpp asked for. An
     // empty cursor means the first page (see ListTablesPageIn).
     Aws::DynamoDB::Model::ListTablesRequest request;
@@ -1754,7 +1754,7 @@ namespace {
 // Load a key schema from an SDK KeySchemaElement list into the SDK-free
 // TableKeySchema, accumulating every HASH element into hash_keys and every
 // RANGE element into range_keys in the SDK's returned (composite) order. A
-// composite GSI key (phase 4a) yields multiple HASH and/or RANGE entries.
+// composite GSI key yields multiple HASH and/or RANGE entries.
 TableKeySchema load_key_schema(
     const Aws::Vector<Aws::DynamoDB::Model::KeySchemaElement>& key_schema) {
     TableKeySchema out;
@@ -1841,7 +1841,7 @@ SecondaryIndexSchema load_gsi_detail(
 // VectorIndexSchema). The planner classifies a named `.index` as a vector
 // index from this list and uses `dimensions` to pre-validate the search-vector
 // length; the DESCRIBE / SHOW CREATE TABLE renderers reconstruct the `vsi(…)`
-// clause from these fields (D-4b-10).
+// clause from these fields.
 VectorIndexSchema load_vector_index_detail(const Aws::DynamoDB::Model::VectorIndexDescription& vi) {
     VectorIndexSchema out;
     out.index_name = vi.GetIndexName().c_str();
@@ -2044,7 +2044,7 @@ Result<TableReplicaAutoScalingOut> AwsDDBClient::describe_table_replica_auto_sca
 }
 
 Result<void> AwsDDBClient::wait_for_table_gone(const std::string& table_name) {
-    // Bounded exponential backoff: 100ms doubling to a 2s cap (arch §10). Poll
+    // Bounded exponential backoff: 100ms doubling to a 2s cap. Poll
     // DescribeTable until the table reports RESOURCE_NOT_FOUND (gone). A
     // non-retryable error is terminal and returned; a retryable/transient error
     // (throttling, InternalServerError) is treated like "still transitioning"
@@ -2069,7 +2069,7 @@ Result<void> AwsDDBClient::wait_for_table_gone(const std::string& table_name) {
             }
             // transient: fall through and keep polling
         }
-        // Optional poll-loop budget (D27): default unset => the original's
+        // Optional poll-loop budget: default unset => the original's
         // unbounded loop, so no golden/fidelity change. On expiry return a
         // service_error (embedding-API-side only — the CLI sets no budget).
         if (waiter_timeout_.has_value() &&
@@ -2084,7 +2084,7 @@ Result<void> AwsDDBClient::wait_for_table_gone(const std::string& table_name) {
 }
 
 Result<void> AwsDDBClient::wait_for_table_active(const std::string& table_name) {
-    // Bounded exponential backoff: 100ms doubling to a 2s cap (arch §10). Poll
+    // Bounded exponential backoff: 100ms doubling to a 2s cap. Poll
     // DescribeTable until the table reports ACTIVE. CREATING/UPDATING keep
     // polling; any other status cannot progress to ACTIVE and is terminal.
     // RESOURCE_NOT_FOUND right after CreateTable is eventual-consistency and is
@@ -2138,8 +2138,8 @@ Result<void> AwsDDBClient::wait_for_table_active(const std::string& table_name) 
 Result<std::string> AwsDDBClient::explain_request(const ExplainRequest& request) {
     // Serialize the EXACT SDK request each op would send, without executing it.
     // The body is the SDK's raw SerializePayload() (tab-indented JSON); the
-    // Renderer applies the explain_string/strip_newlines transform (P2a-03
-    // §4.3). The describe-family requests carry only a table name, so they are
+    // Renderer applies the explain_string/strip_newlines transform. The
+    // describe-family requests carry only a table name, so they are
     // built inline here (no shared builder needed).
     auto payload = [](auto&& sdk_request) -> std::string {
         return std::string(sdk_request.SerializePayload().c_str());
@@ -2222,7 +2222,7 @@ std::string AwsDDBClient::connection_descriptor() const {
 }
 
 std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& explicit_profile) {
-    // Resolve the profile name the SAME way the credentials resolve (D-P8-3):
+    // Resolve the profile name the SAME way the credentials resolve:
     // explicit profile, else AWS_PROFILE, else AWS_DEFAULT_PROFILE, else
     // "default". This keeps the trust bundle following the same profile as the
     // credentials.
@@ -2239,7 +2239,7 @@ std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& e
 
     // `ca_bundle` is a CONFIG-file setting (written under [profile <p>] in
     // ~/.aws/config by `aws configure set ca_bundle --profile <p>`), so read it
-    // from the config-profile cache, NOT the credentials cache (D-P8-1). The SDK
+    // from the config-profile cache, NOT the credentials cache. The SDK
     // captures every `key = value` line of a profile into its key/value map, so
     // an arbitrary key like `ca_bundle` is available via GetValue; the call
     // returns "" when the key (or the profile) is absent.

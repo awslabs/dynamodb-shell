@@ -16,7 +16,7 @@
 // no fraction) or '.' followed by 3..9 fractional digits and 'Z' (UTC, the
 // first three digits are milliseconds). It does NOT accept a bare date, lenient
 // separators, or a lowercase 't'. A trailing numeric offset (+/-HH:MM) is a
-// deliberate divergence here (see iso8601_to_epoch below and D-P6c-10): the SDK
+// deliberate divergence here (see iso8601_to_epoch below): the SDK
 // would accept it, but the wire codec rejects it because ddbsh's T_TIMESTAMP
 // lexer can only produce the 'Z' form.
 
@@ -99,7 +99,7 @@ std::optional<double> iso8601_to_epoch(std::string_view iso) {
     //   YYYY '-' MM '-' DD 'T' HH ':' MM ':' SS  then one of
     //     'Z'                         (UTC, no fraction), or
     //     '.' <3..9 digits> 'Z'       (UTC, first 3 digits are milliseconds).
-    // DELIBERATE DIVERGENCE (D-P6c-10): the SDK parser also ACCEPTS a trailing
+    // DELIBERATE DIVERGENCE: the SDK parser also ACCEPTS a trailing
     // numeric offset form "YYYY-MM-DDTHH:MM:SS+HH:MM" / "-HH:MM" (its state
     // machine reaches a final accepting state and WasParseSuccessful() returns
     // true; "+00:00" even sets m_utcAssumed). The wire codec rejects every

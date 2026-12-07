@@ -25,7 +25,7 @@
     {
       "name": "linux-sanitize",
       "displayName": "Linux ASan+UBSan+LSan (gcc14)",
-      "description": "Sanitizer build replacing the retired TEST_HARNESS leak tracker (D13).",
+      "description": "Sanitizer build replacing the retired TEST_HARNESS leak tracker.",
       "inherits": "linux-debug",
       "binaryDir": "${sourceDir}/build-preset/linux-sanitize",
       "cacheVariables": {

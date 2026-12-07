@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# `libddbsh`, a pure-Python alias of the `ddbsh` package (P13 T3, D-P13-4).
+# `libddbsh`, a pure-Python alias of the `ddbsh` package.
 # `pip install libddbsh` installs `ddbsh` at the same version, and
 # `import libddbsh` re-exports it. The two projects are published from the
 # same tag by .github/workflows/pypi.yml, `ddbsh` first.

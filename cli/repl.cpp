@@ -62,16 +62,16 @@ void report_error_to_stderr(const std::string& rendered) {
 }
 
 // Write `text` to `f` and flush, so each piece of output is on the terminal
-// (or pipe) before the engine makes its next API call (P12, D-P12-1).
+// (or pipe) before the engine makes its next API call.
 //
 // With `stop_at_nul` (the default format) it stops at an embedded NUL byte,
 // like the fputs this replaces (and the original's printf), so the default
 // output keeps its exact bytes. The other formats write every byte: CSV writes
 // an S value raw, and one write holds a whole page, so a cut there would drop
-// the rest of the page without an error (P12 review R-S4-1). In JSON and the
+// the rest of the page without an error. In JSON and the
 // table, rows escape the byte; in every non-default format, text parts
 // (status lines, service error text: the Renderer's own bytes) are written
-// whole, NUL included (P12 review N18).
+// whole, NUL included.
 void write_and_flush(std::FILE* f, std::string_view text, bool stop_at_nul) {
     if (stop_at_nul) {
         text = text.substr(0, text.find('\0'));
@@ -128,7 +128,7 @@ void RetryLineWriter::on_retry(const ddbsh::RetryEvent& event) {
 std::optional<std::string> resolve_ca_bundle(const std::optional<std::string>& flag_value,
                                              const char* env_value,
                                              const std::optional<std::string>& profile_value) {
-    // Precedence (D-P8-2): flag > env > profile > none. An empty value from any
+    // Precedence: flag > env > profile > none. An empty value from any
     // source does not count as "set".
     if (flag_value.has_value() && !flag_value->empty()) {
         return *flag_value;
@@ -156,10 +156,10 @@ bool is_terminator_line(std::string_view trimmed, const Terminator& term) {
 // was consumed.
 //
 // NB (collision): the engine currently has no SET command (DynamoDB ddbsh never
-// had one, and the 2b scope excludes it), so intercepting `set terminator` at
-// the CLI is unambiguous today. If a future engine SET statement is added, the
-// CLI must disambiguate this directive from it.
-// TODO(phase-N): revisit if an engine-level SET command is introduced.
+// had one), so intercepting `set terminator` at the CLI is unambiguous today.
+// If a future engine SET statement is added, the CLI must disambiguate this
+// directive from it.
+// TODO: revisit if an engine-level SET command is introduced.
 bool try_set_terminator_directive(std::string_view trimmed, Terminator& term) {
     std::size_t p = 0;
     const auto next_token = [&](std::size_t& pos) -> std::string_view {
@@ -192,8 +192,8 @@ bool try_set_terminator_directive(std::string_view trimmed, Terminator& term) {
     return true;
 }
 
-// Recognize `set output <format>` / `set json-flavor <flavor>` (P12,
-// D-P12-26), like `set terminator`: only at the start of a batch, as a
+// Recognize `set output <format>` / `set json-flavor <flavor>`, like
+// `set terminator`: only at the start of a batch, as a
 // standalone line. The same SET-collision note applies (see above).
 bool try_set_output_directive(std::string_view trimmed, ddbsh::render::FormatOptions& options,
                               std::string& error) {
@@ -262,7 +262,7 @@ BatchStatus run_batch(ddbsh::Session& session, const ddbsh::render::Renderer& re
             continue;
         }
         // A successful command run() RESETS the last-executed status to OK,
-        // matching the oracle's retval overwrite (arch §3).
+        // matching the oracle's retval overwrite.
         status.last_error = false;
         if (stmt.kind() == ddbsh::StatementKind::quit) {
             status.quit = true;
@@ -306,7 +306,7 @@ int run_source(ddbsh::Session& session, const ddbsh::render::Renderer& renderer,
     // The exit code tracks the LAST EXECUTED statement across the WHOLE source
     // (the original's single run loop spans every statement, not a batch), with
     // last-executed-statement semantics: every executed command overwrites it,
-    // so a success after a failure exits 0 (2h-3). nullopt => nothing executed
+    // so a success after a failure exits 0. nullopt => nothing executed
     // (only parse errors / empty input) => exit 0.
     std::optional<bool> last_error;
 
@@ -361,9 +361,9 @@ int run_source(ddbsh::Session& session, const ddbsh::render::Renderer& renderer,
         buffer += *line;
     }
 
-    // EOF always flushes the remaining buffer (the ratified EOF-is-a-terminator
-    // rule): an incomplete tail becomes a syntax error, a complete statement
-    // without a trailing ';' is accepted (arch §4).
+    // EOF always flushes the remaining buffer (EOF is always a terminator):
+    // an incomplete tail becomes a syntax error, a complete statement without
+    // a trailing ';' is accepted.
     bool stop = false;
     flush(stop);
     return last_error.value_or(false) ? 1 : 0;

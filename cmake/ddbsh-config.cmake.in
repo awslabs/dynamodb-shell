@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# ddbsh-config.cmake — the installed find_package(ddbsh) package config (D6).
+# ddbsh-config.cmake — the installed find_package(ddbsh) package config.
 #
 # Always defines the SDK-free engine target ddbsh::ddbsh. When the package was
 # built with DDBSH_BUILD_AWS=ON it ALSO defines the AWS-backed client component
@@ -20,7 +20,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/ddbsh-targets.cmake")
 
 # The optional AWS-backed client component. Present only when the package was
 # built with the AWS component; its imported target links the AWS SDK, so
-# resolve AWSSDK first (same components the component links — D1/Q2).
+# resolve AWSSDK first (the same components the component links).
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/ddbsh-aws-targets.cmake")
     find_dependency(AWSSDK COMPONENTS dynamodb sts iam)
     # The AWS SDK core imported target's interface links ZLIB::ZLIB but

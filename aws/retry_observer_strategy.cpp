@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // retry_observer_strategy.cpp — ObservingRetryStrategy and RetryOperationScope
-// (P12, D-P12-18; see retry_observer_strategy.hpp for the SDK call order this
-// relies on).
+// (see retry_observer_strategy.hpp for the SDK call order this relies on).
 
 #include "retry_observer_strategy.hpp"
 
@@ -73,7 +72,7 @@ long ObservingRetryStrategy::CalculateDelayBeforeNextRetry(
     const long delay_ms = inner_->CalculateDelayBeforeNextRetry(error, attemptedRetries);
     // Record only. The SDK calls this on every failed attempt, including ones
     // it will not retry, so raising the event here would report retries that
-    // never happen (the principal's D-P12-18 amendment).
+    // never happen.
     t_pending = PendingDelay{this, attemptedRetries, delay_ms};
     return delay_ms;
 }

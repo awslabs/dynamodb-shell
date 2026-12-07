@@ -1,14 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// json_reader.hpp — a compact, SDK-free JSON reader internal to ddbsh-wire
-// (P6b). The P6a codec ships a bespoke JSON *writer* (it must reproduce the AWS
+// json_reader.hpp — a compact, SDK-free JSON reader internal to ddbsh-wire.
+// The request codec ships a bespoke JSON *writer* (it must reproduce the AWS
 // SDK's cJSON byte formatting); the response parser needs the inverse — turn a
 // response body string into a value tree it can walk. This is that reader.
 //
-// WHY HAND-WRITTEN (D-P6b-1). A third-party JSON library (nlohmann, RapidJSON)
-// would add a dependency and WASM binary weight for a job this small, and P6a
-// already committed to a hand-written emitter for the same reasons (P6-02 O-5).
+// WHY HAND-WRITTEN. A third-party JSON library (nlohmann, RapidJSON) would add
+// a dependency and WASM binary weight for a job this small, and the request
+// codec already uses a hand-written emitter for the same reasons.
 // A ~200-line reader keeps ddbsh-wire dependency-free and lean on every
 // platform. A vendored single-header reader is a drop-in behind this same
 // interface if ever preferred.
@@ -28,7 +28,7 @@
 //
 // OBJECT KEY ORDER is preserved as encountered (a vector<pair> DOM), so the
 // parser can feed a ValueMap in response order (the Renderer sorts item keys at
-// format time, arch §9, so object order does not affect output).
+// format time, so object order does not affect output).
 
 #ifndef DDBSH_WIRE_JSON_READER_HPP
 #define DDBSH_WIRE_JSON_READER_HPP

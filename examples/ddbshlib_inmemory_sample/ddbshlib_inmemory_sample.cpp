@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// ddbshlib_inmemory_sample.cpp — the OFFLINE embedding sample (P4d, D29).
+// ddbshlib_inmemory_sample.cpp — the OFFLINE embedding sample.
 //
 // The in-memory counterpart to ddbshlib_sample.cpp: it drives the SAME
 // embedding API (ddbsh::Connection / Results / Row / Cell) against a genuine

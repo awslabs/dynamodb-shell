@@ -1,6 +1,6 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
-"""``libddbsh`` is another name for the ``ddbsh`` package (D-P13-4).
+"""``libddbsh`` is another name for the ``ddbsh`` package.
 
 ``import libddbsh`` gives the same objects as ``import ddbsh``; the two names
 can be mixed in one program. New code should use ``ddbsh``.
