@@ -120,8 +120,7 @@ struct WriteOutcome {
 /// "GetItem", "Query", "Scan", "PutItem", "CreateTable", "DescribeTable").
 /// `body` is the client's raw serialized request (the SDK's SerializePayload()
 /// for AwsDDBClient, the wire codec for WireClient; tab-indented JSON) — the
-/// serialization contract, produced at the adapter where the request is built;
-/// the engine never inspects it.
+/// serialization contract, produced at the adapter where the request is built.
 /// `format` selects the Renderer transform the original applied for that call:
 ///   * `pretty`  — explain_string (tab -> 3 spaces): the multi-line
 ///     `ApiName({\n   "k":   "v"\n})` block used for most requests.

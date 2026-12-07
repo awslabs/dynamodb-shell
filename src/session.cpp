@@ -520,7 +520,7 @@ Result<std::optional<SelectRowCursor>> open_select_cursor_for(Session& session,
     }
     // An unbound `?` marker must not reach the lazy SELECT cursor either (it
     // would serialize a bogus request); reject it here as the execute overloads
-    // do. Prepared SELECTs are resolved before reaching this path.
+    // do.
     if (count_param_markers(*stmt.ast()) > 0) {
         return fail(Errc::unbound_parameter,
                     "statement has unbound parameter marker(s); use prepare() and bind()");

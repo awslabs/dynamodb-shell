@@ -24,7 +24,7 @@
 # The compiler is NOT hardcoded (choose via CMakePresets or -DCMAKE_CXX_COMPILER).
 # C++23 is required for std::expected.
 #
-# NOTE: the reimplementation owns the whole tree (include/ src/ cli/ tests/).
+# NOTE: the reimplementation owns the whole tree.
 # The original C++11 ddbsh engine — the fidelity oracle — is not in the
 # working tree; it is preserved in git history under the v0.8.1 tag
 # (`git show v0.8.1:ddbsh/<path>`) and, as fixed after v0.8.1, at 7dba487,

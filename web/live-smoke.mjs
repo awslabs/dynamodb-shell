@@ -72,7 +72,7 @@ try {
     check(r.ok && r.stdout === "{pk: 1, rk: 1, v: a}\n{pk: 1, rk: 2, v: b}\n", "Query-selecting SELECT", show(r));
 
     {
-        // The page's path: the same text as run(), as events.
+        // The page's path, as events.
         const evs = [];
         let s = session.runStreaming(`select * from ${table} where pk = 1; select * from no_such_table_${process.pid};`,
             {}, (ev) => evs.push(ev));

@@ -98,8 +98,7 @@ add_test(NAME iexp-alter-ttl COMMAND ddbshtest -q -T ${RD}/iexp-alter-ttl.exp -c
 # HASH (a, b, c) and composite RANGE (d, e).
 #
 # The Query-vs-Scan matrix this pins: a
-# Query requires `=` on EVERY partition-key component; sort-key conditions form
-# a gap-free left-to-right prefix. A missing hash component demotes to Scan +
+# Query requires `=` on EVERY partition-key component. A missing hash component demotes to Scan +
 # FilterExpression.
 #   a = 3                              -> Scan  (partial composite hash)
 #   a = 3 and b = 4                    -> Scan  (partial composite hash)

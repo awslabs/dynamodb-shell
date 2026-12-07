@@ -1494,7 +1494,7 @@ Result<UpdateTimeToLiveOut> AwsDDBClient::update_time_to_live(const UpdateTimeTo
         // Compose the message the original logged on an UpdateTimeToLive
         // failure, without its `[file, line]` prefix: "Error updating TTL.
         // <ExceptionName>. <RequestId>.\n\t<Message>" (update_table_ttl.cpp
-        // logerror). Unpinned by golden (ipt/icd assert success paths).
+        // logerror). Unpinned by golden.
         const auto& err = outcome.GetError();
         std::string message = "Error updating TTL. " + std::string(err.GetExceptionName().c_str()) +
                               ". " + std::string(err.GetRequestId().c_str()) + ".\n\t" +
