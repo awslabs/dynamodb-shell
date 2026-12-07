@@ -4,7 +4,7 @@
 // aws_ddb_client.hpp — the AWS-backed IDDBClient adapter (the ddbsh-aws
 // component, alias ddbsh::aws).
 //
-// SDK BOUNDARY (D5): this header REQUIRES the AWS SDK for C++ — it includes
+// SDK BOUNDARY: this header REQUIRES the AWS SDK for C++ — it includes
 // <aws/dynamodb/DynamoDBClient.h> and only compiles where the SDK's include
 // paths are present. It is deliberately NOT one of the SDK-free engine headers:
 // everything under include/ddbsh/*.hpp is SDK-free; everything under
@@ -13,17 +13,16 @@
 // ready-made AWS client links ddbsh::aws and includes this.
 //
 // This is the SOLE place ddbsh::Value/request structs meet
-// Aws::DynamoDB::Model::* (D11). It owns the real DynamoDBClient and translates
-// each engine request into an SDK request and each SDK response back into the
-// library's SDK-free structs. All in-scope ops are implemented: the
-// control-plane ops (create_table / delete_table / describe_table /
-// describe_time_to_live / describe_continuous_backups /
-// describe_table_replica_auto_scaling / list_tables), the ACTIVE/gone waiters,
-// and the data-plane ops (get_item / query / scan / put_item) with full
+// Aws::DynamoDB::Model::*. It owns the real DynamoDBClient and translates each
+// engine request into an SDK request and each SDK response back into the
+// library's SDK-free structs. It implements every IDDBClient operation: the
+// data plane (items, queries, scans, vector search, transactions), the control
+// plane (tables, TTL, backups, point-in-time recovery, limits, replica
+// auto-scaling, table listing) and the ACTIVE/gone waiters, with full
 // ddbsh::Value <-> Aws::AttributeValue translation. It also serves EXPLAIN via
 // explain_request(), which serializes the exact SDK request each op would send
-// (SerializePayload) without issuing it (P2a-03 §4.3). It is the single, shared
-// AWS translation used by BOTH the CLI and external embedders.
+// (SerializePayload) without issuing it. It is the single, shared AWS
+// translation used by BOTH the CLI and external embedders.
 
 #ifndef DDBSH_AWS_AWS_DDB_CLIENT_HPP
 #define DDBSH_AWS_AWS_DDB_CLIENT_HPP
@@ -51,13 +50,13 @@ public:
     /// @param endpoint  endpoint override (empty => regional endpoint).
     AwsDDBClient(const std::string& region, const std::string& endpoint);
 
-    /// Full-configuration ctor used by ddbsh::aws::open (R-P4d-3). The caller's
+    /// Full-configuration ctor used by ddbsh::aws::open. The caller's
     /// `base_config` is the BASE the SDK client builds on (timeouts, retry
     /// strategy, max connections, proxy, …); ddbsh overlays region/endpoint
-    /// (non-empty wins) and ALWAYS sets the ddbsh user-agent last (D25), so the
+    /// (non-empty wins) and ALWAYS sets the ddbsh user-agent last, so the
     /// service still sees "ddbsh - version X.Y[.Z]" regardless of the caller's
     /// config. `waiter_timeout` caps how long the CREATE/DROP ACTIVE/gone
-    /// waiters poll (a poll-loop budget, SDK-free in nature — D27); nullopt
+    /// waiters poll (a poll-loop budget, SDK-free in nature); nullopt
     /// preserves the original's unbounded backoff loop byte-for-byte. `profile`
     /// (non-empty) resolves credentials from that named profile instead of the
     /// default chain.
@@ -69,13 +68,13 @@ public:
     ~AwsDDBClient() override;
 
     /// Rebuild the underlying SDK client for a new region/endpoint, mirroring
-    /// the original reconnect() (arch §3/§7). Credentials re-resolve through the
-    /// SDK default chain (which honors AWS_PROFILE + role_arn/source_profile
-    /// AssumeRole), so a cross-region or cross-account CONNECT switches both the
-    /// endpoint and the credentials, as the original did (B11/B12, D-2j-10).
-    /// Returns success; constructing the client performs no network I/O (no
-    /// liveness probe — open question #1, default: omit the original's
-    /// post-reconnect ListTables, which is not observable in the goldens).
+    /// the original reconnect(). Credentials re-resolve through the SDK default
+    /// chain (which honors AWS_PROFILE + role_arn/source_profile AssumeRole), so
+    /// a cross-region or cross-account CONNECT switches both the endpoint and
+    /// the credentials, as the original did. Returns success; constructing the
+    /// client performs no network I/O (no liveness probe: the original's
+    /// post-reconnect ListTables is omitted, since it is not observable in the
+    /// goldens).
     Result<void> connect(const std::string& region, const std::string& endpoint) override;
 
     Result<GetItemOut> get_item(const GetItemIn&) override;
@@ -112,12 +111,12 @@ public:
     Result<void> wait_for_table_active(const std::string& table_name) override;
     Result<std::string> explain_request(const ExplainRequest&) override;
 
-    /// SHOW CONNECTION descriptor (phase 6f, D-P6f-9): the AWS SDK binding.
+    /// SHOW CONNECTION descriptor: the AWS SDK binding.
     /// The transport is the AWS SDK for C++ calling DynamoDB directly (no wire
     /// proxy); the session reports the region/endpoint separately.
     std::string connection_descriptor() const override;
 
-    /// Register the retry observer (P12, D-P12-18). rebuild() wraps the SDK
+    /// Register the retry observer. rebuild() wraps the SDK
     /// client's RetryStrategy (the caller's base_config retryStrategy when set,
     /// else the SDK default) in a decorator that raises one RetryEvent per
     /// retry the SDK decides to make, before it sleeps. The registration lives
@@ -128,22 +127,22 @@ public:
 private:
     // Construct (or replace) the underlying SDK client for a region/endpoint.
     // Shared by the ctor and connect() so both resolve credentials/endpoint the
-    // same way (D-2j-10). Applies base_config_ (if any) as the base, overlays
+    // same way. Applies base_config_ (if any) as the base, overlays
     // region/endpoint/user-agent, and honors profile_ for credentials.
     void rebuild(const std::string& region, const std::string& endpoint);
 
     std::unique_ptr<Aws::DynamoDB::DynamoDBClient> client_;
-    std::optional<Aws::Client::ClientConfiguration> base_config_;  // caller's base (R-P4d-3)
-    std::optional<std::chrono::milliseconds> waiter_timeout_;      // waiter poll budget (D27)
+    std::optional<Aws::Client::ClientConfiguration> base_config_;  // caller's base
+    std::optional<std::chrono::milliseconds> waiter_timeout_;      // waiter poll budget
     std::string profile_;                                          // explicit credential profile
     // The retry-observer registration shared with every decorator rebuild()
-    // installs (P12). Held by shared_ptr so a strategy the SDK still holds
+    // installs. Held by shared_ptr so a strategy the SDK still holds
     // never points into a destroyed client. Opaque here: the decorator is the
     // component's internal aws/retry_observer_strategy.hpp.
     std::shared_ptr<detail::RetryObserverSlot> retry_slot_;
 };
 
-/// Read the `ca_bundle` setting from the resolved AWS config profile (D-P8-1/3).
+/// Read the `ca_bundle` setting from the resolved AWS config profile.
 ///
 /// The AWS SDK for C++ (1.11.916, the version ddbsh links) does NOT populate
 /// ClientConfiguration.caFile from a profile's `ca_bundle` key on its own — the
@@ -152,19 +151,19 @@ private:
 /// config file, where `aws configure set ca_bundle --profile <p>` writes it, NOT
 /// the credentials file). This is the lowest-precedence CA-bundle source: the
 /// CLI passes the result to ddbsh::cli::resolve_ca_bundle beneath the
-/// `--ca-bundle` flag and the `AWS_CA_BUNDLE` environment variable (D-P8-2).
+/// `--ca-bundle` flag and the `AWS_CA_BUNDLE` environment variable.
 ///
-/// The profile honored is the SAME one the credentials resolve from (D-P8-3):
+/// The profile honored is the SAME one the credentials resolve from:
 /// `explicit_profile` when non-empty, else `AWS_PROFILE`, else
 /// `AWS_DEFAULT_PROFILE`, else `"default"`.
 ///
 /// @param explicit_profile  an explicitly selected profile (e.g. an embedder's
 ///                          OpenOptions profile); nullopt/empty => env/default.
-/// @return the profile's `ca_bundle` value (assigned to caFile verbatim — no `~`
-///         expansion, D-P8-4), or nullopt when the key is absent/empty.
+/// @return the profile's `ca_bundle` value (assigned to caFile verbatim, with no
+///         `~` expansion), or nullopt when the key is absent/empty.
 /// @note Requires Aws::InitAPI to have run (the SDK config cache). An isolated
 ///       test pointing AWS_CONFIG_FILE at a temp file must set it BEFORE InitAPI
-///       or call Aws::Config::ReloadCachedConfigFile() after writing it (D-P8-5).
+///       or call Aws::Config::ReloadCachedConfigFile() after writing it.
 std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& explicit_profile);
 
 }  // namespace ddbsh::aws

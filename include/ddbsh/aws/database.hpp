@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// database.hpp — the one-object AWS-backed embedding entry point (P4d, D2/D3).
+// database.hpp — the one-object AWS-backed embedding entry point.
 //
 // `ddbsh::aws::open(region)` returns a ready-to-use Database: it resolves
 // region/endpoint/credentials, manages the AWS SDK lifecycle internally
@@ -15,7 +15,7 @@
 //     for (const ddbsh::Row& r : *db->query("select * from t;"))
 //         use(r.get_string("title"));
 //
-// SDK BOUNDARY (D26 / D-P4d-13): this is the SDK-dependent zone — it includes
+// SDK BOUNDARY: this is the SDK-dependent zone — it includes
 // <aws/core/client/ClientConfiguration.h> for the client-config passthrough.
 // The SDK-free engine handle (ddbsh/connection.hpp) never sees an Aws:: type;
 // the config is consumed here, before the Connection is built over the client.
@@ -37,7 +37,7 @@
 namespace ddbsh::aws {
 
 /// Options for open(). The two convenience overloads cover the common cases;
-/// the struct form adds the full client-configuration passthrough (R-P4d-3).
+/// the struct form adds the full client-configuration passthrough.
 struct OpenOptions {
     std::string region;                  ///< "" => SDK default region resolution
     std::string endpoint;                ///< "" => regional endpoint (no override)
@@ -46,10 +46,10 @@ struct OpenOptions {
     /// Full SDK client configuration (timeouts, retry strategy, max
     /// connections, proxy, …). When set, it is the BASE the AWS client builds
     /// on; ddbsh overlays region/endpoint and always the ddbsh user-agent
-    /// (D24/D25). Unset => a default-constructed ClientConfiguration.
+    /// string. Unset => a default-constructed ClientConfiguration.
     std::optional<Aws::Client::ClientConfiguration> client_config;
 
-    /// Poll-loop budget for the CREATE/DROP ACTIVE/gone waiters (D27). This is
+    /// Poll-loop budget for the CREATE/DROP ACTIVE/gone waiters. This is
     /// a loop-iteration bound, distinct from an SDK per-request timeout (set
     /// that via client_config). Unset => the original's unbounded backoff loop.
     std::optional<std::chrono::milliseconds> waiter_timeout;

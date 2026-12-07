@@ -5,21 +5,20 @@
 //
 // Session::parse(text) -> Result<Statement>; Session::execute(const
 // Statement&) -> Result<ExecOutcome>. A Statement OWNS its parsed AST and holds
-// NO pointer into scanner/parser memory (P2a-02 §7.2): all grammar fragments
+// NO pointer into scanner/parser memory: all grammar fragments
 // are moved out of the parse into the AST, so a Statement outlives the
 // per-parse flex/bison handles.
 //
-// Ownership model (P2a-02 §4.2): the Statement owns the command/AST by
+// Ownership model: the Statement owns the command/AST by
 // std::unique_ptr inside a PIMPL (engine::ParsedStatement). This keeps the
-// public header SDK-free and free of flex/bison types (D11); the full AST node
+// public header SDK-free and free of flex/bison types; the full AST node
 // types live in the engine-internal header src/parser/ast.hpp. The public
 // surface is just kind()/explain() plus a library-internal AST accessor the
 // executor uses. Statement is move-only (it owns a unique_ptr).
 //
-// 2b scope: the grammar builds the owning AST for the control/DDL/show command
-// families ported so far (empty, SHOW VERSION, QUIT, CONNECT, SHOW TABLES,
-// DESCRIBE, DROP TABLE). CREATE TABLE / INSERT / SELECT and their EXPLAIN land
-// in subsequent W2/W3 commits on this same model.
+// The grammar builds this owning AST for every command listed in
+// StatementKind below; an EXPLAIN prefix is a flag on the Statement
+// (explain()).
 
 #ifndef DDBSH_STATEMENT_HPP
 #define DDBSH_STATEMENT_HPP
@@ -32,12 +31,12 @@ namespace engine {
 struct ParsedStatement;  // defined in src/parser/ast.hpp (engine-internal)
 }
 
-/// The kind of statement parsed. Derived from the owned AST node; grows into
-/// the full command catalog as families port.
+/// The kind of statement parsed, derived from the owned AST node: one value
+/// per command.
 enum class StatementKind {
     empty,              ///< blank / comment-only / bare-';' input
     show_version,       ///< SHOW VERSION
-    show_connection,    ///< SHOW CONNECTION — report the running composition (phase 6f)
+    show_connection,    ///< SHOW CONNECTION — report the running composition
     quit,               ///< QUIT
     connect,            ///< CONNECT <region> [WITH ENDPOINT <endpoint>]
     show_tables,        ///< SHOW TABLES [BRIEF] [LIKE <template>]
@@ -82,7 +81,7 @@ public:
     /// The kind of command this statement carries (empty if default-built).
     StatementKind kind() const;
 
-    /// True when the EXPLAIN prefix was present (arch §7); EXPLAIN prints the
+    /// True when the EXPLAIN prefix was present; EXPLAIN prints the
     /// serialized API request(s) instead of executing.
     bool explain() const;
 
@@ -95,7 +94,7 @@ public:
     /// Mutable library-internal accessor to the owned AST (nullptr for the
     /// empty statement). Not part of the embedder-facing API surface; the
     /// prepared-statement facility uses it to resolve `?` parameter markers in
-    /// place before execution (D-P5-2). Borrowed, non-owning, valid for this
+    /// place before execution. Borrowed, non-owning, valid for this
     /// Statement's lifetime.
     engine::ParsedStatement* ast() noexcept { return ast_.get(); }
 

@@ -3,13 +3,13 @@
 //
 // value.hpp — the library's SDK-free DynamoDB attribute-value mirror.
 //
-// D11: public headers must not reference Aws:: types. The engine carries its
+// Public headers must not reference Aws:: types. The engine carries its
 // own recursive Value so the Renderer can format results (and the parser can
 // build request items) without the AWS SDK. The CLI-side AwsDDBClient adapter
 // is the sole place Aws::DynamoDB::Model::AttributeValue <-> ddbsh::Value
 // translation happens.
 //
-// Fidelity note (P2a-03 §3): numeric values (N) are stored as their EXACT
+// Fidelity note: numeric values (N) are stored as their EXACT
 // string, never parsed to double, preserving DynamoDB arbitrary numeric
 // precision and the original's bare-number byte output.
 
@@ -28,7 +28,7 @@ struct Value;
 using ValueList = std::vector<Value>;
 
 /// A DynamoDB map (M): key/Value pairs kept in insertion (parse/response)
-/// order. The Renderer sorts keys alphabetically at format time (arch §9); the
+/// order. The Renderer sorts keys alphabetically at format time; the
 /// model keeps source order so the adapter stays trivial.
 using ValueMap = std::vector<std::pair<std::string, Value>>;
 
@@ -43,7 +43,7 @@ struct Value {
     ValueMap map;                  ///< M
     std::vector<std::string> set;  ///< SS / NS / BS
 
-    /// Prepared-statement parameter marker (engine facility, D-P5-2). When > 0
+    /// Prepared-statement parameter marker (engine facility). When > 0
     /// this Value is an UNRESOLVED positional parameter — the Nth `?` (1-based
     /// by appearance in the SQL text) — NOT a concrete value; it is replaced by
     /// a bound Value before the statement executes. 0 (the default) means an
@@ -84,7 +84,7 @@ struct Value {
     /// A binary (B) value. `base64` is the standard-base64 encoding of the raw
     /// bytes (the same on-the-wire form the AWS adapter base64-decodes and that
     /// the item renderer / serializer carry). Mirrors how a B value read back
-    /// from DynamoDB is stored (arch §9 / aws_ddb_client.cpp).
+    /// from DynamoDB is stored (aws_ddb_client.cpp).
     static Value binary_value(std::string base64) {
         Value out;
         out.type = Type::B;

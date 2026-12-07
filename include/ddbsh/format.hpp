@@ -1,19 +1,19 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// format.hpp — selectable output formats: JSON, CSV and a text table (P12).
+// format.hpp — selectable output formats: JSON, CSV and a text table.
 //
 // The Renderer (renderer.hpp) produces ddbsh's own output, byte for byte the
 // original's. This header adds the opt-in formats a customer can choose
-// instead (D-P12-4, tenet 8): JSON in two flavors (plain values, or the
-// DynamoDB-typed `{"N": "1"}` encoding), RFC 4180 CSV, and a MySQL-style text
-// table drawn with `+`, `-` and `|`. Without a choice the format is
+// instead, leaving that default output unchanged: JSON in two flavors (plain
+// values, or the DynamoDB-typed `{"N": "1"}` encoding), RFC 4180 CSV, and a
+// MySQL-style text table drawn with `+`, `-` and `|`. Without a choice the format is
 // `standard`, which writes exactly what the Renderer writes.
 //
 // A format applies only to rows: the items of a SELECT, a read transaction and
 // RETURN VALUES, and the reports that have natural columns (SHOW TABLES, SHOW
 // BACKUPS, SHOW LIMITS). Every other output (status tokens, DESCRIBE, EXPLAIN,
-// HELP, errors) stays text in every format (D-P12-21). decompose() makes that
+// HELP, errors) stays text in every format. decompose() makes that
 // split: it turns one ExecOutcome into an ordered list of TextParts and
 // RowsParts.
 //
@@ -29,7 +29,7 @@
 // from too.
 //
 // Everything here is a pure function of its input or of the sink's own state:
-// no globals, no locale, no terminal, no AWS SDK (tenet 3).
+// no globals, no locale, no terminal, no AWS SDK.
 
 #ifndef DDBSH_FORMAT_HPP
 #define DDBSH_FORMAT_HPP
@@ -55,7 +55,7 @@ namespace ddbsh::render {
 enum class OutputFormat { standard, json, csv, table };
 
 /// How the JSON format encodes a value, and how CSV and table cells encode a
-/// nested map, list or set (D-P12-5, D-P12-7). `plain` writes JSON values
+/// nested map, list or set. `plain` writes JSON values
 /// (`{"pk": 1}`); `dynamodb` writes the AWS wire encoding (`{"pk": {"N": "1"}}`).
 enum class JsonFlavor { plain, dynamodb };
 
@@ -101,14 +101,14 @@ struct RowsPart {
     /// ordered, and a JSON element keeps that order instead of byte order.
     bool fixed_columns = false;
     /// An API page ended with this part. The table format prints its buffered
-    /// rows as one box here (D-P12-24).
+    /// rows as one box here.
     bool group_end = true;
 };
 
 /// One piece of an outcome, in output order.
 using OutputPart = std::variant<TextPart, RowsPart>;
 
-/// Split an outcome into its text and its rows (D-P12-21):
+/// Split an outcome into its text and its rows:
 ///   * SelectOutcome: its rows (always, even when empty, so an empty result
 ///     still opens a result set), then the `SELECT (...)` capacity line as
 ///     text when it carries one;
@@ -127,7 +127,7 @@ using OutputPart = std::variant<TextPart, RowsPart>;
 std::vector<OutputPart> decompose(const ExecOutcome& outcome);
 
 /// The column list of one result set for CSV, the table and the web's HTML
-/// table (design §4.6). Columns are only ever appended: they never reorder or
+/// table. Columns are only ever appended: they never reorder or
 /// disappear within a result set.
 class ColumnTracker {
 public:
@@ -181,8 +181,8 @@ std::string format_cell(const Value& value, JsonFlavor flavor);
 /// Which stream a piece of formatted output belongs on.
 enum class Stream { out, err };
 
-/// The open-result-set rule every formatter follows (design §4.2), for a front
-/// end that lays out rows itself (the browser's HTML table, P12 D-P12-25).
+/// The open-result-set rule every formatter follows, for a front end that lays
+/// out rows itself (the browser's HTML table).
 ///
 /// emit() splits each fragment with decompose() and calls the hooks in order:
 ///   * a RowsPart with no set open calls on_open(), then on_rows(); with a set

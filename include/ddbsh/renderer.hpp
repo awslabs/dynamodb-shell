@@ -3,15 +3,14 @@
 //
 // renderer.hpp — turns an ExecOutcome (or Error) into byte-exact output.
 //
-// The Renderer is the single place all formatting quirks live (P2a-03 §5):
+// The Renderer is the single place all formatting quirks live:
 // alpha-sorted item keys, the top-level ": " vs nested ":" asymmetry,
 // quote_if_required, TRUE/FALSE/NULL, EXPLAIN 3-space indent, status tokens.
 // It is a pure function of its input — no globals, no locale dependence, no
 // terminal — so it is fully unit-testable without a backend.
 //
-// 2a scope: renders StatusOutcome / ReportOutcome / EmptyOutcome and the error
-// path. Item/value/EXPLAIN formatting lands with the corresponding outcome
-// arms in 2d/2e.
+// It renders every ExecOutcome alternative (exec_outcome.hpp) and the error
+// path.
 
 #ifndef DDBSH_RENDERER_HPP
 #define DDBSH_RENDERER_HPP
@@ -28,10 +27,10 @@ namespace ddbsh::render {
 /// a bare "simple" string, a quote-if-required string (space/tab/`,`/`:`/
 /// newline/bracket/brace), a bare number, `TRUE`/`FALSE`, `NULL`, a `[..]`
 /// list, or a `{k:v}` nested map (keys alpha-sorted, no space after the nested
-/// colon) — arch §9. This is the SAME value formatter the Renderer uses for
+/// colon). This is the SAME value formatter the Renderer uses for
 /// item cells, exposed as a free function so an embedder building its own
 /// output over typed rows can render one value in a single call without
-/// reimplementing the Value::Type switch (D11). It is a pure function — no
+/// reimplementing the Value::Type switch. It is a pure function — no
 /// globals, no locale dependence, no terminal.
 std::string render_value(const Value& value);
 
@@ -43,7 +42,7 @@ public:
     std::string render(const ExecOutcome& outcome) const;
 
     /// The STDERR portion of a success outcome. Only a transaction's
-    /// diagnostics (the non-reducible-SELECT message, D-2d-6) use this channel;
+    /// diagnostics (the non-reducible-SELECT message) use this channel;
     /// every other outcome returns the empty string. The CLI writes render()
     /// to stdout and render_stderr() to stderr, so a transaction's `ABORT`
     /// (stdout) and its diagnostics (stderr) land on the right streams while
@@ -52,7 +51,7 @@ public:
     /// (itxt-2 stays exit 0).
     std::string render_stderr(const ExecOutcome& outcome) const;
 
-    /// Error path: byte-exact user-facing error string (tenet 5).
+    /// Error path: byte-exact user-facing error string.
     std::string render_error(const Error& error) const;
 };
 

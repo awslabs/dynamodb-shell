@@ -3,9 +3,9 @@
 //
 // error.hpp — the library's public error type.
 //
-// Part of the engine library's SDK-free public API surface (D11): no AWS SDK
+// Part of the engine library's SDK-free public API surface: no AWS SDK
 // type appears here. The library never throws across this boundary and never
-// calls exit()/abort()/assert() on caller- or data-derived conditions (D12);
+// calls exit()/abort()/assert() on caller- or data-derived conditions;
 // all such failures are carried by value in an Error and returned via
 // Result<T> (see result.hpp).
 
@@ -18,8 +18,7 @@
 namespace ddbsh {
 
 /// Categorical error code. The byte-exact user-facing string lives in
-/// Error::message (tenet 5); code is for programmatic dispatch (e.g. CLI exit
-/// codes). Extended per sub-phase as more command families land.
+/// Error::message; code is for programmatic dispatch (e.g. CLI exit codes).
 enum class Errc {
     parse_error,
     no_such_table,

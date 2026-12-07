@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// canned_transport.hpp — a scripted ddbsh::wire::Transport test double (P6b).
+// canned_transport.hpp — a scripted ddbsh::wire::Transport test double.
 //
 // The transport counterpart to tests/fake_ddb_client.hpp: it returns canned
 // response bodies so WireClient's serialize -> send -> parse pipeline can be
@@ -44,7 +44,7 @@ public:
         std::string body;
     };
 
-    /// A recorded on_connect() invocation (phase 6f, D-P6f-4).
+    /// A recorded on_connect() invocation.
     struct ConnectCall {
         std::string region;
         std::string endpoint;
@@ -63,11 +63,11 @@ public:
     /// The recorded calls, in order.
     [[nodiscard]] const std::vector<Call>& calls() const { return calls_; }
 
-    /// The recorded on_connect() calls, in order (phase 6f, D-P6f-4).
+    /// The recorded on_connect() calls, in order.
     [[nodiscard]] const std::vector<ConnectCall>& connects() const { return connects_; }
 
     /// Script the next on_connect() to fail, proving WireClient::connect
-    /// propagates the transport's control-request error (phase 6f).
+    /// propagates the transport's control-request error.
     void set_connect_error(Error error) {
         connect_error_ = std::move(error);
         has_connect_error_ = true;
@@ -76,7 +76,7 @@ public:
     /// Whether every scripted reply has been consumed.
     [[nodiscard]] bool drained() const { return replies_.empty(); }
 
-    /// Override the descriptor reported by SHOW CONNECTION (D-P6f-9), so a test
+    /// Override the descriptor reported by SHOW CONNECTION, so a test
     /// can prove WireClient delegates connection_descriptor() to its transport.
     void set_descriptor(std::string descriptor) { descriptor_ = std::move(descriptor); }
 
