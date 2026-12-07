@@ -38,7 +38,7 @@
 # ${RD} is the golden results dir; ${DATA} is the seed dir.
 #
 # WARNING: creates/loads/drops REAL DynamoDB tables (ddbsh_vec_<D>) on each run
-# (us-east-1). Each CREATE waits for the vector index to be ACTIVE (~30s).
+# (us-east-1).
 # Self-cleaning (each dimension drops its table before the next).
 
 # --- backend-free EXPLAIN of ALTER CREATE VSI (optional/empty attribute parens) ---

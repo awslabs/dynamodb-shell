@@ -8,8 +8,7 @@
 // retried with bounded exponential backoff + full jitter, below the IDDBClient
 // seam, reproducing the resilience the SDK-backed CLI got for free from the
 // SDK's default retry strategy. Real DynamoDB cannot be made to throttle on
-// demand, so these offline tests — not the real-DDB burst smoke — are the real
-// guard.
+// demand, so these offline tests are the real guard.
 //
 // A TestWireClient subclass overrides backoff_sleep (no-op: no real sleep in
 // CI), jitter_unit (deterministic timing), and lowers the attempt cap so

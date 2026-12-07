@@ -2087,7 +2087,7 @@ nowait_clause:
 
 void ddbsh::engine::Parser::error(const std::string& msg) {
     // Compose the user string "[line, col] syntax error at <lexeme>"
-    // (Driver::set_error adds the caret block).
+    // (Driver::set_error adds the caret block for a non-empty source line).
     // The bison message is kept verbose only so the
     // parser generates symbol_name() (used by the token-stream debug seam); the
     // user-facing base string the original emitted is simply "syntax error", so

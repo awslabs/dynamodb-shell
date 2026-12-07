@@ -46,9 +46,8 @@ namespace ddbsh::engine {
 /// mints alias prefixes (Session::next_alias_prefix), consumed in parse order
 /// by the sub-items that need one. When `explain` is true the one
 /// serialized batch request is emitted as an ExplainOutcome and the batch
-/// request is not sent (a rolled-back / pre-flight-aborted EXPLAIN emits
-/// ABORT). Returns
-/// success, or the Error that aborted the command (service cancellation).
+/// request is not sent. Returns success, or the Error that aborted the
+/// command.
 Result<void> execute_transact(const TransactCmd& cmd, IDDBClient& client,
                               const std::function<std::string()>& next_prefix, bool explain,
                               OutcomeSink& sink);

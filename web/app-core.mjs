@@ -42,7 +42,7 @@
 //   - THROTTLING_ERROR_CODES / isThrottlingError: which DynamoDB errors count
 //                             as throttling.
 //
-// No engine logic crosses into JS: the faithful shell text is produced
+// No engine logic crosses into JS: the shell text is produced
 // by the engine's Renderer; this module only arranges, prefixes, and bounds it
 // for presentation.
 

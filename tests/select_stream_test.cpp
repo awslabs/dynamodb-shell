@@ -5,8 +5,8 @@
 //
 // Exercises the streaming SELECT path (Session::execute(stmt, sink)) offline
 // via FakeDDBClient's canned multi-page reads:
-//   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded memory
-//     — the whole result is never buffered in the engine);
+//   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded
+//     memory);
 //   * empty pages are drained (capacity totalized; an all-empty result emits
 //     one empty fragment carrying the column hint);
 //   * consumed capacity is totalized across pages and emitted as a FINAL

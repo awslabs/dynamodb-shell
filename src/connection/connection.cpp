@@ -181,10 +181,10 @@ struct PreparedStatement::Impl {
     std::vector<std::optional<Value>> bindings;  ///< bindings[i] -> value bound to parameter i+1
     std::optional<Error> bind_error;             ///< first bind misuse, surfaced at exec/query
 
-    /// Write each bound Value into its AST slot in place, stopping at the first
-    /// unbound parameter, leaving the statement ready for the normal planner /
-    /// serializer. Re-callable: a re-execute rebinds and resolves
-    /// again over the same stable slots (the AST is not reallocated).
+    /// Write each bound Value into its AST slot in place; on success the
+    /// statement is ready for the normal planner / serializer. Re-callable: a
+    /// re-execute rebinds and resolves again over the same stable slots (the
+    /// AST is not reallocated).
     Result<void> resolve() {
         if (bind_error.has_value()) {
             return fail(*bind_error);

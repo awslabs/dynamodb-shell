@@ -311,9 +311,9 @@ TEST(SelectExec, SearchVectorsFilterAndProjectionAliased) {
 }
 
 // The vector-index inline filter forms (=, <>, !=, IN, <, <=, >, >=, BETWEEN,
-// attribute_exists, attribute_not_exists, AND, OR, NOT, parentheses) and a HASH
-// condition joined with AND. The planner passes the WHERE tree through
-// unvalidated; these pin the exact text and aliases it sends. The live goldens
+// attribute_exists, attribute_not_exists, AND, OR, NOT, parentheses). The
+// planner passes the WHERE tree through unvalidated; these pin the exact text
+// and aliases it sends. The live goldens
 // (vector-filters family) pin what the service does with each.
 TEST(SelectExec, SearchVectorsConditionOperators) {
     struct Case {

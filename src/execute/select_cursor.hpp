@@ -11,12 +11,12 @@
 //
 // Two consumers drain the same cursor:
 //   * the CLI / golden path (Session::execute(stmt, sink)) emits one
-//     SelectOutcome{page_items, nullopt} fragment per page (one empty fragment
-//     when no page has rows), then a final SelectOutcome{{}, capacity}
-//     fragment if the user asked for capacity — byte-identical in the default
-//     format to the old single SelectOutcome{all_items, capacity}
-//     because the Renderer emits item lines then (iff present) the one
-//     `SELECT (...)` line; and
+//     SelectOutcome{page_items, nullopt} fragment per non-empty page (one empty
+//     fragment when no page has rows), then a final SelectOutcome{{}, capacity}
+//     fragment if the user asked for capacity and the service returned any —
+//     rendered in the default format to the same bytes as one
+//     SelectOutcome{all_items, capacity} because the Renderer emits item lines
+//     then (iff present) the one `SELECT (...)` line; and
 //   * the embedding path (Results::next_row) pages lazily, iterating rows
 //     within each yielded page.
 //

@@ -3,9 +3,9 @@
 //
 // parse_test.cpp — grammar + owning-AST unit tests (no backend).
 //
-// Exercises Session::parse() for the control/DDL/show command families,
-// asserting the parsed AST node contents, the EXPLAIN flag, string unquoting,
-// and the parse-error string. These are pure parse-level checks
+// Exercises Session::parse(), asserting the parsed AST node contents, the
+// EXPLAIN flag, string unquoting, and the parse-error string. These are pure
+// parse-level checks
 // (execution is tested elsewhere), so they need no IDDBClient behavior; a
 // trivial FakeDDBClient satisfies the Session's borrowed-client contract.
 

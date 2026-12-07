@@ -9,7 +9,8 @@
 // update_table; on success it emits the `ALTER` status token. Unlike CREATE
 // (which prints its token even under EXPLAIN), the original ALTER prints the
 // serialized request inside the explaining() branch and ALTER only in the
-// other branch, so EXPLAIN carries NO trailing status.
+// other branch, so EXPLAIN carries NO trailing status (the redundant TTL
+// disable aside).
 //
 // The four oracle ALTER command classes split into four AST nodes sharing one
 // StatementKind::alter_table; this file handles the UpdateTable node

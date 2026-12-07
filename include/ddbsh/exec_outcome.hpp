@@ -85,7 +85,7 @@ struct SelectOutcome {
 /// similarity Score; the Renderer emits `show_item(item) score <n>` per row
 /// (`score <n>` alone for an empty item; the score as a trailing annotation
 /// OUTSIDE the item braces so it never collides with a real attribute name).
-/// Service order is similarity order and is preserved (goldens omit `-s`).
+/// Service order is similarity order and is preserved.
 /// `vector_capacity` is populated only when the user asked (RETURN CONSUMED
 /// CAPACITY); the Renderer then appends a vector-capacity summary line.
 struct VectorSearchOutcome {
@@ -191,10 +191,11 @@ struct MultiOutcome;  // defined below (recursive variant member)
 /// A transaction that did NOT return items: a terminal status (`ABORT`) plus
 /// optional stderr diagnostics. Read-transaction SUCCESS renders items via
 /// TransactReadOutcome and write-transaction SUCCESS renders `COMMIT` via
-/// StatusOutcome — so this arm carries only the ABORT cases:
+/// StatusOutcome — so this arm carries the ABORT cases:
 ///   * pre-flight abort (ROLLBACK terminator, a non-reducible inner SELECT, or
 ///     an inner write lacking a full key): emitted as success data, exit 0; and
-///   * service cancellation: emitted via the sink THEN the executor returns the
+///   * a failed transaction call (for example a service cancellation):
+///     emitted via the sink THEN the executor returns the
 ///     composed "Transaction failed. ..." Error (exit nonzero) — the ABORT
 ///     token on stdout precedes the CLI's stderr error render.
 /// `diagnostics` are byte-exact messages the CLI writes to STDERR (the

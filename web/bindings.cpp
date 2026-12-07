@@ -34,9 +34,7 @@
 //                                   (web/ddbsh-node.mjs) uses it.
 // run and runScript return RunResult.segments: the rendered stdout/stderr text
 // in emission order, so a consumer that merges the streams (the golden
-// runner's 2>&1) sees the same interleaving as the CLI. runStreaming delivers
-// the same text, in the same order, as events instead (in default, json, csv
-// and table).
+// runner's 2>&1) sees the same interleaving as the CLI.
 //
 // One free function: version() returns ddbsh::version() (CMake
 // project(VERSION), the string SHOW VERSION prints), which the page shows in
@@ -425,9 +423,7 @@ public:
     // a stderr event after that statement's output (and after the `end` of its
     // result set), and a trailing parse error last. `options` is
     // {output, jsonFlavor} as in runScript, plus the web-only output "html"
-    // (see HtmlEventSink). In `default`, `json`, `csv` and `table`, for text
-    // with no `go` or `set` directive lines, the text events concatenate to the
-    // bytes runScript returns for the same text and options. Returns
+    // (see HtmlEventSink). Returns
     // {ok, status} with empty text fields and no segments, so nothing is
     // delivered twice. A non-function `on_event` runs
     // nothing and returns status 1 with the reason in `stderr`; an unknown

@@ -4,9 +4,8 @@
 // wire_serialize_diff_test.cpp — the EXPLAIN-vs-wire differential gate.
 //
 // The SDK-free ddbsh::wire codec becomes a PRODUCTION serializer the live
-// browser transport depends on, so every byte it emits must match what the AWS
-// SDK would send. This test asserts, for a corpus covering every field and
-// every AttributeValue type of every data-plane op (and, further down,
+// browser transport depends on. This test asserts, for a corpus covering
+// every AttributeValue type and most fields of every data-plane op (and, further down,
 // the control-plane, backup/restore, transaction and vector ops), that
 //
 //     ddbsh::wire::serialize(in).body  ==  AwsDDBClient::explain_request(in)

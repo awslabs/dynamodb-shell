@@ -7,9 +7,6 @@
 // the root LogicalExpression (unique_ptr, RAII). The can_* probes drive the
 // GetItem/Query/Scan decision:
 //   * can_getitem    — base table only; EXACTLY the full key, nothing else.
-//   * can_query_table — exactly one PK equality (`=` or `NOT ... <>`,
-//                       referenced once) AND the whole clause is query_safe.
-//   * can_query_index — can_getitem || can_query_table (indexes never GetItem).
 //   * can_update_item / can_delete_item — full PK present; extra predicates
 //                       are tolerated (they become the ConditionExpression).
 //   * plan_query     — the generalized Query probe, which also splits a

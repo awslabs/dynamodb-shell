@@ -5,7 +5,8 @@
 //
 // PRIVATE engine header (not installed): it references the reentrant flex
 // scanner handle, which must never reach include/ddbsh/. One Driver instance
-// backs one Session::parse() or parse_batch() call: it owns the flex scanner
+// backs one Session::parse() or parse_batch() call (or one debug_lex() scan):
+// it owns the flex scanner
 // handle (via RAII init/destroy), carries the in-progress result and error
 // state, tracks scan position for error locations, and never outlives the
 // parse. No global
@@ -28,7 +29,7 @@ namespace ddbsh::engine {
 
 /// Per-parse state shared between the scanner, the generated parser, and the
 /// grammar actions. Constructed and destroyed entirely within one
-/// Session::parse() or parse_batch() call.
+/// Session::parse() or parse_batch() call, or one debug_lex() scan.
 class Driver {
 public:
     /// @param input  the whole command text to scan (borrowed for the parse).
@@ -106,7 +107,7 @@ public:
 
     /// Record a parse error. `message` is "syntax error"; this composes the
     /// user string `[line, col] message at <lexeme>` and appends the caret
-    /// block.
+    /// block when the source line is not empty.
     void set_error(const std::string& message);
 
     /// Record a SEMANTIC error from a grammar action with a VERBATIM message

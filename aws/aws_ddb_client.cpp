@@ -763,8 +763,7 @@ namespace {
 
 // Compose the transaction-failure message the original logged
 // (transact-read.hpp / transact-write.hpp): "Transaction failed. <name>.
-// <reqid>. <message>". itxt-11 asserts this via a regex. The Error is
-// Errc::service_error so the CLI exits nonzero.
+// <reqid>. <message>". itxt-11 asserts this via a regex.
 Error transact_failed_error(const Aws::Client::AWSError<Aws::DynamoDB::DynamoDBErrors>& err) {
     std::string name(err.GetExceptionName().c_str());
     std::string reqid(err.GetRequestId().c_str());

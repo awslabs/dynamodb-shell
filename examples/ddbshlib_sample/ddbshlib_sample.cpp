@@ -20,7 +20,7 @@
 //   DROP TABLE    -> wait gone (self-cleaning, via an RAII scope-guard)
 //
 // Each step's Result is checked (no unchecked deref) and a scope-guard drops
-// the uniquified table on every return after the CREATE succeeds.
+// the uniquified table on every error return after the CREATE succeeds.
 //
 // WARNING — THIS IS LIVE. It creates and deletes a REAL DynamoDB table and
 // writes/reads REAL items, incurring REAL (tiny) cost. Credentials/region
@@ -93,7 +93,8 @@ int main() {
     std::printf("Using region %s, table %s\n\n", region.c_str(), table.c_str());
 
     bool created = false;
-    // Teardown guard: drop the table on every return after the CREATE succeeds.
+    // Teardown guard: drop the table on every error return after the CREATE
+    // succeeds.
     ScopeGuard teardown{[&] {
         if (created) {
             std::printf("\n[teardown] dropping %s\n", table.c_str());

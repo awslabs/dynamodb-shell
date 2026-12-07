@@ -19,7 +19,8 @@
 //     partition-key equality (plus an optional sort-key predicate: =, <, <=, >,
 //     >=, begins_with, BETWEEN), and a scan of the whole table all work, except
 //     that a key lookup matches a number only when it is spelled the same way
-//     (1 vs 1.0; see value_key).
+//     (1 vs 1.0; see value_key), and distinct keys can collide when a key
+//     string contains `\x1f`.
 //   * FilterExpressions ARE evaluated. A query/scan
 //     applies the serialized FilterExpression the engine emits over its alias
 //     maps: comparisons (=, <>, <, <=, >, >=; `!=` arrives as `NOT (#a = :v)`),

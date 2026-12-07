@@ -90,9 +90,9 @@ usage() {
 }
 
 # --- Argument parsing -------------------------------------------------------
-# Optional --suite <label>; --full-engine forces the exit code to 0; all other
-# args pass through to ctest. -h / --help print the usage and exit 0 before
-# anything is built, echoed or written.
+# Optional --suite <label>; --full-engine forces the exit code to 0; an
+# argument the script does not recognize passes through to ctest. -h / --help
+# print the usage and exit 0 before anything is built, echoed or written.
 SUITE=""
 FULL_ENGINE=0
 # --live-sample (opt-in): additionally build + run the LIVE embedding tests —

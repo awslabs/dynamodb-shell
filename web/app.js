@@ -37,7 +37,7 @@
 //     outcome; nothing credential-related is stored, logged or put in the URL;
 //   * the textarea and "Use credentials" ship disabled in index.html, so a
 //     page whose script never runs never invites a paste; start() enables
-//     them only in a secure context (https:// or http://localhost),
+//     them only in a secure context (for example https:// or http://localhost),
 //     outside any frame, and when no other page's script opened this window
 //     (app-core credentialEnvironmentProblem).
 //     "Use credentials" checks again and fails closed;
