@@ -5,8 +5,7 @@
 # ddbsh never golden-tested HELP; except the three noted below, these goldens
 # were RECORDED FROM THE ORIGINAL ddbsh (`ddbshtest -R`, oracle build) and are
 # reproduced byte-for-byte by the reimplementation. HELP output is
-# fully deterministic and version-independent (the usage strings carry no
-# version), so no sort (-s) is used.
+# fully deterministic, so no sort (-s) is used.
 #
 # One test per HELP command FORM (each whole-command form is a distinct
 # command and is covered separately). The grammar's help_command production has

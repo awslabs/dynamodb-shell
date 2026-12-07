@@ -42,7 +42,7 @@
 #
 # Must not run concurrently with devtools/run-tests or devtools/run-web-golden
 # (all three take one exclusive lock where flock(1) is available): every
-# suite creates and drops the same ddbsh_test_* tables.
+# suite creates and drops the same fixed-name tables.
 #
 # WARNING: this talks to a real AWS account. create/insert/update/delete/drop
 # operate on real tables and data, incur real cost, and are irreversible. Use a

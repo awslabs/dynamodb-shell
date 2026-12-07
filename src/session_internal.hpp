@@ -6,7 +6,7 @@
 // PRIVATE engine header (not installed). It exposes the narrow access the
 // engine's own connection layer (src/connection/connection.cpp) needs to drive
 // a lazy SELECT cursor over a Session: the injected client and the next
-// per-statement alias prefix, plus a one-call helper that opens a streaming
+// alias prefix, plus a one-call helper that opens a streaming
 // cursor for a row SELECT. None of this is part of the public, SDK-free
 // embedder surface (ddbsh/session.hpp / ddbsh/connection.hpp); it lives here so
 // the public headers stay clean and the Session internals stay encapsulated
@@ -42,7 +42,7 @@ struct SessionAccess {
 ///   * an Error               — planning failed (e.g. table not found), exactly
 ///                              as the buffering path would have failed.
 /// On the cursor path it consumes one alias prefix from the session, matching
-/// the buffering path's per-statement prefix consumption so a mixed batch's
+/// the buffering path's prefix consumption so a mixed batch's
 /// EXPLAIN alias numbering is unchanged.
 Result<std::optional<SelectRowCursor>> open_select_cursor_for(Session& session,
                                                               const Statement& stmt);

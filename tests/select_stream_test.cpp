@@ -7,7 +7,8 @@
 // via FakeDDBClient's canned multi-page reads:
 //   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded memory
 //     — the whole result is never buffered in the engine);
-//   * empty pages are drained (capacity totalized, no spurious fragment);
+//   * empty pages are drained (capacity totalized; an all-empty result emits
+//     one empty fragment carrying the column hint);
 //   * consumed capacity is totalized across pages and emitted as a FINAL
 //     capacity-only fragment, only when the user asked (RETURN CONSUMED
 //     CAPACITY);

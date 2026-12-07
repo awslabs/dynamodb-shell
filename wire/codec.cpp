@@ -3,8 +3,9 @@
 //
 // codec.cpp — AWS JSON 1.0 request serialization (the ddbsh-wire component).
 //
-// Reproduces, byte-for-byte and SDK-free, what the AWS SDK adapter's
-// SerializePayload() emits for each request it serializes.
+// Reproduces, SDK-free, what the AWS SDK adapter's SerializePayload() emits for
+// each request it serializes, except the random ClientRequestToken the SDK adds
+// to TransactWriteItems and a string with an embedded NUL byte.
 // Two things determine those bytes and both are reproduced here:
 //
 //   1. FIELD ORDER + PRESENCE. The SDK serializes a request by calling its
@@ -81,7 +82,7 @@ Json make_bool(bool b) {
 }
 
 // A JSON number carrying a VERBATIM token string. The writer emits it unquoted.
-// Request bodies carry two number shapes: control-plane
+// Request bodies carry two number shapes:
 // integers (ReadCapacityUnits, Dimensions, TopK, Limit, …) and the one double,
 // RestoreDateTime. The token is produced by make_number_int / make_number_double
 // below, which reproduce the SDK's cJSON number formatting exactly.
@@ -160,9 +161,10 @@ void sort_members(Json& obj) {
 
 // ---- cJSON-faithful readable writer ----------------------------------------
 
-// cJSON's string escaping is exactly the engine's JSON string escaper
+// cJSON's string escaping matches the engine's JSON string escaper
 // (ddbsh::render::append_json_string, format.hpp): `"`, `\`, `\b \f \n \r \t`
-// by name, other control bytes as lowercase `\u00xx`, every other byte as is.
+// by name, other control bytes as lowercase `\u00xx`, every other byte as is,
+// except an embedded NUL byte, where cJSON's C-string input ends the string.
 // One escaper serves both the request bodies and the output formats.
 void write_string(const std::string& s, std::string& out) {
     ddbsh::render::append_json_string(out, s);
@@ -238,8 +240,9 @@ Json av(const Value& v) {
             // Emits v.s verbatim. This matches the SDK adapter (which base64-
             // decodes then re-encodes) ONLY for CANONICAL standard-base64 input.
             // Load-bearing assumption: every B value in the tree is already
-            // canonical (it originates from the parser or a response re-encode),
-            // so the adapter's round-trip is a no-op and bytes agree. The
+            // canonical (it comes from a response re-encode or from a bound
+            // parameter, which value.hpp requires to be standard base64), so
+            // the adapter's round-trip is a no-op and bytes agree. The
             // response parser passes the service's base64 through verbatim,
             // which is canonical. A new source of non-canonical base64 (raw
             // user-supplied B/BS, say) must canonicalize before this point, or the

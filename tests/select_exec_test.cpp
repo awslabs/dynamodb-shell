@@ -310,8 +310,7 @@ TEST(SelectExec, SearchVectorsFilterAndProjectionAliased) {
     EXPECT_EQ(req.expression_attribute_values[0].second.s, "news");
 }
 
-// Every SearchConditionExpression form the service documents for
-// vector-index inline filters (=, <>, !=, IN, <, <=, >, >=, BETWEEN,
+// The vector-index inline filter forms (=, <>, !=, IN, <, <=, >, >=, BETWEEN,
 // attribute_exists, attribute_not_exists, AND, OR, NOT, parentheses) and a HASH
 // condition joined with AND. The planner passes the WHERE tree through
 // unvalidated; these pin the exact text and aliases it sends. The live goldens

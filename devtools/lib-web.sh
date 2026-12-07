@@ -181,8 +181,8 @@ web_offline_gates() {
     fi
 
     # The upload commands exist twice by design: web/hosting/aws/deploy.sh
-    # runs them and docs/HOSTING.md shows them for copy-paste. Each sets
-    # the Content-Type browsers need, so the two copies must not drift apart.
+    # runs them and docs/HOSTING.md shows them for copy-paste. The two
+    # copies must not drift apart.
     echo "--- upload-command drift gate (deploy.sh vs docs/HOSTING.md) ---"
     upload_re='^aws (s3 sync|cloudfront create-invalidation) '
     deploy_cmds="$(grep -E "$upload_re" "$repo/web/hosting/aws/deploy.sh" || true)"
@@ -283,7 +283,7 @@ web_caller_arn() {
 # Hold an exclusive lock on <repo>/build-golden.lock for the rest of the
 # calling script so two golden runs (devtools/run-tests, run-web-golden,
 # run-python-golden) from this checkout do not overlap: they create and drop
-# the same ddbsh_test_* tables in one account. A run from another checkout
+# the same fixed-name tables in one account. A run from another checkout
 # does not see this lock. Uses flock(1) when available (Linux); elsewhere
 # prints a warning.
 web_golden_lock() {

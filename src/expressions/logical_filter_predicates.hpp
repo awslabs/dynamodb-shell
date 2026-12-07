@@ -7,7 +7,7 @@
 // PRIVATE engine header. SDK-free port of expressions/logical_in.hpp,
 // logical_contains.hpp, logical_attribute_type.hpp, logical_attribute_exists.hpp.
 // All four are ALWAYS FilterExpression / ConditionExpression content — never a
-// KeyConditionExpression — so each forces a Scan when applied to a key
+// KeyConditionExpression — so each makes a Query illegal when applied to a key
 // attribute (query_safe is false when lhs is pk/rk). attribute_not_exists is a
 // negated attribute_exists.
 

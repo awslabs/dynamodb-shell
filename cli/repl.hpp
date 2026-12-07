@@ -35,8 +35,8 @@ namespace ddbsh::cli {
 /// writer puts result bytes on `out` and diagnostics on `err`, flushing after
 /// every write, so a streaming command's output appears as its data arrives
 /// and a multi-row INSERT interleaves its written status tokens with a
-/// mid-batch error exactly as the original did. In the
-/// default format it writes exactly what the Renderer renders; `--output` and
+/// mid-batch error. In the default format it writes what the Renderer
+/// renders, up to an embedded NUL (below); `--output` and
 /// `set output` select another format. Both streams default to
 /// the process's stdout/stderr; tests pass temporary files.
 ///

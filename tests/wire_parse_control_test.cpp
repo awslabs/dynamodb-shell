@@ -6,12 +6,13 @@
 //
 // Hand-authored canonical AWS-JSON-1.0 response bodies asserted field-by-field
 // against the AWS adapter's documented response assembly (aws/aws_ddb_client.cpp,
-// the fidelity oracle): each `*HasBeenSet()` edge, the enum-NAME-string reads,
-// the epoch-seconds -> ISO-8601 datetime formatting, the token-only `parse_ack`
-// ops (success body ignored; `__type` -> mapped Error), and the malformed-body
-// failure paths. Datetimes are checked against epoch_to_iso8601 (the
-// same codec the parser uses — pinned independently by wire_datetime_test), so
-// this test proves the parser threads the timestamp, not the codec.
+// the fidelity oracle): the table-level `*HasBeenSet()` edges, the
+// enum-NAME-string reads, the epoch-seconds -> ISO-8601 datetime formatting, the
+// token-only `parse_ack` ops (success body ignored; `__type` -> mapped Error),
+// and the malformed-body failure paths. Datetimes are checked against
+// epoch_to_iso8601 (the same codec the parser uses — pinned independently by
+// wire_datetime_test), so this test proves the parser threads the timestamp, not
+// the codec.
 
 #include <optional>
 #include <string>

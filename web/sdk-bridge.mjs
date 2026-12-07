@@ -354,7 +354,8 @@ export function createSdkBridge({
     }
 
     // Validate CONNECT's region and optional endpoint. Returns
-    // {ok:true, endpoint} with the normalized origin, or {ok:false, reason}.
+    // {ok:true, endpoint} with the normalized origin ("" when none is given), or
+    // {ok:false, reason}.
     function checkTarget(r, endpoint) {
         if (typeof r !== "string" || !REGION_SHAPE.test(r) || !regionSet.has(r)) {
             return { ok: false, reason: `region ${r} is not a known AWS region for the browser edition` };

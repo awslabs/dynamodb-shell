@@ -15,9 +15,11 @@
 // library-first design).
 //
 // Scope and honest limitations (documented, not hidden):
-//   * Primary-key addressing is faithful: a get_item by full key, a query by a
+//   * Primary-key addressing: a get_item by full key, a query by a
 //     partition-key equality (plus an optional sort-key predicate: =, <, <=, >,
-//     >=, begins_with, BETWEEN), and a scan of the whole table all work.
+//     >=, begins_with, BETWEEN), and a scan of the whole table all work, except
+//     that a key lookup matches a number only when it is spelled the same way
+//     (1 vs 1.0; see value_key).
 //   * FilterExpressions ARE evaluated. A query/scan
 //     applies the serialized FilterExpression the engine emits over its alias
 //     maps: comparisons (=, <>, <, <=, >, >=; `!=` arrives as `NOT (#a = :v)`),

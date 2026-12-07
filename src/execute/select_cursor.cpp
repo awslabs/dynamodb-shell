@@ -49,18 +49,13 @@ Result<SelectRowCursor> open_select_cursor(const SelectCmd& cmd, IDDBClient& cli
 
 Result<const std::vector<ItemRow>*> SelectRowCursor::next_page() {
     // Loop until a non-empty page is produced or the source is exhausted.
-    // Every page (even an empty one) is totalized and rate-limited exactly as
+    // Every page (even an empty one) is totalized and rate-limited like
     // the original's do_query/do_scan loop; only non-empty pages are yielded so
     // the caller emits output solely for pages that carry rows (matching
     // "print each item as you read each page").
     while (more_) {
         // The ratelimit sleep owed for the previous page is taken here, at the
-        // start of the next fetch, not at the end of the previous page. The
-        // sleeps and their order against the API calls are the original's
-        // (do_query/do_scan: readlimit() after setting the next
-        // ExclusiveStartKey, before the next request); the difference is that
-        // the previous page has already been returned to the caller, and so
-        // emitted, before the sleep.
+        // start of the next fetch, not at the end of the previous page.
         if (throttle_pending_) {
             throttle_pending_ = false;
             limiter_->readlimit();

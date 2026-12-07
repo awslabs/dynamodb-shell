@@ -3,12 +3,12 @@
 //
 // driver.hpp — per-parse driver for the reentrant flex + bison C++ parser.
 //
-// PRIVATE engine header (not installed): it references the generated bison
-// header and the reentrant flex scanner handle, which must never reach
-// include/ddbsh/. One Driver instance backs one Session::parse() call:
-// it owns the flex scanner handle (via RAII init/destroy), carries the
-// in-progress result and error state, tracks scan position for error
-// locations, and never outlives the parse. No global
+// PRIVATE engine header (not installed): it references the reentrant flex
+// scanner handle, which must never reach include/ddbsh/. One Driver instance
+// backs one Session::parse() or parse_batch() call: it owns the flex scanner
+// handle (via RAII init/destroy), carries the in-progress result and error
+// state, tracks scan position for error locations, and never outlives the
+// parse. No global
 // scanner/parser state exists, so multiple Sessions parse concurrently without
 // interference.
 
@@ -27,7 +27,8 @@
 namespace ddbsh::engine {
 
 /// Per-parse state shared between the scanner, the generated parser, and the
-/// grammar actions. Constructed and destroyed entirely within parse().
+/// grammar actions. Constructed and destroyed entirely within one
+/// Session::parse() or parse_batch() call.
 class Driver {
 public:
     /// @param input  the whole command text to scan (borrowed for the parse).
@@ -103,9 +104,9 @@ public:
     /// Precondition: parse() returned true, so result_ holds a value.
     Statement release_result() { return std::move(result_.value()); }
 
-    /// Record a parse error. `message` is the bison error text ("syntax
-    /// error"); this composes the user string `[line, col] message
-    /// at <lexeme>`.
+    /// Record a parse error. `message` is "syntax error"; this composes the
+    /// user string `[line, col] message at <lexeme>` and appends the caret
+    /// block.
     void set_error(const std::string& message);
 
     /// Record a SEMANTIC error from a grammar action with a VERBATIM message

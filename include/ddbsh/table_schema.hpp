@@ -13,7 +13,7 @@
 //     these in namespace ddbsh::engine, so the grammar builds them while the
 //     command model stays SDK-free; and
 //   * the client seam — ddbsh::CreateTableIn (ddbsh/iddbclient.hpp) carries
-//     them to IDDBClient::create_table, which the CLI-side AwsDDBClient
+//     them to IDDBClient::create_table, which AwsDDBClient
 //     translates to Aws::DynamoDB::Model::CreateTableRequest.
 // Keeping one definition (rather than a duplicate per layer) avoids the
 // "two systems describing the same thing" smell while keeping the engine
@@ -145,10 +145,8 @@ struct Lsi {
 // SDK-free mirrors of the DynamoDB vector-index / SearchVectors types (AWS SDK
 // for C++ 1.11.916 model). A vector index lives alongside GSIs/LSIs on a table
 // but is read ONLY by the SearchVectors API (never GetItem/Query/Scan). These
-// are shared by the parse result (engine::CreateTableCmd / AlterTableCmd),
-// the client seam (ddbsh::CreateTableIn / UpdateTableIn), and the CLI adapter
-// which translates them to Aws::DynamoDB::Model::VectorIndex /
-// VectorIndexUpdate / SearchVectorsRequest.
+// are shared by the parse result (engine::CreateTableCmd / AlterTableCmd) and
+// the client seam (ddbsh::CreateTableIn / UpdateTableIn).
 
 /// Vector distance function (SDK VectorDistanceFunction: COSINE, DOT_PRODUCT,
 /// EUCLIDEAN). COSINE & EUCLIDEAN: lower score = more similar; DOT_PRODUCT:

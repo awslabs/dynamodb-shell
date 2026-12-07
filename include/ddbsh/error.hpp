@@ -18,7 +18,7 @@
 namespace ddbsh {
 
 /// Categorical error code. The user-facing string lives in
-/// Error::message; code is for programmatic dispatch (e.g. CLI exit codes).
+/// Error::message; code is for programmatic dispatch.
 enum class Errc {
     parse_error,
     no_such_table,

@@ -122,7 +122,7 @@ Result<std::string> WireClient::send_retrying(std::string_view operation, std::s
 std::chrono::milliseconds WireClient::retry_delay(unsigned attempt) {
     // Full jitter over an exponentially growing, capped ceiling: base
     // 50ms, doubling per attempt, capped at 1000ms; actual sleep is a uniform
-    // draw in [0, ceiling]. Full jitter de-synchronizes a burst (e.g. the
+    // draw in [0, ceiling). Full jitter de-synchronizes a burst (e.g. the
     // SHOW TABLES describe burst, which can be throttled), avoiding a
     // thundering herd.
     constexpr long long kBaseMs = 50;
@@ -402,8 +402,7 @@ Result<TableReplicaAutoScalingOut> WireClient::describe_table_replica_auto_scali
 
 void WireClient::backoff_sleep(std::chrono::milliseconds interval) {
 #if defined(__EMSCRIPTEN__)
-    // Asyncify yields to the browser event loop so the transport's fetch can
-    // make progress between polls.
+    // Asyncify yields to the browser event loop.
     emscripten_sleep(static_cast<unsigned int>(interval.count()));
 #else
     std::this_thread::sleep_for(interval);

@@ -1,14 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// alter_table_exec_test.cpp — ALTER TABLE execution tests (SET non-GSI, GSI
-// create/update/drop, SET TTL, SET PITR, REPLICA add/drop/update).
+// alter_table_exec_test.cpp — ALTER TABLE execution tests.
 //
 // Exercises the UpdateTable path offline via FakeDDBClient:
 //   * each SET clause (billing/throughput, warm, sse, stream, table class,
-//     deletion protection) builds the right UpdateTableIn, carrying ONLY the
-//     field(s) the clause provided (the rest stay nullopt so the adapter omits
-//     them);
+//     deletion protection) builds the right UpdateTableIn;
 //   * a successful UpdateTable renders the ALTER status token;
 //   * EXPLAIN renders one `UpdateTable(...)` block with NO trailing status
 //     token (contrast CREATE's "CREATE"); and
@@ -381,7 +378,7 @@ TEST(AlterTableExec, CombinedOnDemandBillingDropsGsiUpdatesWithDiagnostic) {
     ddbsh::Session session = make_session(client);
 
     // An on-demand table implies index throughput; GSI updates dropped
-    // and the informational message is surfaced on stderr (unpinned).
+    // and the informational message is surfaced on stderr.
     auto out = session.run(
         "alter table t set billing mode on demand "
         "update gsi (g1 set billing mode on demand throughput (200 rcu, 300 wcu));");

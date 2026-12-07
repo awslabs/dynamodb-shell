@@ -10,7 +10,7 @@
 // parts of its source (the completion-prompt and notice wiring).
 //
 // What lives here:
-//   - buildPrompt:            the shell prompt string (mirrors the CLI prompt).
+//   - buildPrompt:            the shell prompt string.
 //   - buildTranscriptEntries: a RunResult + echoed input -> ordered render blocks.
 //   - parseCredentials / validateCredentials / credentialStatus /
 //     maskAccessKeyId:        short-term credential handling.
@@ -43,8 +43,8 @@
 //                             as throttling.
 //
 // No engine logic crosses into JS: the faithful shell text is produced
-// by the engine's Renderer and arrives verbatim in RunResult.segments; this
-// module only arranges, prefixes, and bounds it for presentation.
+// by the engine's Renderer; this module only arranges, prefixes, and bounds it
+// for presentation.
 
 /**
  * Build the shell prompt string shown in front of each echoed input line.
@@ -76,10 +76,10 @@ export function buildPrompt(region, endpointOverridden, continuation = false) {
  *   1. a `prompt` block: every line of `input` prefixed with `prompt`
  *      (so a multi-line statement reads like it would in the CLI);
  *   2. the result text in EMISSION order: one `stdout` / `stderr` block per
- *      entry of RunResult.segments, so an error between two
- *      results appears between them, as it does in the CLI. A RunResult
- *      without `segments` falls back to a `stdout` block (RunResult.stdout)
- *      followed by a `stderr` block (RunResult.stderr).
+ *      run of adjacent same-stream entries of RunResult.segments, so an error
+ *      between two results appears between them, as it does in the CLI. A
+ *      RunResult without `segments` falls back to a `stdout` block
+ *      (RunResult.stdout) followed by a `stderr` block (RunResult.stderr).
  * Empty strings produce no block (a quiet success appends only the prompt echo;
  * a blank submission appends nothing).
  *
@@ -1123,11 +1123,7 @@ export function busyFinishedText(seconds) {
  * render(text, state) receives the state as well as the text, so the page can
  * set a color and, for "throttled", a pulse; the text names the state too.
  *
- * Why animation frames rather than a one-second timer: in headless Chromium
- * 159 a setTimeout due at a whole second sometimes fired about a second late
- * while a CREATE TABLE waited on DynamoDB, with no long task on the main
- * thread, so the count skipped a second. A frame
- * callback runs on every frame while the page is visible and costs one
+ * A frame callback runs on every frame while the page is visible and costs one
  * comparison; nothing is rendered between whole seconds. In a hidden tab no
  * frames run and nothing needs drawing; the first frame after the tab shows
  * again renders the true elapsed seconds.

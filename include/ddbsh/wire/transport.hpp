@@ -18,11 +18,10 @@
 // Returning only the body (not headers/status) keeps the seam minimal and
 // matches DynamoDB's AWS-JSON-1.0 error shape, a `__type` document in the
 // response body — the codec inspects the body to decide success vs error. The
-// one price is that Error.request_id is left nullopt on the wire path,
-// which no golden path observes. A richer return type (e.g.
-// `struct WireResponse { std::string body; std::optional<std::string>
-// request_id; }`) behind the same method is a later, additive change if the
-// browser path ever wants request-id fidelity.
+// one price is that Error.request_id is left nullopt on the wire path. A
+// richer return type (e.g. `struct WireResponse { std::string body;
+// std::optional<std::string> request_id; }`) behind the same method is a
+// later, additive change if the browser path ever wants request-id fidelity.
 //
 // SDK-free + terminal-free: this public header requires only a C++23 toolchain
 // and the engine's SDK-free Result/Error types.

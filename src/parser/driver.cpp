@@ -3,10 +3,11 @@
 //
 // driver.cpp — per-parse driver implementation (reentrant flex + bison).
 //
-// Owns the flex scanner handle for exactly one parse() call (RAII: yylex_init
-// in the ctor path / yylex_destroy in the dtor), wires the Driver as yyextra so
-// the reentrant YY_INPUT can pull from the borrowed input, then runs the
-// generated Parser. No scanner/parser state survives the call.
+// Owns the flex scanner handle for exactly one Session::parse() or
+// parse_batch() call (RAII: yylex_init in the ctor path / yylex_destroy in the
+// dtor), wires the Driver as yyextra so the reentrant YY_INPUT can pull from
+// the borrowed input, then runs the generated Parser. No scanner/parser state
+// survives the call.
 
 #include "parser/driver.hpp"
 

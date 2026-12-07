@@ -7,8 +7,8 @@
 // (CLogicalComparison). Fidelity points:
 //   * `!=` is stored as `=` plus a toggled negate flag, so it renders as
 //     `NOT (#a = :v)`.
-//   * A non-negated `=` on the partition/sort key is the only form that
-//     counts toward a GetItem/Update/Delete key.
+//   * An equality (`=`, or `NOT ... <>`) on the partition/sort key is the
+//     only form that counts toward a GetItem/Update/Delete key.
 //   * The node decides for itself whether it belongs in the
 //     KeyConditionExpression (lhs is pk/rk) or the FilterExpression.
 //   * `<>` and `!=` are one operator. The node keeps the

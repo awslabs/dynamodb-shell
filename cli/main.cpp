@@ -13,8 +13,9 @@
 //
 // Input model (the isql batch model):
 //   * The engine entry is one-shot over a complete string (Session::parse_batch
-//     parses every ';'-terminated statement in order and tolerates a missing
-//     trailing ';'). The engine never pulls input and carries nothing
+//     parses the ';'-terminated statements in order up to the first parse
+//     error and tolerates a missing trailing ';'). The engine never pulls
+//     input and carries nothing
 //     across calls.
 //   * The CLI owns input assembly: it buffers physical lines until it reads a
 //     TERMINATOR line, then flushes the accumulated batch to the engine. This
@@ -25,8 +26,8 @@
 //     a terminator (files via -f, the -c string, interactive Ctrl-D) — the
 //     buffered batch is flushed regardless.
 //   * This isql batch input is a deliberate, documented divergence from the
-//     original ddbsh's bare unquoted-';' interactive model. It is
-//     additive, in the batch driver (cli/repl.cpp); the engine still parses
+//     original ddbsh's bare unquoted-';' interactive model. It lives in the
+//     batch driver (cli/repl.cpp); the engine still parses
 //     ';'-terminated statements, so golden commands (statements separated by
 //     ';', flushed by EOF) still match their `.exp` files. See "isql-mode input" in
 //     docs/reference/README.md.
@@ -165,8 +166,8 @@ std::string history_path() {
     return {};
 }
 
-// A no-op SIGINT handler so Ctrl-C interrupts the current readline() prompt
-// without killing the shell. Signals are a platform concern.
+// A no-op SIGINT handler so Ctrl-C does not kill the shell. Signals are a
+// platform concern.
 // TODO(portability): Windows uses a different console-control model; isolate
 // behind this same seam when the Windows CLI lands.
 extern "C" void handle_sigint(int /*signum*/) {}
@@ -365,7 +366,7 @@ int main(int argc, char** argv) {
         return run_source(session, renderer, src, term, abort_on_error, &format);
     }
 
-    // Interactive REPL. Prompt = "<region>> " with a "(*)" suffix when an
+    // Interactive REPL. Prompt = "<region>> ", or "<region> (*)> " when an
     // endpoint override is in effect. The prompt is rebuilt from
     // the session's live ConnectionHint before each read, so a CONNECT that
     // changes the region/endpoint is reflected in the next prompt; the

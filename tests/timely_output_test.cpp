@@ -1103,7 +1103,7 @@ TEST(TimelyOutput, SplitExplainBulkUpdatePrintsEachLegsBlocksInOrder) {
 
 TEST(TimelyOutput, SplitExplainBulkDeletePrintsBothQueryBlocksAndRunsNothing) {
     // EXPLAIN DELETE via QUERY prints the Query blocks only and runs nothing
-    // (the v0.8.1 asymmetry). A sort-key not-equal split runs two Queries,
+    // (the v0.8.1 asymmetry). A sort-key not-equal split plans two Queries,
     // so both blocks print: lower leg, then upper leg.
     Log log;
     RecordingClient client(log);

@@ -117,7 +117,7 @@ Result<ExecOutcome> execute_restore(const RestoreCmd& cmd, IDDBClient& client, b
     if (cmd.kind == RestoreCmd::Kind::from_backup) {
         RestoreFromBackupIn request;
         request.target_table_name = cmd.target;  // the name after K_TABLE
-        request.backup_arn = cmd.source;         // the name after K_FROM
+        request.backup_arn = cmd.source;         // the name after K_FROM K_BACKUP
         if (explain) {
             return explain_one(client, "RestoreTableFromBackup", request);
         }

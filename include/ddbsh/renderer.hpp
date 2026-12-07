@@ -23,12 +23,12 @@
 
 namespace ddbsh::render {
 
-/// Format a single DynamoDB attribute Value into the exact ddbsh cell string:
-/// a bare "simple" string, a quote-if-required string (space/tab/`,`/`:`/
-/// newline/bracket/brace), a bare number, `TRUE`/`FALSE`, `NULL`, a `[..]`
-/// list, or a `{k:v}` nested map (keys alpha-sorted, no space after the nested
-/// colon). This is the SAME value formatter the Renderer uses for
-/// item cells, exposed as a free function so an embedder building its own
+/// Format a single DynamoDB attribute Value into the ddbsh cell string, for
+/// example a bare "simple" string, a quote-if-required string
+/// (space/tab/`,`/`:`/newline/bracket/brace), a bare number, `TRUE`/`FALSE`,
+/// `NULL`, a `[..]` list, or a `{k:v}` nested map (keys alpha-sorted, no space
+/// after the nested colon). This is the SAME value formatter the Renderer uses
+/// for item cells, exposed as a free function so an embedder building its own
 /// output over typed rows can render one value in a single call without
 /// reimplementing the Value::Type switch. It is a pure function — no
 /// globals, no locale dependence, no terminal.

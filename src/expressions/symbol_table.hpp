@@ -8,7 +8,7 @@
 // attribute-name aliases and `:v<prefix><n>` value aliases, 1-based, where
 // `<prefix>` is the per-statement base-52 prefix (see prefix.hpp). The exact
 // alias scheme is a fidelity contract — EXPLAIN output
-// is byte-compared against the original.
+// is byte-compared against the golden files.
 //
 // Fidelity rules preserved from the original:
 //   * Attribute names DEDUPE by real name (a repeated attribute reuses its

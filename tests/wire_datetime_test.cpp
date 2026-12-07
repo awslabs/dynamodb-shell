@@ -3,7 +3,7 @@
 //
 // wire_datetime_test.cpp — the ddbsh-wire epoch<->ISO-8601 datetime codec.
 // Pins epoch_to_iso8601 / iso8601_to_epoch against known instants, the
-// leap-year / end-of-month / fractional-second edges, the +/-HH:MM offset
+// leap-year / end-of-month / fractional-second edges, the +HH:MM offset
 // handling, and the unparseable-string path. The RestoreDateTime double and
 // the DESCRIBE/backup report timestamps both ride on these; the differential
 // gate transitively re-checks the serialize direction against the SDK.

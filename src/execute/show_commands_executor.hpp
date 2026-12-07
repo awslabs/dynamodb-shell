@@ -25,7 +25,7 @@
 //     reconstructed CREATE TABLE DDL. Guards: missing table / non-ACTIVE table
 //     return an Error.
 //
-// Never aborts; service failures are returned as Errors.
+// Never aborts; most service failures are returned as Errors.
 
 #ifndef DDBSH_SRC_EXECUTE_SHOW_COMMANDS_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_SHOW_COMMANDS_EXECUTOR_HPP

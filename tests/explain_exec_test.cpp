@@ -9,13 +9,13 @@
 //      hand-built ExplainOutcome, plus the trailing-status rule — the byte-exact
 //      block shape the goldens expect, validated independently of the
 //      SDK.
-//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of each supported
-//      command plans the SAME access pattern as a real run and emits the right
-//      ApiName block(s) in the right order, with the right per-block format and
-//      trailing token. The FakeDDBClient returns a deterministic placeholder
-//      body (NOT byte-exact SDK JSON — golden parity validates the real
-//      serialization via AwsDDBClient), so these tests pin the engine's
-//      API-selection + block-assembly contract, not the JSON field order.
+//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of several
+//      commands emits the right ApiName block(s) in the right order, with the
+//      right per-block format and trailing token. The FakeDDBClient returns a
+//      deterministic placeholder body (NOT byte-exact SDK JSON — golden parity
+//      validates the real serialization via AwsDDBClient), so these tests pin
+//      the engine's API-selection + block-assembly contract, not the JSON field
+//      order.
 
 #include <string>
 #include <variant>

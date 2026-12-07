@@ -5,7 +5,7 @@
 //
 // Exercises Session::parse() for the control/DDL/show command families,
 // asserting the parsed AST node contents, the EXPLAIN flag, string unquoting,
-// and the byte-exact parse-error string. These are pure parse-level checks
+// and the parse-error string. These are pure parse-level checks
 // (execution is tested elsewhere), so they need no IDDBClient behavior; a
 // trivial FakeDDBClient satisfies the Session's borrowed-client contract.
 
@@ -174,10 +174,8 @@ TEST(Parse, DoubleQuotedTableName) {
 TEST(Parse, SyntaxErrorIsParseErrorWithLocation) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
-    // "show tablas;" — "tablas" is not a valid SHOW target (arch: the oracle's
-    // ddbsh-basic-invalid-cli case). The failure is a Result error, never an
-    // exception or exit, and carries the composed "[line, col] syntax
-    // error at <lexeme>" string byte for byte.
+    // "show tablas;" — "tablas" is not a valid SHOW target. The failure is a
+    // Result error, never an exception or exit.
     auto result = session.parse("show tablas;");
     ASSERT_FALSE(result.has_value());
     EXPECT_EQ(result.error().code, ddbsh::Errc::parse_error);
@@ -363,7 +361,7 @@ TEST(Parse, CreateTableWarmThroughput) {
 
 TEST(Parse, CreateTableCompositeGsiAllShapes) {
     // A 2+ attribute key role is a parenthesized, comma-separated
-    // group followed by the role word; a single-attribute key stays bare.
+    // group followed by the role word; a single-attribute key may stay bare.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto stmt =
@@ -743,8 +741,8 @@ TEST(Parse, SelectWhereAttributeExistsTypeAndSize) {
     // behavior (CLogicalComparison stores "size(" + attr + ")" verbatim and
     // passes it through new_attribute, which only splits on '.'/'['). This is
     // a latent oracle quirk (the DynamoDB-correct form would alias only the
-    // inner attribute); no golden exercises size(), and we preserve the
-    // original behavior rather than diverge silently.
+    // inner attribute); we preserve the original behavior rather than
+    // diverge silently.
     EXPECT_EQ(scan_filter_of(sel),
               "attribute_exists(#aaaa1) AND NOT (attribute_exists(#aaaa2)) AND "
               "attribute_type(#aaaa3, :vaaa1) AND #aaaa4 > :vaaa2");
@@ -798,9 +796,7 @@ TEST(Parse, ExplainSelectSetsFlag) {
 // The one piece of GSI-update logic that lives in the grammar action: a combined
 // `SET billing ... UPDATE GSI (...)` whose table billing mode is PROVISIONED
 // keeps the GSI updates; on-demand drops them (the index throughput is implied)
-// and records the informational diagnostic. The only prior coverage set the
-// flag on a hand-built node, bypassing the grammar — these tests drive the
-// decision through the parser itself.
+// and records the informational diagnostic.
 
 TEST(Parse, AlterTableCombinedProvisionedKeepsGsiUpdates) {
     ddbsh::test::FakeDDBClient client;

@@ -70,11 +70,11 @@ enum class WriteVerb { update, upsert, del };
 /// or PRESENT with a value (the typed accessors).
 ///
 /// Lifetime: a Cell is a non-owning view into the current row's Value and
-/// is valid until the row advances (Results::next_row()) or the owning
-/// Row/Results is destroyed. The copy-returning accessors (as_string/as_int/…)
-/// return std::optional copies that outlive advancement; the view accessors
-/// (as_list/as_map/as_string_set/value()) point into the current row and share
-/// its lifetime.
+/// is valid until the row advances (Results::next_row() or next_result()) or
+/// the owning Row/Results is destroyed. The copy-returning accessors
+/// (as_string/as_int/…) return std::optional copies that outlive advancement;
+/// the view accessors (as_list/as_map/as_string_set/value()) point into the
+/// current row and share its lifetime.
 class Cell {
 public:
     Cell() = default;
@@ -182,8 +182,8 @@ private:
 /// and is readable via error().
 ///
 /// Results is move-only and borrows its Connection's engine state; it is valid
-/// until the next exec() on the same Connection or until the Connection is
-/// destroyed.
+/// until the next exec(), reconnect() or close() on the same Connection, or
+/// until the Connection is destroyed.
 class Results {
 public:
     Results();

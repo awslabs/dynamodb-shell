@@ -7,9 +7,9 @@
 // SDK-free engine stack — a JsSdkTransport (the AWS SDK for JavaScript bridge,
 // web/js_sdk_transport.hpp), a WireClient over it, and a ddbsh::Session — and
 // runs input through the SAME terminal-free driver the CLI uses
-// (cli/repl.hpp), buffering the rendered bytes into a RunResult instead of
-// writing to file descriptors. No engine logic lives in JS: JS owns
-// only module instantiation, the credentials, and the SDK bridge hooks.
+// (cli/repl.hpp), buffering the rendered bytes into a RunResult (run,
+// runScript) instead of writing to file descriptors. No engine logic lives in
+// JS: JS owns module instantiation, the credentials, and the SDK bridge hooks.
 //
 // Three entry points:
 //   run(text)                       one submission through run_batch (no
@@ -26,7 +26,7 @@
 //                                   as structured events.
 //   runScript(text, abortOnError, options)
 //                                   the CLI `-c` / `-f` path: run_source over
-//                                   the text, exactly as the CLI drives it
+//                                   the text, as the CLI drives it
 //                                   (terminator lines, `set output`,
 //                                   stop-on-quit, -e). `options` is
 //                                   {output, jsonFlavor}, the CLI's --output
@@ -35,7 +35,8 @@
 // run and runScript return RunResult.segments: the rendered stdout/stderr text
 // in emission order, so a consumer that merges the streams (the golden
 // runner's 2>&1) sees the same interleaving as the CLI. runStreaming delivers
-// the same text, in the same order, as events instead.
+// the same text, in the same order, as events instead (in default, json, csv
+// and table).
 //
 // One free function: version() returns ddbsh::version() (CMake
 // project(VERSION), the string SHOW VERSION prints), which the page shows in
@@ -191,8 +192,7 @@ std::string option_value_name(const emscripten::val& value) {
 
 // runStreaming's message for an unknown output id. It lists `html`, which
 // only runStreaming accepts. runScript keeps the CLI's message
-// (unknown_output_format_message), which the shim parity and the
-// ifmt-bad-output golden pin.
+// (unknown_output_format_message).
 std::string unknown_web_output_format_message(std::string_view id) {
     return "unknown output format: " + std::string(id) +
            " (expected default, json, csv, table, html)\n";
@@ -425,10 +425,11 @@ public:
     // a stderr event after that statement's output (and after the `end` of its
     // result set), and a trailing parse error last. `options` is
     // {output, jsonFlavor} as in runScript, plus the web-only output "html"
-    // (see HtmlEventSink). In `default`, `json`, `csv` and `table`
-    // the text events concatenate to the bytes runScript returns for the same
-    // text and options. Returns {ok, status} with empty text fields and no
-    // segments, so nothing is delivered twice. A non-function `on_event` runs
+    // (see HtmlEventSink). In `default`, `json`, `csv` and `table`, for text
+    // with no `go` or `set` directive lines, the text events concatenate to the
+    // bytes runScript returns for the same text and options. Returns
+    // {ok, status} with empty text fields and no segments, so nothing is
+    // delivered twice. A non-function `on_event` runs
     // nothing and returns status 1 with the reason in `stderr`; an unknown
     // option value (a non-string value included) runs nothing and returns
     // status 1 with its message as a stderr event. For `output`, that message

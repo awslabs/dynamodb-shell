@@ -11,7 +11,7 @@
 // and one status token (INSERT/REPLACE) is produced per row.
 //
 // Fidelity: the INSERT condition aliases the partition key through a
-// fresh SymbolTable PER ROW, each seeded with the next per-statement alias
+// fresh SymbolTable PER ROW, each seeded with the next alias
 // prefix — exactly matching the original, which constructed a new CSymbolTable
 // (consuming one unique prefix) inside make_put_request for every INSERT row.
 // REPLACE builds no SymbolTable and consumes no prefix.
@@ -57,7 +57,7 @@ PutItemIn make_put_request(const InsertCmd& cmd, std::size_t row, const std::str
 /// when all rows wrote, or the Error of the first failing row (the successful
 /// rows are already emitted to the sink).
 ///
-/// `next_prefix` mints the next per-statement base-52 alias prefix
+/// `next_prefix` mints the next base-52 alias prefix
 /// (Session::next_alias_prefix); it is called once per INSERT row for the
 /// condition's SymbolTable (never for REPLACE), matching the original's per-row
 /// prefix consumption.

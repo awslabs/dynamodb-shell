@@ -8,11 +8,10 @@
  * token list, one for one, plus END and SEMICOLON and the tokens for SHOW
  * CONNECTION and vector search (K_CONNECTION, K_VSI, K_VECTOR, K_NEAREST,
  * ...). The productions build the owning AST for every command family. A
- * token declared but unused does not fail the build (the generated TU is
- * compiled -Wno-error).
+ * token declared but unused does not fail the build.
  *
  * The generated parser is a class (ddbsh::engine::Parser) with a reentrant
- * interface; its header stays private behind Session::Impl. Each command
+ * interface; its header stays private. Each command
  * reduces to an owning engine::CommandNode (a variant of value-type AST nodes,
  * src/parser/ast.hpp), MOVED up the productions — no NEW/FREE, no raw owning
  * pointer, and a parse error destroys the semantic-value stack with no leak.
@@ -297,7 +296,7 @@
 %type <std::string> table_name insert_column
 %type <std::vector<std::string>> insert_column_list
 %type <ddbsh::Value> insert_value lee_rhs map_element_list
-/* The second argument of CONTAINS: a scalar literal. */
+/* The second argument of CONTAINS: a scalar literal or a `?` marker. */
 %type <ddbsh::Value> contains_operand
 %type <ddbsh::ValueList> insert_values lee_rhs_list
 %type <std::vector<ddbsh::ValueList>> value_list
@@ -306,8 +305,7 @@
 
 /* ---- UPDATE / UPSERT / DELETE SET-REMOVE value types ---------------------
  * The SET clause builds a vector of engine::UpdateSetElement; REMOVE a vector
- * of attribute paths; use_lhs is the attribute-copy operand (a plain name).
- * Values are MOVED up the productions (no NEW/FREE). */
+ * of attribute paths. Values are MOVED up the productions (no NEW/FREE). */
 %type <ddbsh::engine::UpdateSetElement> set_element use_lhs
 %type <std::vector<ddbsh::engine::UpdateSetElement>> set_list
 %type <std::vector<std::string>> remove_list
@@ -429,7 +427,7 @@ ddl_command:
     | restore_command         { $$ = std::move($1); }
     ;
 
-/* dml for the write family (INSERT/REPLACE) and the read family (SELECT via
+/* dml for the write family and the read family (SELECT via
  * get_command). Both join `explainable` so EXPLAIN works over them. */
 dml_command:
       get_command        { $$ = std::move($1); }
@@ -571,9 +569,9 @@ describe_command:
 
 /* ---- BACKUP / RESTORE / SHOW ---------------------------------------------
  * Faithful ports of the original create_backup/drop_backup/describe_backup/
- * restore_backup/restore_pitr/show_backups/show_limits/show_create_table
+ * restore_backup/show_backups/show_limits/show_create_table
  * productions (parser.y). The trailing ';' is consumed by `input`, so each form
- * omits it. All referenced tokens already exist (added as HELP topics earlier).
+ * omits it. All referenced tokens already exist.
  * RESTORE slot order: in BOTH restore forms the string after K_TABLE is
  * the TARGET (new table); the string after K_FROM is the SOURCE (backup ARN, or
  * source table for PITR). ARNs/timestamps are double-quoted at the prompt;
@@ -660,9 +658,9 @@ show_tables_command:
     ;
 
 /* ---- CREATE TABLE --------------------------------------------------------
- * A faithful port of the original create_table_command and its clause
- * productions (parser.y). The trailing ';' is consumed by `input` (not here),
- * so every $N is one lower than the original. Each clause builds the SDK-free
+ * A port of the original create_table_command and its clause
+ * productions (parser.y). The trailing ';' is consumed by `input` (not here).
+ * Each clause builds the SDK-free
  * engine::* mirror; optionals carry std::nullopt when the clause is absent,
  * which the executor/renderer translate to the CreateTable request. The
  * on-demand default (no billing clause) is applied at execution, exactly as the
@@ -695,7 +693,7 @@ create_table_command:
     ;
 
 /* ---- ALTER TABLE (SET and GSI forms -> UpdateTable) ----------------------
- * Faithful port of the original alter_table_command SET / GSI forms that map
+ * Port of the original alter_table_command SET / GSI forms that map
  * to one CUpdateTableCommand -> UpdateTable (parser.y). The trailing ';' is
  * consumed by `input`, so each form omits it. Each alternative builds ONE
  * AlterTableCmd and fills only the field(s) the clause provided; the
@@ -1403,9 +1401,9 @@ table_tag:
     ;
 
 /* ---- INSERT / REPLACE ----------------------------------------------------
- * The trailing ';' is consumed by `input`, so each $N is one lower than the
- * original. INSERT forces ReturnValue::none and is conditional at execution;
- * REPLACE is unconditional and may carry a RETURN VALUES target. */
+ * The trailing ';' is consumed by `input`. INSERT forces ReturnValue::none
+ * and is conditional at execution; REPLACE is unconditional and may carry a
+ * RETURN VALUES target. */
 insert_command:
       K_INSERT K_INTO table_name '(' insert_column_list ')' K_VALUES value_list optional_ratelimit
         {
@@ -1621,8 +1619,8 @@ remove_list:
 
 /* The four SET assignment forms: plain value, attribute copy,
  * arithmetic (+/-), and if_not_exists(path,value). The if_not_exists form is
- * FIDELITY (not a divergence): it is in the original's grammar and the
- * oracle's keyword table, and the golden iut-ifne-* .exp require it (see
+ * FIDELITY (not a divergence): it is in the original's grammar, and the
+ * golden iut-ifne-* .exp require it (see
  * UpdateSetElement in ast.hpp). */
 set_element:
       lee_lhs T_EQUAL lee_rhs
@@ -1819,11 +1817,11 @@ optional_return_value:
     ;
 
 /* ---- SELECT --------------------------------------------------------------
- * The trailing ';' is consumed by `input`, so each $N is one lower than the
- * original select_command. The original rejected combining an explicit RETURN
- * CONSUMED CAPACITY with a ratelimit (both force ReturnConsumedCapacity on the
- * request); we reproduce that byte-exact error via a semantic error on the
- * Driver, which makes the parse fail (the statement is not executed). */
+ * The trailing ';' is consumed by `input`. The original rejected combining an
+ * explicit RETURN CONSUMED CAPACITY with a ratelimit (both force
+ * ReturnConsumedCapacity on the request); we reproduce that byte-exact error
+ * via a semantic error on the Driver, which makes the parse fail (the
+ * statement is not executed). */
 select_command:
       K_SELECT optional_consistent select_projection K_FROM table_optional_index_name
       optional_where_clause optional_vector_search_clause
@@ -2006,7 +2004,7 @@ logical_expression_element:
  * literal, so `contains(list, NULL)`, `contains(numberset, 5)` and
  * `contains(list, TRUE)` parse. The string alternative is unchanged, so every
  * statement that parsed before renders byte-identically. List and map
- * literals stay out. DynamoDB validates the operand type against the path.
+ * literals stay out.
  * The `?` arm is a prepared-statement parameter marker, as in
  * lee_rhs, so an embedder (the Python DB-API's Cursor.execute) can bind the
  * operand. A `?` reaching execution unbound is the usual unbound_parameter
@@ -2088,7 +2086,8 @@ nowait_clause:
 %%
 
 void ddbsh::engine::Parser::error(const std::string& msg) {
-    // Compose the user string "[line, col] syntax error at <lexeme>".
+    // Compose the user string "[line, col] syntax error at <lexeme>"
+    // (Driver::set_error adds the caret block).
     // The bison message is kept verbose only so the
     // parser generates symbol_name() (used by the token-stream debug seam); the
     // user-facing base string the original emitted is simply "syntax error", so

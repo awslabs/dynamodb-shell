@@ -96,9 +96,9 @@ Result<void> execute_select_streaming(const SelectCmd& cmd, IDDBClient& client,
     }
     SelectRowCursor cursor = std::move(*opened);
 
-    // Emit one SelectOutcome fragment per non-empty page; memory is bounded to
-    // the current page. The Renderer prints each page's item lines, so the
-    // concatenation is byte-identical to one SelectOutcome{all_items, ...}.
+    // Emit one SelectOutcome fragment per non-empty page. The Renderer prints
+    // each page's item lines, so in the default format the concatenation is
+    // byte-identical to one SelectOutcome{all_items, ...}.
     // Every item fragment, and the empty one, carries the column hint the
     // output formats use.
     bool emitted = false;
@@ -141,7 +141,7 @@ Result<void> execute_select_streaming(const SelectCmd& cmd, IDDBClient& client,
 Result<ExecOutcome> execute_select_explain(const SelectCmd& cmd, IDDBClient& client,
                                            const std::string& alias_prefix) {
     // Plan the SAME access pattern execute_select would (this resolves the key
-    // schema via describe_table — the one service call EXPLAIN SELECT makes),
+    // schema via describe_table — the only API EXPLAIN SELECT calls),
     // then serialize the chosen request instead of issuing it.
     auto planned = plan_select(cmd, client, alias_prefix);
     if (!planned.has_value()) {

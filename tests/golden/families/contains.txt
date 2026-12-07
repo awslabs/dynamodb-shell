@@ -6,10 +6,9 @@
 # v0.8.1 accepted only a string as the second argument of CONTAINS, so
 # `contains(l, NULL)` was a syntax error. ddbsh now accepts any scalar literal
 # as the operand: string (unchanged), number, TRUE/FALSE and NULL. These
-# goldens cover every place a WHERE is accepted: SELECT (Query filter and
-# Scan), UPDATE and UPSERT (single-item condition and bulk), DELETE (single and
-# bulk) and a write transaction (Update and ConditionCheck), plus the EXPLAIN
-# shape of each.
+# goldens cover SELECT (Query filter and Scan), UPDATE and UPSERT (single-item
+# condition and bulk), DELETE (single and bulk) and a write transaction (Update
+# and ConditionCheck), plus the EXPLAIN shape of most of them.
 #
 # An operand whose type cannot be in the path (`contains(s, NULL)` on a string
 # attribute, `contains(s, 5)`, `contains(ns, "5")` on a number set) is not an

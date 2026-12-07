@@ -7,14 +7,14 @@
 // entire Scan — CSelectCommand::run printed each item as it read each page,
 // holding only the current page. SelectRowCursor keeps that bounded-memory
 // streaming: it owns the paging loop, the consumed-capacity totalizer, and the
-// optional rate limiter, and yields ONE page at a time. Memory is bounded to a
-// single page.
+// optional rate limiter, and yields ONE page at a time.
 //
 // Two consumers drain the same cursor:
 //   * the CLI / golden path (Session::execute(stmt, sink)) emits one
-//     SelectOutcome{page_items, nullopt} fragment per page, then a final
-//     SelectOutcome{{}, capacity} fragment if the user asked for capacity —
-//     byte-identical to the old single SelectOutcome{all_items, capacity}
+//     SelectOutcome{page_items, nullopt} fragment per page (one empty fragment
+//     when no page has rows), then a final SelectOutcome{{}, capacity}
+//     fragment if the user asked for capacity — byte-identical in the default
+//     format to the old single SelectOutcome{all_items, capacity}
 //     because the Renderer emits item lines then (iff present) the one
 //     `SELECT (...)` line; and
 //   * the embedding path (Results::next_row) pages lazily, iterating rows

@@ -5,12 +5,11 @@
 //
 // PRIVATE engine header (not installed). SDK-free ports of the original's
 // txget() / txwrite() methods (select_helper.cpp, insert/update/delete.cpp),
-// factored as free builders so the single-item executors and the transaction
-// executor share ONE copy of the request assembly (no duplicated expression
-// building). Each builder:
+// factored as free builders so the transaction write builders reuse the
+// single-item executors' request builders. Each builder:
 //   * resolves the base-table key schema via the injected client;
 //   * mints exactly one alias prefix per SymbolTable it needs, in the order the
-//     original did (one per inner item, parse order); and
+//     original did (in parse order); and
 //   * returns the batch sub-item, OR an Error.
 //
 // The "abort" sentinel: a SELECT that cannot reduce to a GetItem

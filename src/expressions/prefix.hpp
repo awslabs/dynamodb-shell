@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// prefix.hpp — the deterministic per-statement alias prefix generator.
+// prefix.hpp — the deterministic alias prefix generator.
 //
 // PRIVATE engine header (not installed). Reproduces the original
 // CDDBSh::st_unique_prefix() byte-for-byte (ddbsh.cpp): a 3-character,

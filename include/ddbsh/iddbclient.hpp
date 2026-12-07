@@ -4,8 +4,8 @@
 // iddbclient.hpp — the injected DynamoDB client seam.
 //
 // A narrow, pure interface the engine drives. Request/response types are the
-// library's OWN SDK-free POD structs (built from ddbsh::Value), so public
-// headers never mention Aws::. The AWS-backed ddbsh::aws::AwsDDBClient
+// library's OWN SDK-free structs (built from ddbsh::Value). The AWS-backed
+// ddbsh::aws::AwsDDBClient
 // translates to/from the AWS SDK for C++; ddbsh::wire::WireClient serializes
 // to AWS JSON 1.0 over a Transport (the browser and Python editions); the
 // in-memory ddbsh::testing::MemoryClient and the test FakeDDBClient fill these
@@ -58,9 +58,8 @@ struct ItemRow {
 using ExpressionAttributeNames = std::vector<std::pair<std::string, std::string>>;
 
 /// How much consumed-capacity detail a read/write asks the service to return.
-/// Mirrors the SDK's ReturnConsumedCapacity; the Renderer maps it to the exact
-/// "NONE"/"TOTAL"/"INDEXES" token in EXPLAIN output. Default NONE; a
-/// ratelimit forces TOTAL at plan time.
+/// Mirrors the SDK's ReturnConsumedCapacity. Default NONE; a ratelimit forces
+/// TOTAL at plan time.
 enum class ReturnConsumedCapacity { none, total, indexes };
 
 /// RETURN VALUES selector (public seam mirror of engine::ReturnValue). Threaded
@@ -214,10 +213,9 @@ struct DeleteTableOut {};
 // CREATE TABLE issues CreateTable then (unless NOWAIT) waits for the table to
 // become ACTIVE. The request carries the full SDK-free table
 // definition (ddbsh/table_schema.hpp) — the same value types the parse result
-// builds — so the public seam stays AWS-type-free; the CLI-side adapter
-// translates it to Aws::DynamoDB::Model::CreateTableRequest.
+// builds — so the public seam stays AWS-type-free.
 //
-// `billing == nullopt` means "no billing clause": the service defaults to
+// `billing == nullopt` means "no billing clause": ddbsh defaults to
 // on-demand (PAY_PER_REQUEST), which the adapter applies — matching the
 // original create_table.cpp, which set PAY_PER_REQUEST when no billing clause
 // was given. A present `billing` with mode pay_per_request and an
@@ -247,8 +245,7 @@ struct CreateTableOut {};
 // and set exactly the attributes the clause selected, leaving the rest unset so
 // the SDK omits them from the payload. The request carries SDK-free value
 // types (ddbsh/table_schema.hpp) shared with the parse result, keeping the
-// public seam AWS-type-free; the CLI adapter translates it to
-// Aws::DynamoDB::Model::UpdateTableRequest, setting only the present fields.
+// public seam AWS-type-free.
 //
 // Billing fidelity: a present `billing` always sets BOTH BillingMode
 // and the matching throughput (provisioned => ProvisionedThroughput;
@@ -279,11 +276,12 @@ struct UpdateTableOut {};
 
 // ---- UpdateTimeToLive ------------------------------------------------------
 // ALTER TABLE SET TTL ( attr ) / SET TTL DISABLED issues UpdateTimeToLive after
-// a DescribeTimeToLive probe (the original CUpdateTableTTLCommand).
+// a DescribeTimeToLive probe (the original CUpdateTableTTLCommand), except when
+// disabling an already-disabled table.
 // `enabled` sets TimeToLiveSpecification.Enabled; `attribute_name` is the TTL
 // attribute — the user-supplied name on enable, or the existing name (read back
 // from DescribeTimeToLive) on disable. The SDK-free struct keeps the seam
-// AWS-type-free; the CLI adapter translates it to
+// AWS-type-free; AwsDDBClient translates it to
 // Aws::DynamoDB::Model::UpdateTimeToLiveRequest and composes the
 // "Error updating TTL. ..." failure message the original logged, without the
 // original's `[file, line]` log prefix.
@@ -299,7 +297,7 @@ struct UpdateTimeToLiveOut {};
 // (the original CUpdatePITRCommand). `enabled` sets the
 // PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled flag. On success
 // the executor emits the `ALTER` status token. The SDK-free struct keeps the
-// seam AWS-type-free; the CLI adapter translates it to
+// seam AWS-type-free; AwsDDBClient translates it to
 // Aws::DynamoDB::Model::UpdateContinuousBackupsRequest and composes the
 // "Setting PITR failed. ..." failure message the original logged.
 // EXPLAIN serializes it under the quirky label
@@ -315,9 +313,8 @@ struct UpdateContinuousBackupsOut {};
 // ---- Backup / Restore ------------------------------------------------------
 // The backup/restore family (the original create_backup/drop_backup/
 // describe_backup/restore_backup/restore_pitr commands). Each request struct is
-// SDK-free; the CLI adapter translates to the matching
-// Aws::DynamoDB::Model::*Request and back. The status-token verbs carry a
-// token-only Out; DescribeBackup returns a report view.
+// SDK-free. The status-token verbs carry a token-only Out; DescribeBackup
+// returns a report view.
 
 // CREATE BACKUP: BACKUP TABLE <t> CALLED <name> -> CreateBackup.
 struct CreateBackupIn {
@@ -451,14 +448,14 @@ struct ListTablesPageOut {
 };
 
 // ---- DescribeTable ---------------------------------------------------------
-// Two consumers share this one DescribeTable view:
-//   * the planner, which needs only the key schema to decide GetItem/Query/Scan
+// Consumers of this one DescribeTable view include:
+//   * the planner, which needs the key schema to decide GetItem/Query/Scan
 //     (the original did this via DescribeTable in get_key_schema); LSIs are
 //     searched before GSIs when resolving a `.index`; and
 //   * the SHOW TABLES / DESCRIBE report, which needs the table's status,
 //     billing/throughput, table class, identifiers and index counts.
-// The report fields are populated by the adapter from the SDK TableDescription;
-// the planner ignores them. Enum-valued fields are stored as the SDK mapper's
+// The report fields are populated by the adapter from the SDK TableDescription.
+// Enum-valued fields are stored as the SDK mapper's
 // NAME string (e.g. "ACTIVE", "PROVISIONED") so the engine needs no enum<->name
 // tables and the FakeDDBClient can set them directly. `has`-style optionals
 // mirror the SDK's *HasBeenSet() so the report reproduces the original's
@@ -507,9 +504,8 @@ struct SecondaryIndexSchema {
 /// VectorIndexDescription). The planner classifies a named `.index`
 /// as a vector index by finding it in DescribeTableOut::vector_indexes (vs the
 /// GSI/LSI lists), and uses `dimensions` to pre-validate the search-vector
-/// length. The DESCRIBE / SHOW CREATE TABLE renderers reconstruct the `vsi(…)`
-/// clause from these fields. `index_status` is the mapped IndexStatus
-/// name ("ACTIVE"/"CREATING"/...), set by the adapter.
+/// length. `index_status` is the mapped IndexStatus name
+/// ("ACTIVE"/"CREATING"/...), set by the adapter.
 struct VectorIndexSchema {
     std::string index_name;
     std::string vector_attr;
@@ -544,11 +540,10 @@ struct DescribeTableOut {
     std::optional<std::string> table_class_summary;
 
     // ---- Full DESCRIBE report fields (describe.cpp) -----------------------
-    // Populated by the adapter for DESCRIBE; SHOW TABLES and the planner ignore
-    // them. These carry the detail the one-line SHOW TABLES row does not need:
-    // attribute definitions, timestamps/sizes, throughput numbers, warm
-    // throughput, stream and SSE state (per-index detail lives on the
-    // SecondaryIndexSchema entries above).
+    // Populated by the adapter for DESCRIBE. These carry the detail the
+    // one-line SHOW TABLES row does not need: attribute definitions,
+    // timestamps/sizes, throughput numbers, warm throughput, stream and SSE
+    // state (per-index detail lives on the SecondaryIndexSchema entries above).
     std::vector<AttributeDef> attribute_definitions;
     std::string creation_date_time;  ///< ISO 8601 (formatted by the adapter)
     long long table_size_bytes = 0;
@@ -839,7 +834,7 @@ public:
     virtual Result<RestoreToPitrOut> restore_table_to_point_in_time(const RestoreToPitrIn&) = 0;
 
     /// DescribeLimits for SHOW LIMITS (show_limits.cpp). Returns the
-    /// account/table max RCU/WCU; the executor also pages ListTables +
+    /// account/table max RCU/WCU; the executor also calls ListTables +
     /// describe_table to sum per-table throughput.
     virtual Result<DescribeLimitsOut> describe_limits(const DescribeLimitsIn&) = 0;
 
@@ -938,8 +933,7 @@ public:
     /// call (note EXPLAIN SELECT/INSERT still resolve the key schema via
     /// describe_table BEFORE building the request). The Renderer applies the
     /// explain_string/strip_newlines transform, so this returns the raw body.
-    /// This is the sole EXPLAIN seam; the engine's
-    /// executors wrap the body in `ApiName(...)` and pick the format.
+    /// This is the sole EXPLAIN seam.
     virtual Result<std::string> explain_request(const ExplainRequest&) = 0;
 
     /// A short, SDK-free, human-readable description of what this client talks

@@ -4,11 +4,10 @@
 // show_tables_executor.hpp — execute SHOW TABLES behind IDDBClient.
 //
 // PRIVATE engine header (not installed). SDK-free port of the original
-// command/show_tables.cpp: ListTables (one page at a time) followed by a
-// DescribeTable + DescribeTimeToLive per listed table, filtered by the optional
-// LIKE regex, and shaped into the pipe-delimited report rows. Each row is
-// emitted to the sink as a ReportOutcome fragment as soon as it is known; the
-// Renderer joins the lines. The engine never writes to a stream.
+// command/show_tables.cpp: ListTables (one page at a time), filtered by the
+// optional LIKE regex, and shaped into the pipe-delimited report rows. Each
+// row is emitted to the sink as a ReportOutcome fragment as soon as it is
+// known; the Renderer joins the lines. The engine never writes to a stream.
 //
 // Never aborts/throws across the boundary — an invalid LIKE regex is
 // returned as an Error, not an uncaught std::regex_error (the original

@@ -163,7 +163,7 @@ private:
     Result<std::string> send_retrying(std::string_view operation, std::string_view body);
 
     /// The full-jitter backoff interval for the given 0-based attempt: a
-    /// uniform draw in [0, min(cap, base * 2^attempt)], base 50ms, cap
+    /// uniform draw in [0, min(cap, base * 2^attempt)), base 50ms, cap
     /// 1000ms. send_retrying reports it in the RetryEvent, then passes it to
     /// backoff_sleep, so the reported delay is the slept delay.
     std::chrono::milliseconds retry_delay(unsigned attempt);

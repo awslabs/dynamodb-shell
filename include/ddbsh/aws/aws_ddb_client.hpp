@@ -20,7 +20,7 @@
 // plane (tables, TTL, backups, point-in-time recovery, limits, replica
 // auto-scaling, table listing) and the ACTIVE/gone waiters, with full
 // ddbsh::Value <-> Aws::AttributeValue translation. It also serves EXPLAIN via
-// explain_request(), which serializes the exact SDK request each op would send
+// explain_request(), which serializes the SDK request each op would send
 // (SerializePayload) without issuing it. It is the single, shared AWS
 // translation used by BOTH the CLI and external embedders.
 
@@ -68,10 +68,11 @@ public:
     ~AwsDDBClient() override;
 
     /// Rebuild the underlying SDK client for a new region/endpoint, mirroring
-    /// the original reconnect(). Credentials re-resolve through the SDK default
-    /// chain (which honors AWS_PROFILE + role_arn/source_profile AssumeRole), so
-    /// a cross-region or cross-account CONNECT switches both the endpoint and
-    /// the credentials, as the original did. Returns success; constructing the
+    /// the original reconnect(). Credentials re-resolve through the named
+    /// profile when one was given, else the SDK default chain (which honors
+    /// AWS_PROFILE + role_arn/source_profile AssumeRole), so a cross-region
+    /// CONNECT switches both the endpoint and the credentials, as the original
+    /// did. Returns success; constructing the
     /// client performs no network I/O (no liveness probe: the original's
     /// post-reconnect ListTables is omitted, since it is not observable in the
     /// goldens).
@@ -153,9 +154,8 @@ private:
 /// CLI passes the result to ddbsh::cli::resolve_ca_bundle beneath the
 /// `--ca-bundle` flag and the `AWS_CA_BUNDLE` environment variable.
 ///
-/// The profile honored is the SAME one the credentials resolve from:
-/// `explicit_profile` when non-empty, else `AWS_PROFILE`, else
-/// `AWS_DEFAULT_PROFILE`, else `"default"`.
+/// The profile honored is `explicit_profile` when non-empty, else
+/// `AWS_PROFILE`, else `AWS_DEFAULT_PROFILE`, else `"default"`.
 ///
 /// @param explicit_profile  an explicitly selected profile (e.g. an embedder's
 ///                          OpenOptions profile); nullopt/empty => env/default.

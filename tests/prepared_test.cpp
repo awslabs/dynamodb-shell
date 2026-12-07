@@ -6,8 +6,7 @@
 //
 // Two offline backends drive the embedding Connection::prepare surface:
 //   * ddbsh::test::FakeDDBClient supplies a key schema and records the request
-//     the engine builds, so an EXPLAIN-EQUIVALENCE check can prove a `?`-bound
-//     statement produces the IDENTICAL request as the equivalent literal.
+//     the engine builds.
 //   * ddbsh::testing::MemoryClient is a real in-memory store, so a prepare →
 //     bind → execute → re-execute round-trip (including set/binary binds that
 //     have no ddbsh literal syntax) is verified end-to-end with no AWS account.
@@ -194,8 +193,7 @@ TEST(Prepared, BindStringSetRoundTrip) {
     Connection db(SessionConfig{"us-east-1", ""}, client);
     ASSERT_TRUE(db.exec("create table t ( id string ) primary key ( id hash );").has_value());
 
-    // A set has NO ddbsh literal syntax; the only way to store one is a typed
-    // bind.
+    // A set has NO ddbsh literal syntax.
     auto ins = db.prepare("insert into t ( id, labels ) values ( ?, ? );");
     ASSERT_TRUE(ins.has_value());
     ins->bind(1, std::string("a")).bind(2, Value::string_set({"red", "green", "blue"}));

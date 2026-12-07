@@ -15,8 +15,7 @@
 //     sort key: a Query cannot carry a key attribute in its FilterExpression,
 //     so such a predicate forces a Scan.
 //
-// This deliberately diverges from the pristine original: a PK `=` under a
-// top-level OR plans as a Scan here (and in the oracle). The oracle `.exp`
+// This deliberately diverges from the pristine original. The oracle `.exp`
 // goldens already reflect this fixed behavior, so porting it keeps golden
 // parity. Children owned by unique_ptr (RAII; no manual double-free guard).
 

@@ -12,9 +12,9 @@
 // original (which, under `if_not_exists && table_exists`, skips the request and
 // still prints "CREATE").
 //
-// Billing default: a nullopt `billing` means "no billing clause"; the
-// service default is on-demand (PAY_PER_REQUEST). The executor forwards the
-// nullopt to the request and the IDDBClient implementation applies
+// Billing default: a nullopt `billing` means "no billing clause". The
+// executor forwards the nullopt to the request and the IDDBClient
+// implementation applies
 // PAY_PER_REQUEST, matching where the original applied the default
 // (create_table.cpp).
 //

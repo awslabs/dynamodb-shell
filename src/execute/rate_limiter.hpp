@@ -23,8 +23,7 @@
 // it uses std::chrono + std::this_thread::sleep_for (cross-platform), with the
 // clock and sleep INJECTABLE so the native unit test exercises the bucket math
 // and the sleep DECISION (how long it would sleep) with zero real wall-clock
-// delay. This changes no observable behavior, so it is not a fidelity
-// divergence.
+// delay.
 
 #ifndef DDBSH_SRC_EXECUTE_RATE_LIMITER_HPP
 #define DDBSH_SRC_EXECUTE_RATE_LIMITER_HPP

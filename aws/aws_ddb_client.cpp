@@ -635,8 +635,7 @@ void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoin
     } else {
         // Default-chain credential resolution (honors AWS_PROFILE and a
         // profile's role_arn/source_profile AssumeRole), re-run on every rebuild
-        // so a cross-account/region CONNECT re-resolves credentials as the
-        // original did.
+        // so a cross-region CONNECT re-resolves credentials as the original did.
         client_ = std::make_unique<Aws::DynamoDB::DynamoDBClient>(cfg);
     }
 }
@@ -765,7 +764,7 @@ namespace {
 // Compose the transaction-failure message the original logged
 // (transact-read.hpp / transact-write.hpp): "Transaction failed. <name>.
 // <reqid>. <message>". itxt-11 asserts this via a regex. The Error is
-// Errc::service_error so the CLI exits nonzero (WILL_FAIL).
+// Errc::service_error so the CLI exits nonzero.
 Error transact_failed_error(const Aws::Client::AWSError<Aws::DynamoDB::DynamoDBErrors>& err) {
     std::string name(err.GetExceptionName().c_str());
     std::string reqid(err.GetRequestId().c_str());
@@ -825,8 +824,7 @@ Aws::DynamoDB::Model::ScalarAttributeType to_sdk(ScalarType t) {
 
 // Build the KeySchemaElement list in canonical [HASH…, RANGE…] order (all
 // partition-key elements first in composite order, then all sort-key
-// elements). This is the only order that round-trips through DescribeTable and
-// the shape DynamoDB expects for composite GSI keys.
+// elements).
 Aws::Vector<Aws::DynamoDB::Model::KeySchemaElement> to_sdk_key_schema(const KeySchema& ks) {
     Aws::Vector<Aws::DynamoDB::Model::KeySchemaElement> out;
     for (const auto& name : ks.hash) {
@@ -1838,8 +1836,8 @@ SecondaryIndexSchema load_gsi_detail(
 // Read a vector index back from DescribeTable (SDK VectorIndexDescription ->
 // VectorIndexSchema). The planner classifies a named `.index` as a vector
 // index from this list and uses `dimensions` to pre-validate the search-vector
-// length; the DESCRIBE / SHOW CREATE TABLE renderers reconstruct the `vsi(…)`
-// clause from these fields.
+// length; the SHOW CREATE TABLE renderer reconstructs the `vsi(…)` clause from
+// these fields.
 VectorIndexSchema load_vector_index_detail(const Aws::DynamoDB::Model::VectorIndexDescription& vi) {
     VectorIndexSchema out;
     out.index_name = vi.GetIndexName().c_str();

@@ -46,8 +46,6 @@ constexpr const char* kLiveTablePrefix = "ddbsh_live_api_test_";
 // `ddbshlib_sample_<pid>_<unix-ts>` — the same `<prefix><pid>_<unix-ts>` shape.
 // A crashed sample run can strand its table just like this suite can, so the
 // sweep reclaims both prefixes, making the whole live gate self-healing.
-// Adding a prefix here is all it takes to cover a new live-table
-// naming convention.
 constexpr const char* kSweepPrefixes[] = {"ddbsh_live_api_test_", "ddbshlib_sample_"};
 
 // True iff `name` starts with any known live-table prefix.

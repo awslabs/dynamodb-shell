@@ -3,9 +3,10 @@
 //
 // value.hpp — the library's SDK-free DynamoDB attribute-value mirror.
 //
-// Public headers must not reference Aws:: types. The engine carries its
+// The SDK-free public headers (include/ddbsh/*.hpp) must not reference Aws::
+// types. The engine carries its
 // own recursive Value so the Renderer can format results (and the parser can
-// build request items) without the AWS SDK. The CLI-side AwsDDBClient adapter
+// build request items) without the AWS SDK. The AwsDDBClient adapter
 // is the sole place Aws::DynamoDB::Model::AttributeValue <-> ddbsh::Value
 // translation happens.
 //

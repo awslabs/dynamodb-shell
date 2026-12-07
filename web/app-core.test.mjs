@@ -1090,8 +1090,9 @@ console.log("output dropdowns");
 // ---- the "experimental software" notice ---------------------------------------
 console.log("credentials notice");
 {
-    // Trap every storage and cookie surface while the notice runs: nothing may
-    // touch them (no flag, no cookie, no local storage).
+    // Trap the storage and cookie globals (localStorage, sessionStorage,
+    // indexedDB, document) while the notice runs: nothing may touch them (no
+    // flag, no cookie, no local storage).
     const touched = [];
     const saved = {};
     for (const name of ["localStorage", "sessionStorage", "indexedDB", "document"]) {

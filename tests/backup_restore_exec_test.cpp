@@ -5,7 +5,7 @@
 // RESTORE execution tests.
 //
 // Exercises the backup/restore family offline via FakeDDBClient:
-//   * parse: each verb parses to the right StatementKind + request fields,
+//   * parse: most verbs parse to the right StatementKind + request fields,
 //     incl. the RESTORE target/source slot order;
 //   * status verbs (BACKUP / DROP BACKUP / RESTORE both forms) render their
 //     token, and a seam error propagates;

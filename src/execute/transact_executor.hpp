@@ -13,7 +13,8 @@
 //   * Empty `begin; rollback;` -> EmptyOutcome (no output, itxt-1).
 //   * Pre-flight build of every sub-item (both families): a non-reducible
 //     inner SELECT (read) or a non-full-key UPDATE/DELETE (write) aborts the
-//     transaction pre-flight with no API call; the read-SELECT case also
+//     transaction pre-flight with no TransactGetItems/TransactWriteItems
+//     call; the read-SELECT case also
 //     records a byte-exact stderr diagnostic. A ROLLBACK terminator
 //     aborts likewise.
 //   * ABORT has two paths, both printing `ABORT` to stdout: the pre-flight
@@ -42,10 +43,11 @@
 namespace ddbsh::engine {
 
 /// Execute a transaction, emitting its outcome(s) to `sink`. `next_prefix`
-/// mints per-statement alias prefixes (Session::next_alias_prefix), consumed
-/// per inner sub-item in parse order. When `explain` is true the one
-/// serialized batch request is emitted as an ExplainOutcome and no API call is
-/// made (a rolled-back / pre-flight-aborted EXPLAIN emits ABORT). Returns
+/// mints alias prefixes (Session::next_alias_prefix), consumed in parse order
+/// by the sub-items that need one. When `explain` is true the one
+/// serialized batch request is emitted as an ExplainOutcome and the batch
+/// request is not sent (a rolled-back / pre-flight-aborted EXPLAIN emits
+/// ABORT). Returns
 /// success, or the Error that aborted the command (service cancellation).
 Result<void> execute_transact(const TransactCmd& cmd, IDDBClient& client,
                               const std::function<std::string()>& next_prefix, bool explain,

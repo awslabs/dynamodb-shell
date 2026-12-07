@@ -32,7 +32,7 @@
 // each request, the vendored AWS SDK for JavaScript signs and sends it.
 // Credentials:
 //   * short-term only (ASIA… + session token); pasted into the credentials
-//     panel, parsed + validated by app-core, held only inside the bridge;
+//     panel, parsed + validated by app-core, held inside the bridge;
 //   * the textarea is cleared after every "Use credentials", whatever the
 //     outcome; nothing credential-related is stored, logged or put in the URL;
 //   * the textarea and "Use credentials" ship disabled in index.html, so a
@@ -515,7 +515,6 @@ async function submit(text, { addToHistory }) {
         // An unexpected JS failure outside the run (engine errors arrive as
         // stderr events; streamSubmission reports a failure of the run
         // itself). Surface it rather than losing it.
-        // The submission still ends with a completion prompt.
         const appender = pageTranscript();
         appender.write("stderr", `internal error: ${e && e.message ? e.message : e}\n`);
         appender.idlePrompt(completionPromptText(nextPrompt, ""));
@@ -573,10 +572,10 @@ function caretOnLastLine(ta) {
 }
 
 function runFromEditor() {
-    // Don't consume the buffer while a submission is in flight: run() is
-    // Asyncify-suspending, so the event loop is live during a submission and a
-    // second Ctrl/Cmd-Enter would otherwise clear the editor before submit()'s
-    // guard refuses the re-entrant call.
+    // Don't consume the buffer while a submission is in flight: runStreaming()
+    // is Asyncify-suspending, so the event loop is live during a submission
+    // and a second Ctrl/Cmd-Enter would otherwise clear the editor before
+    // submit()'s guard refuses the re-entrant call.
     if (guard.busy) {
         return;
     }

@@ -29,7 +29,7 @@ UpdateTableIn make_request(const AlterTableCmd& cmd) {
 }
 
 /// The informational message the original emitted (logmsg) when a combined
-/// `SET billing ... UPDATE GSI` targets an on-demand table. Unpinned
+/// `SET billing ... UPDATE GSI` sets the table to on-demand. Unpinned
 /// by any golden; carried as a stderr diagnostic so it does not flip the exit
 /// code. The original text came from logmsg; we drop its [file,line] prefix.
 constexpr char kOnDemandGsiIgnored[] =
@@ -88,7 +88,7 @@ Result<ExecOutcome> execute_alter_table_explain(const AlterTableCmd& cmd, IDDBCl
     }
     ExplainOutcome outcome;
     // The original ALTER prints the serialized request inside the explaining()
-    // branch and returns before the "ALTER" printf, so EXPLAIN carries no
+    // branch and ALTER only in the other branch, so EXPLAIN carries no
     // trailing status (contrast CREATE's "CREATE").
     outcome.blocks.push_back(
         ExplainBlock{"UpdateTable", std::move(*body), ExplainBlock::Format::pretty});
@@ -181,7 +181,7 @@ Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient
         // The original prints `UpdateTable(%s)` inside the explaining() branch
         // (NOT a `Request`-suffixed label — that quirk belongs to the two PITR
         // requests, UpdateContinuousBackups and RestoreTableToPointInTime) and
-        // returns before the "ALTER" printf, so EXPLAIN carries NO trailing
+        // prints ALTER only in the other branch, so EXPLAIN carries NO trailing
         // status.
         auto body = client.explain_request(request);
         if (!body.has_value()) {

@@ -251,7 +251,7 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
             }
             // The lower leg of a not-equal split is exhausted: enumerate the
             // upper leg from its first page, metered like a next page. The
-            // counts and EXPLAIN blocks continue across legs.
+            // counts continue across legs.
             read.query = std::move(*read.query_upper);
             read.query_upper.reset();
             last_key.reset();

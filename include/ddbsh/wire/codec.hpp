@@ -22,7 +22,8 @@
 // SDK adapter's SerializePayload() for the same request, so (a) the live path
 // sends every field EXPLAIN knows about and (b) EXPLAIN output is identical
 // across the CLI and the web app, except the random ClientRequestToken that
-// only the SDK fills on TransactWriteItems (the differential test strips it).
+// only the SDK fills on TransactWriteItems (the differential test strips it)
+// and a string with an embedded NUL byte (the SDK's cJSON stops at it).
 // SerializePayload emits the SDK model's Jsonize() in member-declaration
 // order, formatted by cJSON's readable printer (tab indentation, `"key":\t`
 // after each key, `,\n` between object members, `, ` between array elements,
@@ -42,10 +43,8 @@ namespace ddbsh::wire {
 
 /// A serialized DynamoDB request ready for the wire transport.
 ///
-/// `operation` is the X-Amz-Target suffix (e.g. "GetItem", "Query") — the same
-/// token ExtendDB's submit(operation, body) and a SigV4 X-Amz-Target header
-/// expect. `body` is the AWS-JSON-1.0 request body (the byte-parity contract
-/// above).
+/// `operation` is the X-Amz-Target suffix (e.g. "GetItem", "Query"). `body` is
+/// the AWS-JSON-1.0 request body (the byte-parity contract above).
 struct WireRequest {
     std::string operation;
     std::string body;

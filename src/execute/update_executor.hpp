@@ -19,18 +19,19 @@
 // residual WHERE predicate re-asserts on every write (optimistic concurrency).
 // A ConditionalCheckFailed is DATA (a ccf counter increment), not an error;
 // any other service error aborts the command without emitting the accounting
-// line. Success emits one final BulkWriteOutcome{verb, read, modified,
-// ccf} (rendered `(n read, m modified, k ccf)`); on the bulk path, with
-// RETURN VALUES, each returned item is emitted first as its own partial
-// fragment (the single-write path carries its item in that one outcome).
+// line. Success (except under EXPLAIN) emits one final
+// BulkWriteOutcome{verb, read, modified, ccf} (rendered
+// `(n read, m modified, k ccf)`); on the bulk path, with RETURN VALUES, each
+// returned item is emitted first as its own partial fragment (the single-write
+// path carries its item in that one outcome).
 //
 // Alias-prefix ordering (the original's; byte-fidelity pinned by iut-3 /
 // iut-25): the write-request SymbolTable consumes the FIRST prefix, the
 // enumeration read's SymbolTable the NEXT — so `next_prefix` is called for the
 // write template before the read request.
 //
-// EXPLAIN (as the original): the single-write path emits one UpdateItem block;
-// the bulk path serializes the Query/Scan block, RUNS the read, and serializes
+// EXPLAIN: the single-write path emits one UpdateItem block; the bulk path
+// serializes the Query/Scan block(s), RUNS the read, and serializes
 // one UpdateItem block per returned item (both query and scan paths run — the
 // update/delete asymmetry is in DELETE, not UPDATE).
 //
@@ -62,10 +63,10 @@ UpdateItemIn make_update_request(const UpdateCmd& cmd, const std::string& pk, co
                                  SymbolTable& st);
 
 /// Execute an UPDATE / UPSERT (both the direct and the bulk-enumeration paths),
-/// emitting its outcome to `sink`. `next_prefix` mints per-statement alias
+/// emitting its outcome to `sink`. `next_prefix` mints alias
 /// prefixes (Session::next_alias_prefix); it is called for the write template
 /// FIRST, then the enumeration read. When `explain` is true the
-/// serialized request block(s) are emitted as one ExplainOutcome and no
+/// serialized request block(s) are emitted as ExplainOutcome fragments and no
 /// mutation occurs (the bulk path still runs the read to resolve per-item
 /// keys). Returns success, or the Error that aborted the command.
 Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,

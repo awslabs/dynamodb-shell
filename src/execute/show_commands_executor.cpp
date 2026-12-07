@@ -129,7 +129,7 @@ std::string show_lsis(const std::vector<SecondaryIndexSchema>& lsis) {
 }
 
 /// The DISTANCE keyword a vector index reconstructs to. The scanner
-/// maps these case-insensitively (dot_product lexes as one identifier token).
+/// maps these case-insensitively (dot_product lexes as one keyword token).
 std::string vsi_distance_ddl(VectorDistance d) {
     switch (d) {
         case VectorDistance::euclidean:

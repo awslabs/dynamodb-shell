@@ -130,8 +130,7 @@ FAMILY_HEADER = """# Copyright 2026 ddbsh reimplementation contributors.
 #
 # WARNING: creates/loads/drops REAL DynamoDB tables (ddbsh_vec_<D>) on each run
 # (us-east-1). Each CREATE waits for the vector index to be ACTIVE (~30s).
-# Self-cleaning (each dimension drops its table before the next). The live
-# vector families require an AWS SDK with SearchVectors (>= 1.11.916).
+# Self-cleaning (each dimension drops its table before the next).
 """
 
 

@@ -6,9 +6,6 @@
 // A worked tour of the embedding features, all driven OFFLINE against the
 // in-memory ddbsh::testing::MemoryClient — NO AWS SDK, NO credentials, NO
 // network, ZERO cost. It links only `ddbsh::ddbsh` (the SDK-free engine).
-// Every feature here is backend-agnostic: the same code runs against real
-// DynamoDB by opening the Connection over the AWS client instead (see
-// examples/ddbshlib_sample for the live counterpart).
 //
 // The sample is organized into four clearly-labeled sections, each
 // demonstrating one embedding feature:

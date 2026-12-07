@@ -66,7 +66,7 @@ public:
     /// The recorded on_connect() calls, in order.
     [[nodiscard]] const std::vector<ConnectCall>& connects() const { return connects_; }
 
-    /// Script the next on_connect() to fail, proving WireClient::connect
+    /// Script on_connect() to fail, proving WireClient::connect
     /// propagates the transport's control-request error.
     void set_connect_error(Error error) {
         connect_error_ = std::move(error);

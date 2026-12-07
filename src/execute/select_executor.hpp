@@ -45,15 +45,17 @@ Result<ExecOutcome> execute_select(const SelectCmd& cmd, IDDBClient& client,
 
 /// Execute a (non-EXPLAIN) SELECT, STREAMING the result to `sink` with bounded
 /// memory. For Query/Scan it drives a SelectRowCursor and emits
-/// one SelectOutcome{page_items, nullopt} fragment per page, then — iff the
+/// one SelectOutcome{page_items, nullopt} fragment per non-empty page (one
+/// empty fragment when no page has rows), then — iff the
 /// user asked for capacity (RETURN CONSUMED CAPACITY) and the service returned
 /// any — a final SelectOutcome{{}, capacity} fragment. GetItem (a single item)
 /// and SearchVectors (a single bounded request) emit their one outcome directly
 /// (no per-page split). The concatenation of the emitted fragments renders
-/// byte-identically to the single buffered SelectOutcome (the Renderer emits
-/// item lines then, iff present, the one `SELECT (...)` line), so the
-/// golden output is unchanged. Returns success, or the Error that stopped the
-/// paging (fragments already emitted are the partial output).
+/// byte-identically in the default format to the single buffered
+/// SelectOutcome (the Renderer emits item lines then, iff present, the one
+/// `SELECT (...)` line), so the golden output is unchanged. Returns success,
+/// or the Error that stopped the paging (fragments already emitted are the
+/// partial output).
 Result<void> execute_select_streaming(const SelectCmd& cmd, IDDBClient& client,
                                       const std::string& alias_prefix, OutcomeSink& sink);
 

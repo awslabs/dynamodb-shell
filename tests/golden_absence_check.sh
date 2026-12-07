@@ -9,9 +9,7 @@
 # handle, a query() kind mismatch, a bad parameter bind. The CLI never drives
 # those paths (it uses the engine SPI directly), so none of these strings can
 # ever appear in a golden .exp file. This gate asserts that property mechanically
-# so a future change that accidentally routes an embedding-API string into the
-# CLI's observable output (and thus a golden) is caught, keeping the CLI
-# fidelity contract and the embedding-API-only guarantee honest.
+# for the strings listed below.
 #
 # Usage: golden_absence_check.sh <repo-root>
 # Exits nonzero (listing the offending file:line) if any embedding-API-only

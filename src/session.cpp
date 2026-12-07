@@ -4,8 +4,8 @@
 // session.cpp — Session implementation (PIMPL).
 //
 // Impl holds the per-session state (config, the borrowed IDDBClient, and the
-// alias-prefix counter). The scanner/parser handles live only inside parse()
-// via a Driver, never on Impl. The Session destructor is defined HERE, where
+// alias-prefix counter). The scanner/parser handles live in a Driver, never
+// on Impl. The Session destructor is defined HERE, where
 // Impl is complete, per the PIMPL rule (a header-defaulted dtor would fail
 // against the incomplete Impl).
 
@@ -195,8 +195,7 @@ Result<ExecOutcome> Session::execute(const Statement& statement) {
     // Buffering convenience: collect every emitted fragment, then fold them
     // into a single ExecOutcome (0 -> the command's natural single outcome,
     // 1 -> that fragment, >1 -> MultiOutcome). On failure the Error is returned
-    // and buffered fragments are discarded. The streaming overload is
-    // the primary; this wraps it with a collecting sink.
+    // and buffered fragments are discarded.
     // An unbound `?` parameter marker must never reach serialization (it would
     // become a bogus NULL request). A statement carrying markers is only legal
     // through the prepared-statement bind path (which resolves them in place
@@ -316,9 +315,7 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
         case StatementKind::connect: {
             // CONNECT updates the session's region/endpoint AND reconnects the
             // injected client so every later statement (in this batch and
-            // across batches) targets the new region/endpoint — faithfully
-            // matching the original CONNECT, which called setRegionAndEndpoint
-            // and then CDDBSh::reconnect() before the next statement.
+            // across batches) targets the new region/endpoint.
             // The original's reconnect() was non-fatal (it logged and
             // continued, still emitting CONNECT), so a connect() failure is
             // deliberately NOT surfaced as this statement's Error (matching the
@@ -334,17 +331,14 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
         case StatementKind::select_statement: {
             const auto& select = std::get<engine::SelectCmd>(statement.ast()->command);
             if (statement.ast()->explain) {
-                // EXPLAIN renders the serialized GetItem/Query/Scan request
-                // (the planner still resolves the key schema; it does not read
-                // data).
+                // EXPLAIN renders the serialized request(s) (the planner still
+                // resolves the key schema; it does not read data).
                 return emit_single(
                     engine::execute_select_explain(select, client, next_alias_prefix()));
             }
-            // Stream the SELECT with bounded memory: one SelectOutcome fragment
-            // per page, then a final capacity fragment if the user asked.
-            // Byte-identical to the old single-outcome path. The
-            // CLI's RenderingSink renders each page and drops it, so a large
-            // Scan is no longer resident in memory.
+            // Stream the SELECT with bounded memory.
+            // Byte-identical in the default format to the old single-outcome
+            // path.
             return engine::execute_select_streaming(select, client, next_alias_prefix(), sink);
         }
         case StatementKind::drop_table: {
@@ -471,7 +465,6 @@ Result<void> Session::Impl::dispatch(const Statement& statement, OutcomeSink& si
             // SHOW commands are not explainable (grammar: show_command is not in
             // the explainable set, matching the oracle — EXPLAIN SHOW ... is a
             // syntax error), so there is no explain path here.
-            // Streams one fragment per ListBackups page.
             return engine::execute_show_backups(
                 std::get<engine::ShowBackupsCmd>(statement.ast()->command), client, sink);
         case StatementKind::show_limits:

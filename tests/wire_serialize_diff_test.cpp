@@ -11,7 +11,8 @@
 //
 //     ddbsh::wire::serialize(in).body  ==  AwsDDBClient::explain_request(in)
 //
-// byte-for-byte (explain_request returns the raw SDK SerializePayload(), the
+// byte-for-byte (TransactWriteItems after removing the SDK's random
+// ClientRequestToken; explain_request returns the raw SDK SerializePayload(), the
 // same bytes the live path would POST). This both proves field coverage
 // (nothing the SDK sends is missing or mis-ordered) and locks EXPLAIN
 // byte-parity across the CLI and the web app.
@@ -831,9 +832,8 @@ TEST_F(WireDiff, ListTablesEmptyBody) {
 }
 
 // The paged (cursor) ListTables body the WireClient threads for the second and
-// later pages. serialize_list_tables is not a serialize() overload (it
-// is reached only by the internal paging loop), so pin it directly against an
-// SDK ListTablesRequest with ExclusiveStartTableName set.
+// later pages. serialize_list_tables is not a serialize() overload, so pin it
+// directly against an SDK ListTablesRequest with ExclusiveStartTableName set.
 TEST_F(WireDiff, ListTablesWithCursor) {
     Aws::DynamoDB::Model::ListTablesRequest sdk;
     sdk.SetExclusiveStartTableName("tbl-7");

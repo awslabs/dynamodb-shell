@@ -4,8 +4,8 @@
  *
  * lexer.l - the engine scanner (reentrant flex).
  *
- * A full port of the original tokenizer (parser/lexer.l + keywords.cpp),
- * preserving every quirk:
+ * A port of the original tokenizer (parser/lexer.l + keywords.cpp),
+ * preserving these quirks:
  *   - "--" and "//" single-line comments (discarded); no block comments.
  *   - T_TIMESTAMP ("YYYY-MM-DDThh:mm:ssZ") matched BEFORE the general quoted
  *     string (flex breaks the equal-length tie in favor of the earlier rule).
@@ -20,7 +20,7 @@
  *     case-insensitive keyword lookup, miss => T_UNQUOTED_STRING.
  *   - operators <, >, <=, >=, =, != and <> (both => T_NOT_EQUAL).
  *   - <<EOF>> ends the parse; '.' catch-all returns the raw character so the
- *     grammar sees ( ) , ; . [ ] { } : + - * etc.
+ *     grammar sees ( ) , . [ ] { } : + - * etc.
  *
  * %option reentrant makes the scanner state a per-call yyscan_t (no globals),
  * so multiple Sessions scan concurrently. Input is pulled from the

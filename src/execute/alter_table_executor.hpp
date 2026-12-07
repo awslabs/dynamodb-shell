@@ -4,12 +4,12 @@
 // alter_table_executor.hpp — execute ALTER TABLE against the IDDBClient.
 //
 // PRIVATE engine header (not installed). SDK-free port of the original
-// CUpdateTableCommand::run() for the SET (non-GSI) forms. It copies
+// CUpdateTableCommand::run(). It copies
 // the parsed ALTER definition into an UpdateTableIn request and issues
 // update_table; on success it emits the `ALTER` status token. Unlike CREATE
 // (which prints its token even under EXPLAIN), the original ALTER prints the
-// serialized request inside the explaining() branch and returns BEFORE the
-// "ALTER" printf, so EXPLAIN carries NO trailing status.
+// serialized request inside the explaining() branch and ALTER only in the
+// other branch, so EXPLAIN carries NO trailing status.
 //
 // The four oracle ALTER command classes split into four AST nodes sharing one
 // StatementKind::alter_table; this file handles the UpdateTable node
@@ -18,8 +18,7 @@
 // and the REPLICA node (AlterReplicaCmd, UpdateTable with a
 // ReplicationGroupUpdate).
 //
-// Never aborts; a service failure is returned as an Error (the IDDBClient
-// implementation composes the failure message for each call).
+// Never aborts; a service failure is returned as an Error.
 
 #ifndef DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_ALTER_TABLE_EXECUTOR_HPP

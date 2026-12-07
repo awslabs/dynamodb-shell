@@ -8,7 +8,7 @@
 # engine) — no AWS SDK, no credentials — and drives the embedding features
 # (prepared statements, typed set/binary bind, lazy streaming, transactions)
 # against the in-memory ddbsh::testing::MemoryClient. It builds
-# and runs anywhere, offline and at zero cost.
+# and runs offline and at zero cost.
 #
 #     cmake -S examples/ddbshlib_features_sample -B build-features \
 #         -DCMAKE_PREFIX_PATH="/path/to/ddbsh/install"

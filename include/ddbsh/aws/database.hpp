@@ -36,7 +36,7 @@
 
 namespace ddbsh::aws {
 
-/// Options for open(). The two convenience overloads cover the common cases;
+/// Options for open(). The convenience overload covers the common case;
 /// the struct form adds the full client-configuration passthrough.
 struct OpenOptions {
     std::string region;                  ///< "" => SDK default region resolution
@@ -49,9 +49,10 @@ struct OpenOptions {
     /// string. Unset => a default-constructed ClientConfiguration.
     std::optional<Aws::Client::ClientConfiguration> client_config;
 
-    /// Poll-loop budget for the CREATE/DROP ACTIVE/gone waiters. This is
-    /// a loop-iteration bound, distinct from an SDK per-request timeout (set
-    /// that via client_config). Unset => the original's unbounded backoff loop.
+    /// Poll-loop budget for the CREATE/DROP ACTIVE/gone waiters. This bounds
+    /// the poll loop's elapsed time, distinct from an SDK per-request timeout
+    /// (set that via client_config). Unset => the original's unbounded
+    /// backoff loop.
     std::optional<std::chrono::milliseconds> waiter_timeout;
 };
 

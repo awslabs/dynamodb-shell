@@ -4,11 +4,11 @@
 // describe_exec_test.cpp — DESCRIBE execution tests.
 //
 // Exercises the non-EXPLAIN DESCRIBE report offline via FakeDDBClient, pinning
-// the multi-section layout byte-for-byte against the original describe.cpp
-// printf sequence: basic info (incl. the double-space "Attributes:"
-// quirk), billing/throughput, warm throughput, PITR (DescribeContinuousBackups),
-// per-GSI/LSI detail (incl. the LSI "all on one line" quirk and the On Demand
-// "mirrors table" branch), stream, table class, SSE, and replica auto-scaling.
+// the multi-section layout, including basic info (incl. the double-space
+// "Attributes:" quirk), billing/throughput, warm throughput, PITR
+// (DescribeContinuousBackups), per-GSI/LSI detail (incl. the LSI "all on one
+// line" quirk and the On Demand "mirrors table" branch), stream, table class,
+// SSE, and replica auto-scaling.
 // Best-effort sections (PITR, auto-scaling) are skipped on failure. The
 // create-drop and pitr golden families also run DESCRIBE against real
 // DynamoDB, but they match fragments of the report with regular expressions;

@@ -3,7 +3,7 @@
 #
 # statement-end.txt — golden family for statement termination: a statement
 # ends only at ';' or at the end of the input. A token after a complete
-# statement is a syntax error, and nothing runs.
+# statement is a syntax error.
 #
 # Before 0.12.4 the reimplementation's grammar ended a statement on any
 # following token, so the valid prefix ran and the token was lost:

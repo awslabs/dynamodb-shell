@@ -187,8 +187,7 @@ vendored files.
   (`DDBSH_GOLDEN_BACKEND_REGEX`).
 - An intentional divergence from the original is a deliberate change: the
   `.exp` is re-recorded on real DynamoDB, and the family file in
-  `tests/golden/families/` carries a comment stating the reason. Existing
-  divergences are annotated there.
+  `tests/golden/families/` carries a comment stating the reason.
 
 ## Library/CLI boundary
 

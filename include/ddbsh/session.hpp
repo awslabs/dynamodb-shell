@@ -37,7 +37,7 @@ namespace engine {
 /// Engine-internal accessor seam (defined in session.cpp, declared in the
 /// private src/session_internal.hpp). It grants the engine's own connection
 /// layer the narrow access it needs to Session internals (the injected client
-/// and the per-statement alias-prefix counter) to open a lazy SELECT cursor
+/// and the alias-prefix counter) to open a lazy SELECT cursor
 /// WITHOUT widening the public, SDK-free embedder surface. It is NOT
 /// part of the embedder-facing API.
 struct SessionAccess;
@@ -97,7 +97,7 @@ public:
     /// error). This is the engine's one-shot batch entry point: it parses the
     /// complete string handed in, never pulls more input, and carries nothing
     /// across calls (the isql batch model). The embedder
-    /// (the CLI / golden harness) executes each returned Statement in order and
+    /// (the CLI) executes each returned Statement in order and
     /// applies its own stop-on-quit / abort-on-error policy.
     ParsedBatch parse_batch(std::string_view text);
 
@@ -158,8 +158,7 @@ private:
     std::unique_ptr<Impl> impl_;
 
     // Narrow engine-internal access to impl_ for the connection layer's lazy
-    // SELECT cursor. SessionAccess is defined in session.cpp where
-    // Impl is complete; this friendship does not widen the public surface.
+    // SELECT cursor. This friendship does not widen the public surface.
     friend struct engine::SessionAccess;
 };
 

@@ -109,7 +109,7 @@ enum class HelpTopic {
 };
 
 /// HELP [topic ...] — print usage text, contact no API. Carries only
-/// the resolved topic; the usage text is produced at render time.
+/// the resolved topic; the usage text is produced at execute time.
 struct HelpCmd {
     HelpTopic topic = HelpTopic::general;
 };
@@ -158,9 +158,9 @@ struct DropTableCmd {
 // ddbsh/table_schema.hpp so the parse result (CreateTableCmd below) and the
 // client seam (ddbsh::CreateTableIn) share ONE definition. They are introduced
 // into ddbsh::engine by the using-declarations below, so the grammar and the
-// AST refer to them unqualified (or as engine::X) exactly as before while the
-// single source of truth is the public header. (The CREATE TABLE executor
-// copies these into a CreateTableIn; the renderer serializes them for EXPLAIN.)
+// AST refer to them unqualified (or as engine::X) while the single source of
+// truth is the public header. (The CREATE TABLE executor copies these into a
+// CreateTableIn.)
 using ddbsh::AttributeDef;
 using ddbsh::BillingMode;
 using ddbsh::BillingModeAndThroughput;
@@ -292,10 +292,10 @@ struct SelectCmd {
     std::optional<RateLimit> ratelimit;
     ExistsMode exists_mode = ExistsMode::none;  ///< set by EXISTS/NOT EXISTS (write txn only)
     /// Vector search: `NEAREST <n> TO [ … ]`. `topk` is
-    /// the whole number after NEAREST; `search_vector` is the bracketed numeric
-    /// list (an L-of-N Value). Both set together or neither. Their presence +
-    /// a `.index` that resolves to a vector index routes the planner to
-    /// SearchVectors (never GetItem/Query/Scan).
+    /// the whole number after NEAREST; `search_vector` is the value after TO
+    /// (the planner requires an L-of-N list). Both set together or neither.
+    /// Their presence + a `.index` that resolves to a vector index routes the
+    /// planner to SearchVectors (never GetItem/Query/Scan).
     std::optional<Value> search_vector;
     std::optional<int> topk;
 };
@@ -456,7 +456,7 @@ struct DropBackupCmd {
 };
 
 /// DESCRIBE BACKUP <arn> (DescribeBackup; the original describe_backup.cpp).
-/// A multi-line ReportOutcome; the label is `Table Id:`.
+/// A multi-line ReportOutcome.
 struct DescribeBackupCmd {
     std::string backup_arn;
 };

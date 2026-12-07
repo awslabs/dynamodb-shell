@@ -9,13 +9,13 @@ returns the raw response body to the engine, including DynamoDB's ``__type``
 error documents, which the codec maps to ddbsh's error text. This is the
 model the browser edition uses with the AWS SDK for JavaScript.
 
-Credentials, region, endpoint and CA trust come from the boto3 session, so
-profiles, AssumeRole, container and Lambda roles, ``AWS_CA_BUNDLE`` and a
-profile's ``ca_bundle`` work as in any Python AWS tool. Credentials are
+Credentials, endpoint and CA trust come from the boto3 session, so profiles,
+AssumeRole, container and Lambda roles, ``AWS_CA_BUNDLE`` and a profile's
+``ca_bundle`` work as in any Python AWS tool. Credentials are
 read per request, so refreshable credentials refresh.
 
 Each ``send`` makes exactly one attempt: the engine retries throttling
-and transient errors itself and reports each retry as a retry event.
+and transient service errors itself and reports each retry as a retry event.
 
 A transport object is any object with these three methods, and optionally
 ``close()``; tests pass their own (see ``ddbsh.connect(transport=...)``):

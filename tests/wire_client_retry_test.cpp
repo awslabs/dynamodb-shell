@@ -6,9 +6,10 @@
 // The authoritative regression guard for wire-path retries: a retryable
 // DynamoDB service error (a `__type` document whose exception name is transient) is
 // retried with bounded exponential backoff + full jitter, below the IDDBClient
-// seam, reproducing the resilience the SDK-backed CLI got for free from its
-// DefaultRetryStrategy. Real DynamoDB cannot be made to throttle on demand, so
-// these offline tests — not the real-DDB burst smoke — are the real guard.
+// seam, reproducing the resilience the SDK-backed CLI got for free from the
+// SDK's default retry strategy. Real DynamoDB cannot be made to throttle on
+// demand, so these offline tests — not the real-DDB burst smoke — are the real
+// guard.
 //
 // A TestWireClient subclass overrides backoff_sleep (no-op: no real sleep in
 // CI), jitter_unit (deterministic timing), and lowers the attempt cap so

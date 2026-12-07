@@ -3,12 +3,12 @@
 //
 // wire_client_test.cpp — WireClient end-to-end over a CannedTransport.
 //
-// Proves the serialize -> send -> parse pipeline for each data-plane op (a
-// host round-trip, offline), the ccf and transport-failure error paths, the
-// SDK-free EXPLAIN, and that a control-plane op (DescribeTable) drives the
-// transport. The CannedTransport both scripts the response and records the
-// exact (operation, body) the client produced, so the request bytes are
-// asserted too.
+// Proves the serialize -> send -> parse pipeline for the item ops (GetItem,
+// Query, Scan, PutItem, UpdateItem, DeleteItem; a host round-trip, offline),
+// the ccf and transport-failure error paths, the SDK-free EXPLAIN, and that a
+// control-plane op (DescribeTable) drives the transport. The CannedTransport
+// both scripts the response and records the exact (operation, body) the
+// client produced, so the request bytes are asserted too.
 
 #include <optional>
 #include <string>

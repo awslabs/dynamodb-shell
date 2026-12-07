@@ -15,8 +15,8 @@
 //     prefix: write tokens use "aaa", the read uses "baa".
 //   * The enumeration projects only the base-table key(s).
 //   * EXPLAIN: single -> one write block; UPDATE bulk -> read block + per-item
-//     write blocks; DELETE query -> Query block ONLY (no DeleteItem), DELETE
-//     scan -> Scan block + per-item DeleteItem (the v0.8.1 asymmetry).
+//     write blocks; DELETE query -> Query block(s) ONLY (no DeleteItem),
+//     DELETE scan -> Scan block + per-item DeleteItem (the v0.8.1 asymmetry).
 //   * Streaming: multi-row INSERT emits one WriteOutcome per written row before
 //     a mid-batch failure's Error; the buffering execute folds
 //     >1 fragment into a MultiOutcome.

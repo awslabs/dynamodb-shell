@@ -32,7 +32,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Database :: Front-Ends",
 ]
-# The one runtime dependency: credentials, region, endpoint and CA trust come
+# The one runtime dependency: credentials, endpoint and CA trust come
 # from boto3/botocore, and botocore signs each request.
 dependencies = ["boto3>=1.26"]
 

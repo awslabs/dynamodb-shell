@@ -416,10 +416,10 @@ if(DDBSH_BUILD_TESTS)
 
     # --- ddbsh-wire EXPLAIN-vs-wire differential gate -----------------------
     # The SDK-free ddbsh::wire serializer becomes a production codec the live
-    # browser transport depends on, so every byte it emits must match the AWS
-    # SDK. This test asserts serialize(in).body == AwsDDBClient::explain_request
-    # (in) (the raw SDK SerializePayload bytes) for a corpus covering every
-    # field and AttributeValue type of the data-plane ops. It needs the SDK
+    # browser transport depends on. This test asserts
+    # serialize(in).body == AwsDDBClient::explain_request(in) (the raw SDK
+    # SerializePayload bytes) for a corpus covering every field and
+    # AttributeValue type of the data-plane ops. It needs the SDK
     # (ddbsh::aws), so it is built only with DDBSH_BUILD_AWS; it makes no network
     # call (serialization is offline). It provides its own main() to wrap the
     # whole process in one AwsApiGuard, so it links GTest::gtest (not
@@ -468,7 +468,7 @@ if(DDBSH_BUILD_TESTS)
 
     # The embedding API's own misuse messages must never appear in a golden
     # .exp — the CLI does not drive those paths, so the CLI fidelity contract
-    # stays intact. This gate makes that guarantee mechanical.
+    # stays intact.
     add_test(NAME golden_absence_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden_absence_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")

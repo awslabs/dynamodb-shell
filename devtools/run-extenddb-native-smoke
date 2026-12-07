@@ -11,8 +11,8 @@
 # endpoint override, an ExtendDB-issued SigV4 key in a dedicated AWS profile,
 # and the self-signed TLS cert supplied via --ca-bundle.
 #
-# It is an INTEGRATION SMOKE, not a golden test: ExtendDB is a web-backend
-# integration target and is never added to the real-DDB golden oracle. The
+# It is an INTEGRATION SMOKE, not a golden test: ExtendDB is never added to
+# the real-DDB golden oracle. The
 # golden suite stays real-DynamoDB-only (devtools/run-tests).
 #
 # What it does:
@@ -28,7 +28,7 @@
 #      it with DDBSH_ENDPOINT_OVERRIDE + AWS_PROFILE + --ca-bundle, and ASSERT
 #      the expected status tokens / items appear (CREATE / INSERT / SELECT item /
 #      GetItem / UPDATE / DELETE / EXPLAIN GetItem plan / COMMIT / DROP),
-#   6. re-run one command with AWS_CA_BUNDLE (instead of --ca-bundle) to prove
+#   6. re-run with AWS_CA_BUNDLE (instead of --ca-bundle) to prove
 #      the env path, once with NEITHER to prove it fails closed on the
 #      self-signed cert, and once with the CA bundle set ONLY via the profile's
 #      `ca_bundle` config key (no flag, no env) to prove the profile path,
@@ -39,7 +39,7 @@
 # loopback.
 #
 # Env: DDBSH_EXTENDDB_BIN (default: `extenddb` on PATH),
-#      DDBSH_EXTENDDB_PORT (default 18444, distinct from the web smoke's 18443),
+#      DDBSH_EXTENDDB_PORT (default 18444),
 #      DDBSH_REGION / AWS_REGION (default us-east-1),
 #      DDBSH_NATIVE_BIN (default build-preset/linux-release/ddbsh).
 

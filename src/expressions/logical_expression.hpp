@@ -20,8 +20,7 @@
 // methods wrap the private do_* virtuals and wrap the result in `NOT (...)`
 // when the node is negated and the inner result is non-empty.
 //
-// No assert()/abort()/exit() on user- or data-derived conditions: failures are
-// returned as an Error.
+// No assert()/abort()/exit() on user- or data-derived conditions.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_LOGICAL_EXPRESSION_HPP
 #define DDBSH_SRC_EXPRESSIONS_LOGICAL_EXPRESSION_HPP
@@ -133,7 +132,8 @@ public:
     /// Count of nodes whose left-hand side equals `lhs`.
     virtual int count(const std::string& lhs) const = 0;
     /// Count of nodes that contribute a GetItem/Update/Delete key component for
-    /// `lhs` (a non-negated `=`). Overridden in comparison and AND.
+    /// `lhs` (an equality: `=`, or `NOT ... <>`). Overridden in comparison and
+    /// AND.
     virtual int count_gud_key(const std::string& /*lhs*/) const { return 0; }
     /// The key map for a GetItem/Update/Delete (comparison and AND override).
     virtual KeyMap get_gud_key(const std::string& /*pk*/, const std::string& /*rk*/) const {

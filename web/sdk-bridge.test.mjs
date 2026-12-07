@@ -180,8 +180,7 @@ async function withRandom(value, fn) {
 // network error with no HTTP response).
 const fetchFailure = () => new TypeError("Failed to fetch");
 // How far an event may lag the failed attempt, in ms (timer and event-loop
-// slack; generous for slow CI runners: the regression it catches measured
-// 901 ms).
+// slack; generous for slow CI runners).
 const TOLERANCE_MS = 300;
 // How far a timer may fire before its delay, in ms. A lower bound ("attempt 2
 // goes out the backoff after the event") uses this, not TOLERANCE_MS, so it

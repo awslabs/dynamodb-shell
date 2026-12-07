@@ -8,7 +8,7 @@
 //   * the SymbolTable -> seam flatten helpers (names/values/key), identical to
 //     the ones the SELECT planner uses;
 //   * the bulk-enumeration read request builder (the Query/Scan that lists the
-//     base-table keys of the items to mutate), a faithful port of the original
+//     base-table keys of the items to mutate), a port of the original
 //     CSelectHelper::setup(table,index,where,ratelimit) + query_request /
 //     scan_request path (select_helper.cpp): the ProjectionExpression is the
 //     BASE-TABLE key (pk, and rk if present) so the per-item write can address

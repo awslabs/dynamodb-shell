@@ -5,8 +5,8 @@
 # ddbsh-put-item -- write seed items the ddbsh grammar cannot express.
 #
 # ddbsh's value literals cover S, N, BOOL, NULL, L and M. Binary (B) and the
-# set types (SS, NS, BS) have no literal, so the formats family seeds the
-# item that carries them with the AWS CLI. Each argument after the table name
+# set types (SS, NS, BS) have no literal, so the goldens seed the items that
+# carry them with the AWS CLI. Each argument after the table name
 # is one item in DynamoDB JSON, e.g.
 #   ddbsh-put-item ddbsh_fmt '{"pk": {"N": "1"}, "rk": {"N": "4"}, "b": {"B": "aGk="}}'
 #

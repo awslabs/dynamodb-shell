@@ -4,8 +4,8 @@
 // json_reader.cpp — the SDK-free JSON reader (see json_reader.hpp).
 //
 // A hand-written recursive-descent parser producing a minimal ordered DOM.
-// Strings are decoded (the inverse of the codec's write_string): the named escapes
-// cJSON emits (\" \\ \/ \b \f \n \r \t), \uXXXX (with surrogate-pair handling),
+// Strings are decoded (the inverse of the codec's write_string): the JSON named
+// escapes (\" \\ \/ \b \f \n \r \t), \uXXXX (with surrogate-pair handling),
 // and literal bytes (incl. UTF-8 continuation) copied verbatim. Numbers are
 // kept as their verbatim token text. A bounded recursion depth guards against a
 // pathologically nested payload overflowing the stack. Every failure path

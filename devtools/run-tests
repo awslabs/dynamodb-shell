@@ -4,10 +4,9 @@
 #
 # devtools/run-tests — code-repo test entry point.
 #
-# Runs the CTest golden suite against REAL DynamoDB (us-east-1) using the
-# standard AWS resolution chain (~/.aws credentials/config, AWS_PROFILE,
-# AWS_REGION). It sets no endpoint override and checks none; DynamoDB Local and
-# extenddb are not used.
+# Runs the CTest golden suite against REAL DynamoDB (us-east-1 by default)
+# using the standard AWS resolution chain (~/.aws credentials/config,
+# AWS_PROFILE, AWS_REGION). It sets no endpoint override and checks none.
 #
 # Every golden family runs against the shipping `ddbsh` binary, driven through
 # the external harness in tests/golden/ (families/ manifests, results/
@@ -93,8 +92,7 @@ usage() {
 # --- Argument parsing -------------------------------------------------------
 # Optional --suite <label>; --full-engine forces the exit code to 0; all other
 # args pass through to ctest. -h / --help print the usage and exit 0 before
-# anything is built, echoed or written: passed through to ctest, `--help` ran no
-# test but still wrote this HEAD's summary artifact over the real one.
+# anything is built, echoed or written.
 SUITE=""
 FULL_ENGINE=0
 # --live-sample (opt-in): additionally build + run the LIVE embedding tests —
@@ -205,7 +203,7 @@ if [ "$WEB_GOLDEN" -eq 1 ]; then
     exec "$REPO_DIR/devtools/run-web-golden" ${CTEST_ARGS[@]+"${CTEST_ARGS[@]}"}
 fi
 
-# The native and web golden suites share the ddbsh_test_* tables in one
+# The native and web golden suites share the same fixed-name tables in one
 # account; take the exclusive lock they all use so two runs from this
 # checkout do not overlap (where flock(1) is available; devtools/lib-web.sh).
 # shellcheck source=devtools/lib-web.sh
@@ -246,7 +244,7 @@ SUMMARY_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.txt"
 DDBSH_SDK_PREFIX="${DDBSH_SDK_PREFIX:-$HOME/.local/aws-sdk-cpp}"
 # Compiler: the prebuilt AWS SDK was compiled with gcc14; ddbsh must
 # link against it with the same toolchain (default cc/c++ = gcc 11 fails to
-# resolve __cxa_call_terminate against the gcc14-built CRT static libs).
+# resolve __cxa_call_terminate against the gcc14-built CRT libs).
 # Overridable via CC/CXX for other environments.
 DDBSH_CC="${CC:-gcc14-gcc}"
 DDBSH_CXX="${CXX:-gcc14-g++}"
@@ -371,8 +369,7 @@ read -r e_pass e_out < <(counts "$ENGINE_LOG")
 # reentrancy). It builds + runs on every default and --full-engine
 # invocation and writes a
 # HEAD-matched artifact alongside the golden one, and a native failure
-# propagates to the gate exit code. It is offline (no AWS), so it runs
-# regardless of the backend target. Set DDBSH_SKIP_NATIVE=1 to skip (e.g. a
+# propagates to the gate exit code. Set DDBSH_SKIP_NATIVE=1 to skip (e.g. a
 # golden-only -R filter run).
 NATIVE_PASS=0
 NATIVE_OUT=0

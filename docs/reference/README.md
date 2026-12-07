@@ -270,7 +270,7 @@ the blank-line terminator and ignores STR), or with `set terminator STR`.
 
 This isql batch input is a **deliberate, documented divergence** from the
 original `ddbsh`, which executed each statement as soon as it read a bare
-unquoted `;` interactively. The divergence is additive and lives in the batch
+unquoted `;` interactively. The divergence lives in the batch
 driver (`cli/repl.cpp`): the engine still parses `;`-terminated statements, so
 the golden command strings (statements separated by `;`, flushed by EOF) still
 match their `.exp` files.

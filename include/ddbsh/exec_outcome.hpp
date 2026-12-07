@@ -83,11 +83,11 @@ struct SelectOutcome {
 /// The result of a SELECT … NEAREST <n> TO [ … ] on a vector index
 /// (SearchVectors). Each row is a returned item plus its
 /// similarity Score; the Renderer emits `show_item(item) score <n>` per row
-/// (the score as a trailing annotation OUTSIDE the item braces so it never
-/// collides with a real attribute name). Service order is similarity order and
-/// is preserved (goldens omit `-s`). `vector_capacity` is populated only when
-/// the user asked (RETURN CONSUMED CAPACITY); the Renderer then appends a
-/// vector-capacity summary line.
+/// (`score <n>` alone for an empty item; the score as a trailing annotation
+/// OUTSIDE the item braces so it never collides with a real attribute name).
+/// Service order is similarity order and is preserved (goldens omit `-s`).
+/// `vector_capacity` is populated only when the user asked (RETURN CONSUMED
+/// CAPACITY); the Renderer then appends a vector-capacity summary line.
 struct VectorSearchOutcome {
     struct Row {
         ItemRow item;
@@ -116,9 +116,10 @@ struct WriteOutcome {
 };
 
 /// One serialized DynamoDB API request in an EXPLAIN block.
-/// `api_name` is the operation the original wrapped the request in (e.g.
+/// `api_name` is the operation the request is wrapped in (e.g.
 /// "GetItem", "Query", "Scan", "PutItem", "CreateTable", "DescribeTable").
-/// `body` is the SDK's RAW SerializePayload() output (tab-indented JSON) — the
+/// `body` is the client's raw serialized request (the SDK's SerializePayload()
+/// for AwsDDBClient, the wire codec for WireClient; tab-indented JSON) — the
 /// serialization contract, produced at the adapter where the request is built;
 /// the engine never inspects it.
 /// `format` selects the Renderer transform the original applied for that call:
@@ -175,21 +176,21 @@ struct BulkWriteOutcome {
     /// (update.cpp/delete.cpp).
     std::vector<ItemRow> returned_items{};
     /// A streaming fragment that carries RETURN VALUES items only. A bulk
-    /// UPDATE/UPSERT/DELETE with RETURN VALUES emits one partial fragment per
-    /// returned item, as soon as its write succeeds, then the final
-    /// (non-partial) fragment with the accounting line. The Renderer renders a
-    /// partial fragment's items and no accounting line. The counts of a partial
-    /// fragment are not meaningful. The buffering Session::execute(stmt) folds
-    /// the partial fragments into the final one, so it still returns one
-    /// BulkWriteOutcome with every returned item.
+    /// UPDATE/UPSERT/DELETE with RETURN VALUES on the Query/Scan path emits one
+    /// partial fragment per returned item, as soon as its write succeeds, then
+    /// the final (non-partial) fragment with the accounting line. The Renderer
+    /// renders a partial fragment's items and no accounting line. The counts of
+    /// a partial fragment are not meaningful. The buffering
+    /// Session::execute(stmt) folds the partial fragments into the final one,
+    /// so it still returns one BulkWriteOutcome with every returned item.
     bool partial = false;
 };
 
 struct MultiOutcome;  // defined below (recursive variant member)
 
 /// A transaction that did NOT return items: a terminal status (`ABORT`) plus
-/// optional stderr diagnostics. Read-transaction SUCCESS renders
-/// items via SelectOutcome and write-transaction SUCCESS renders `COMMIT` via
+/// optional stderr diagnostics. Read-transaction SUCCESS renders items via
+/// TransactReadOutcome and write-transaction SUCCESS renders `COMMIT` via
 /// StatusOutcome — so this arm carries only the ABORT cases:
 ///   * pre-flight abort (ROLLBACK terminator, a non-reducible inner SELECT, or
 ///     an inner write lacking a full key): emitted as success data, exit 0; and

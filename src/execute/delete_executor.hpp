@@ -54,11 +54,11 @@ DeleteItemIn make_delete_request(const DeleteCmd& cmd, const std::string& pk, co
                                  SymbolTable& st);
 
 /// Execute a DELETE (direct or bulk-enumeration), emitting its outcome to
-/// `sink`. `next_prefix` mints per-statement alias prefixes (write template
+/// `sink`. `next_prefix` mints alias prefixes (write template
 /// first, then enumeration read). When `explain` is true the
-/// serialized request block(s) are emitted as one ExplainOutcome (with the
-/// query-vs-scan asymmetry above) and no mutation occurs. Returns success, or
-/// the Error that aborted the command.
+/// serialized request block(s) are emitted as ExplainOutcome fragments (with
+/// the query-vs-scan asymmetry above) and no mutation occurs. Returns
+/// success, or the Error that aborted the command.
 Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
                             const std::function<std::string()>& next_prefix, bool explain,
                             OutcomeSink& sink);

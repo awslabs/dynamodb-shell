@@ -61,11 +61,11 @@ std::string epoch_to_iso8601(double epoch_seconds);
 /// 'Z' (UTC), or ".<3..9 digits>Z" (UTC, the first three digits are
 /// milliseconds). Returns nullopt for anything else. A bare date, lenient
 /// separators, or a lowercase 't' are rejected because the SDK rejects them too
-/// (its WasParseSuccessful() == false path). A trailing non-UTC +/-HH:MM offset
+/// (its WasParseSuccessful() == false path). A trailing +/-HH:MM offset
 /// is ALSO rejected, but as a deliberate divergence: the SDK would
 /// accept that form ("+00:00" even succeeds as UTC), yet ddbsh's T_TIMESTAMP
 /// lexer can only produce the 'Z' form, so the offset grammar is unreachable
-/// via SQL and accepted only through a hand-built RestoreToPitrIn.
+/// via SQL.
 std::optional<double> iso8601_to_epoch(std::string_view iso);
 
 }  // namespace ddbsh::wire

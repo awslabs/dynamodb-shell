@@ -9,7 +9,7 @@
 //      serialize a PutItem (whose body carries the item under "Item"), parse it
 //      back with parse_get_item, and assert the recovered item equals the
 //      original (maps modulo key order — the serializer sorts; sets modulo
-//      element order). This pins the parser as the exact inverse of the
+//      element order). This pins the parser as the inverse of the
 //      byte-proven serializer with no hand fixtures for the AV layer.
 //   2. Envelope + error fixtures — hand-authored canonical AWS-JSON-1.0 bodies
 //      asserting each *Out field against the AWS adapter's documented behaviour
