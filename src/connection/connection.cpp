@@ -60,8 +60,8 @@ WriteVerb to_write_verb(BulkWriteOutcome::Verb v) {
 // also locale-independent. Both branches reject trailing characters and
 // overflow. They are not identical on every input: istringstream also accepts
 // a leading '+' or whitespace, which from_chars rejects, and the two can
-// differ on underflow (from_chars reports 1e-400 out of range; an
-// istringstream may return 0).
+// differ on underflow (libstdc++'s from_chars accepts a subnormal such as
+// 1e-320, which libc++'s istringstream, as in the Emscripten build, rejects).
 std::optional<double> parse_double_strict(const std::string& s) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double result = 0.0;

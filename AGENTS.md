@@ -36,8 +36,9 @@ The original C++11 `ddbsh` (upstream tag `v0.8.1`) is the **fidelity oracle**.
 Its sources are not in the working tree; read them from git history with
 `git show v0.8.1:ddbsh/<path>`. Most goldens come from it: v0.8.1's own
 suite, plus goldens recorded from the program as fixed after v0.8.1 (its last
-state is commit 7dba487). Goldens for features the original lacks were
-recorded from this code on real DynamoDB. The golden contract (family files,
+state is commit 7dba487). The rest were recorded from this code on real
+DynamoDB: goldens for features the original lacks, plus the few re-recorded
+or authored goldens their families note. The golden contract (family files,
 `.exp` results, `.sql` seeds, the `ddbsh-wait` and `ddbsh-put-item` helpers)
 lives in `tests/golden/` and remains the regression contract.
 
@@ -204,8 +205,8 @@ vendored files.
   `readline` and `assert` rules, or `<aws/...>` in `src/` and `wire/` source
   files. Run it before you open a pull request.
 - SDK request and response translation lives only in `aws/` (the optional
-  `ddbsh::aws` component; the CLI itself uses only the SDK's
-  `ClientConfiguration`),
+  `ddbsh::aws` component; the CLI itself only builds an
+  `Aws::Client::ClientConfiguration` for the CA bundle),
   behind the `ddbsh::IDDBClient` seam. `engine_boundary_check` also asserts
   that no SDK-free `include/ddbsh/*.hpp` header includes `<aws/...>`
   (SDK-dependent headers live under `include/ddbsh/aws/`).
@@ -221,7 +222,8 @@ The CLI assembles input Sybase-isql style: it buffers physical lines until a
 - A bare `;` does **not** execute interactively — it only ends a statement
   inside the batch. The terminator line or EOF flushes. The terminator is
   `go` by default; `-tSTR` or `--terminator=STR` (the word attached; `-t STR`
-  with a space sets a blank-line terminator and ignores STR), or
+  or `--terminator STR` with a space sets a blank-line terminator and ignores
+  STR), or
   `set terminator STR` at the start of a batch, changes it; `-t` or
   `set terminator` alone makes it a blank line.
 - `-c`/`-f` always flush at EOF, which is why the golden command strings
@@ -266,8 +268,9 @@ engine still parses `;`-terminated statements.
   files that carry over from v0.8.1 without a header, unchanged or edited: the
   top-level `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CNAME` and
   `.gitignore`, `.github/ISSUE_TEMPLATE/*`, `.github/workflows/homebrew.yml`,
-  the twelve family manifests that derive from v0.8.1's (renamed, some with
-  added comments) and the eight `.sql` seeds copied from it unchanged
+  the twelve family manifests that derive from v0.8.1's (renamed; some with
+  added comments, tests or settling steps, and seed paths through
+  `${DATA}`) and the eight `.sql` seeds copied from it unchanged
   (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family
   file (including `global-tables.txt`, merged from v0.8.1's three
   global-table manifests) and every other seed carries the header.

@@ -217,9 +217,11 @@ TEST(WireClient, ExplainRestoreToPitrRejectsBadTimestamp) {
 }
 
 // ---- a control-plane op drives the transport ------------------------------
-// (full control-plane / transaction / waiter coverage lives in
-// wire_client_control_test.cpp). This asserts that DescribeTable serializes
-// and calls the transport; wire_client_control_test.cpp covers the rest.
+// This asserts that DescribeTable serializes and calls the transport.
+// wire_client_control_test.cpp covers more of the control plane: ListTables
+// paging, ListBackups, the composed failure messages of the transactions and
+// the table updates, the PITR restore, the waiters, and EXPLAIN of other
+// control-plane requests.
 
 TEST(WireClient, ControlPlaneOpsDriveTheTransport) {
     CannedTransport transport;

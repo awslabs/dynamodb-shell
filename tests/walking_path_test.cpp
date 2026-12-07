@@ -37,7 +37,7 @@ TEST(WalkingPath, ShowVersionRendersBanner) {
     ddbsh::render::Renderer renderer;
 
     // Derive the expected banner from the project version so this does not rot
-    // when the developer bumps the patch per merge (shared.md Versioning).
+    // when the patch version is bumped.
     const std::string expected = "ddbsh - version " + ddbsh::version() + "\n";
     auto outcome = session.run("show version;");
     ASSERT_TRUE(outcome.has_value()) << outcome.error().message;

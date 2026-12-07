@@ -265,8 +265,8 @@ us-east-1>
 
 The CLI shows the same prompt for every line of a batch. A custom terminator
 word is set with the word attached to the flag, `-tSTR` or `--terminator=STR`
-(e.g. `--terminator=';;'`; `-t STR` with a space sets the blank-line
-terminator and ignores STR), or with `set terminator STR`.
+(e.g. `--terminator=';;'`; `-t STR` or `--terminator STR` with a space sets
+the blank-line terminator and ignores STR), or with `set terminator STR`.
 
 This isql batch input is a **deliberate, documented divergence** from the
 original `ddbsh`, which executed each statement as soon as it read a bare

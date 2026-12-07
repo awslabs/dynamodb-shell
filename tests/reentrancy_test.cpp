@@ -31,7 +31,7 @@ TEST(Reentrancy, ManySessionsAcrossThreads) {
     ddbsh::test::FakeDDBClient shared_client;  // shared across all sessions
 
     // Derive the expected banner from the project version so this does not rot
-    // when the developer bumps the patch per merge (shared.md Versioning).
+    // when the patch version is bumped.
     const std::string expected = "ddbsh - version " + ddbsh::version() + "\n";
 
     std::vector<std::thread> threads;

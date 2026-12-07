@@ -64,9 +64,9 @@ std::unexpected<Error> malformed(const std::string& detail) {
 // only once BOTH integer and FP to/from_chars exist), and otherwise fall back
 // to a classic-locale istringstream (also locale-independent). Both reject a
 // token with trailing characters and overflow; they can differ on underflow
-// (from_chars reports a token such as 1e-400 out of range, while an
-// istringstream may return 0). Returns nullopt on a malformed/trailing/
-// out-of-range token.
+// (libstdc++'s from_chars accepts a subnormal such as 1e-320, which libc++'s
+// istringstream, as in the Emscripten build, rejects). Returns nullopt on a
+// malformed/trailing/out-of-range token.
 std::optional<double> parse_double_token(std::string_view tok) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double value = 0.0;
