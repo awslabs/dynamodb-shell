@@ -38,8 +38,7 @@
 # No credential ever touches a real AWS account. Everything is local and
 # loopback.
 #
-# Env: DDBSH_EXTENDDB_BIN (default ~/source/extenddb-pristine/target/release/extenddb,
-#        then ~/source/extenddb-READ-ONLY/target/release/extenddb),
+# Env: DDBSH_EXTENDDB_BIN (default: `extenddb` on PATH),
 #      DDBSH_EXTENDDB_PORT (default 18444, distinct from the web smoke's 18443),
 #      DDBSH_REGION / AWS_REGION (default us-east-1),
 #      DDBSH_NATIVE_BIN (default build-preset/linux-release/ddbsh).
@@ -80,10 +79,7 @@ echo "  native ddbsh: $NATIVE_BIN ($("$NATIVE_BIN" -c 'quit;' 2>/dev/null | head
 echo "=== native ExtendDB smoke: ExtendDB target ===" | tee -a "$LOG_FILE"
 EXTENDDB_BIN="${DDBSH_EXTENDDB_BIN:-}"
 if [ -z "$EXTENDDB_BIN" ]; then
-    for cand in "$HOME/source/extenddb-pristine/target/release/extenddb" \
-                "$HOME/source/extenddb-READ-ONLY/target/release/extenddb"; do
-        if [ -x "$cand" ]; then EXTENDDB_BIN="$cand"; break; fi
-    done
+    EXTENDDB_BIN="$(command -v extenddb || true)"
 fi
 if [ -z "$EXTENDDB_BIN" ] || [ ! -x "$EXTENDDB_BIN" ]; then
     echo "error: ExtendDB binary not found (set DDBSH_EXTENDDB_BIN; build it with 'cargo build --release --no-default-features --features sqlite' in a checkout). This is an infrastructure failure, not a skip." | tee -a "$LOG_FILE" >&2
