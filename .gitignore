@@ -32,7 +32,7 @@
 *.app
 
 # ignore the build directories in their entirety (build/, build-engine/,
-# build-golden/, and CMake preset dirs under build/)
+# build-golden/, and the CMake preset dirs under build-preset/)
 build*
 
 # Test logs and summaries written by devtools/run-tests and CI; not tracked.

@@ -43,10 +43,10 @@ lives in `tests/golden/` and remains the regression contract.
 include/ddbsh/     public library headers (SDK-free, terminal-free)
   aws/             the SDK-dependent headers of ddbsh::aws
   wire/            ddbsh::wire headers
-  testing/         the header-only in-memory client (MemoryClient)
+  testing/         header-only test doubles (MemoryClient, CannedTransport)
 src/               engine library implementation
   parser/          flex lexer.l + bison grammar.yy (reentrant; PIMPL'd)
-  expressions/     symbol table, attribute serialization
+  expressions/     WHERE expression tree, symbol table, attribute serialization
   planner/         key-schema resolution, SELECT GetItem/Query/Scan planner
   execute/         per-command executors
   render/          output + EXPLAIN formatting
@@ -61,7 +61,8 @@ tests/             native GoogleTest unit tests + boundary_check.sh
                    families/ manifests, results/*.exp, data/*.sql seeds,
                    ddbsh-wait and ddbsh-put-item helpers
 examples/          embedding samples (offline over MemoryClient, and live)
-devtools/          run-tests (the test entry point) and the other gate scripts
+devtools/          run-tests (the test entry point), the edition gates it
+                   calls, and helper scripts
 ```
 
 ## Build directories
@@ -85,7 +86,8 @@ write their logs.
 # under ~/.local/aws-sdk-cpp; see docs/BUILDING.md for other hosts)
 cmake --preset linux-debug && cmake --build --preset linux-debug
 ctest --preset linux-debug
-# also linux-release and linux-sanitize (ASan, UBSan, LSan)
+# also linux-release and linux-sanitize (ASan, UBSan, LSan); test presets
+# exist for linux-debug and linux-sanitize
 
 # formatting check, as CI runs it (clang-format 15; the repo's .clang-format)
 git ls-files -z '*.cpp' '*.hpp' '*.h' '*.cc' '*.c' | xargs -0 clang-format-15 --dry-run --Werror
@@ -113,17 +115,20 @@ vendored files.
 - **The backend is real DynamoDB** (us-east-1, plus us-east-2 and us-west-1
   for the global-tables family) through the standard AWS chain (`~/.aws`,
   `AWS_PROFILE`, `AWS_REGION`); the cross-account family uses the `cross-acct`
-  profile. There is no DynamoDB Local and no endpoint override.
+  profile. There is no DynamoDB Local and no endpoint override:
+  `devtools/run-tests` does not check `DDBSH_ENDPOINT_OVERRIDE`, so make sure
+  it is unset (the web golden and Python gates refuse it).
 - **Runs cost money and are irreversible.** The suite creates and drops real
   tables (provisioned throughput, global-table replicas, backups) in the
   account you point it at: use a dedicated test account. Table names are
   fixed, so only one golden run (native, web or Python) may run in an account
   at a time; the scripts take a shared lock (`build-golden.lock`) on one
-  machine. Do not interrupt a run: a run that stops mid-family can leave
-  tables behind, and a leftover usually makes a later run fail.
+  machine. Do not interrupt a run: a run that stops mid-family can leave a
+  table, or an index still building, that makes a later run fail.
 - **Verify the target echo.** Before any test runs, the script prints the
-  commit, region, endpoint (it must say `real DynamoDB, no override`), access
-  key id and caller ARN. Stop if the account is not the one you meant.
+  commit, region, endpoint, access key id and caller ARN. The endpoint line is
+  fixed text; the caller ARN shows which account the run uses. Stop if the account is not the one
+  you meant.
 - **No test is skipped.** A missing credential or tool is an infrastructure
   failure to fix, not a reason to skip.
 - **Artifacts** land in `test-results/`, named by the HEAD short hash:
@@ -131,8 +136,11 @@ vendored files.
   `test-webgolden-…`, `test-websmoke-…`, `test-python-…` for the edition
   gates). The hash is HEAD's, so a run on a tree with uncommitted changes
   does not test that commit.
-- **CI runs these suites too, in its own AWS accounts** (`docs/CI.md`): GitHub
-  Actions signs in through OIDC, and local runs never use those accounts.
+- **CI runs part of this, in its own AWS accounts** (`docs/CI.md`):
+  `devtools/run-tests` (the golden and native unit suites), the offline web
+  gates, and the Python offline and live pytest suites. `--web-golden`, the
+  live web smoke and `--python` run only locally. GitHub Actions signs in
+  through OIDC, and local runs never use those accounts.
 - **Native unit tests** (GoogleTest, offline, zero cost) are the fastest
   signal while iterating; they include the EXPLAIN-via-`FakeDDBClient`
   fidelity tests and `engine_boundary_check`.
@@ -163,8 +171,11 @@ vendored files.
   `printf`, `FILE*`, no `exit`/`abort`, no `assert` on user/service/data
   paths, and no `<aws/...>` includes. Errors propagate as
   `Result<T> = std::expected<T, ddbsh::Error>`.
-- `tests/boundary_check.sh` enforces this and runs as a CTest
-  (`engine_boundary_check`). Run it before you open a pull request.
+- `tests/boundary_check.sh` (CTest `engine_boundary_check`) enforces the I/O
+  and exit rules (`iostream`, `cout`/`cerr`, `printf`/`fprintf`/`fputs`,
+  `FILE*`, `exit(`, `abort(`) over `include/ddbsh`, `src` and `wire`, and no
+  `<aws/...>` in the SDK-free headers; the `readline` and `assert` rules are
+  checked in review. Run it before you open a pull request.
 - SDK translation lives only in `aws/` (the optional `ddbsh::aws` component),
   behind the `ddbsh::IDDBClient` seam. `engine_boundary_check` also asserts
   that no SDK-free `include/ddbsh/*.hpp` header includes `<aws/...>`
@@ -190,8 +201,8 @@ engine still parses `;`-terminated statements.
 ## Known gotchas
 
 - **EXPLAIN of a SELECT is NOT backend-free.** The planner resolves the key
-  schema via `DescribeTable`, so `EXPLAIN SELECT` against an unseeded table
-  errors "Table not found". The deterministic, backend-free EXPLAIN signal is
+  schema via `DescribeTable`, so `EXPLAIN SELECT` against a table that does not
+  exist fails with DescribeTable's error. The deterministic, backend-free EXPLAIN signal is
   the native `FakeDDBClient` tests, not the shipping binary against a bare
   account.
 - **Shipping binary name.** The CLI builds as `ddbsh` (`build-engine/ddbsh`);
@@ -209,7 +220,8 @@ engine still parses `;`-terminated statements.
   protected, so changes land only through pull requests.
 - Commit early and often; imperative first line ≤72 chars.
 - Every source file carries the Apache-2.0 header used by the existing files
-  (see `LICENSE`); vendored files and the byte-exact golden data keep none.
+  (see `LICENSE`); vendored third-party files keep their upstream headers, and
+  JSON files and the byte-exact golden data carry none.
 
 ## Versioning
 

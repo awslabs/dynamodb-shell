@@ -238,8 +238,8 @@ mkdir -p "$RESULTS_DIR"
 LOG_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.log"
 SUMMARY_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.txt"
 
-# AWS SDK install prefix (where AWSSDKConfig.cmake / the libs live). The oracle
-# CMake resolves the SDK via find_package(AWSSDK), so first-time configure must
+# AWS SDK install prefix (where AWSSDKConfig.cmake / the libs live). CMake
+# resolves the SDK via find_package(AWSSDK), so first-time configure must
 # be told the prefix; overridable via DDBSH_SDK_PREFIX.
 DDBSH_SDK_PREFIX="${DDBSH_SDK_PREFIX:-$HOME/.local/aws-sdk-cpp}"
 # Compiler: the prebuilt AWS SDK was compiled with gcc14; the new engine must
