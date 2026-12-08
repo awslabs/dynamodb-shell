@@ -285,8 +285,7 @@ TEST(ConnectionApi, ConditionalInsertFailsOnExisting) {
     ASSERT_TRUE(db.exec("create table t ( id string ) primary key ( id hash );").has_value());
     ASSERT_TRUE(db.exec("insert into t ( id ) values ( \"a\" );").has_value());
 
-    // A second INSERT of the same key must fail the attribute_not_exists guard;
-    // the engine surfaces the original's "The conditional request failed".
+    // A second INSERT of the same key must fail the attribute_not_exists guard.
     auto r = db.exec("insert into t ( id ) values ( \"a\" );");
     // INSERT is a single conditional write: the failure is the statement's Error.
     ASSERT_TRUE(r.has_value());  // exec itself succeeds; error rides on the result

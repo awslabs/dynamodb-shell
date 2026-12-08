@@ -19,8 +19,8 @@
 //      cJSON_Print (readable). That printer uses: `{` then `\n`; each object
 //      member indented with (depth) tab characters, key as a quoted string,
 //      then `:` and a single `\t`, then the value; `,` after a member that has
-//      a successor, then `\n`; the closing `}` indented with (depth-1) tabs; no
-//      trailing newline at the top level. Arrays are single-line: `[`, elements
+//      a successor, then `\n`; the closing `}` indented with (depth-1) tabs.
+//      Arrays are single-line: `[`, elements
 //      separated by `, ` (comma + space), `]` (no internal newlines/indent of
 //      their own, though a nested object inside an array brings its own). String
 //      escaping matches cJSON: `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t` by name,

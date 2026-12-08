@@ -161,7 +161,7 @@ TEST(Batch, ExplainWithinBatch) {
 TEST(Batch, ErrorLocationStaysContinuousAcrossStatements) {
     // The line/column cursor is continuous across statements (not reset per
     // statement), so a syntax error in a later statement reports the position
-    // in the whole batch — matching the original's run-loop error locations.
+    // in the whole batch.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto batch = session.parse_batch("show version; show bogus;");

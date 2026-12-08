@@ -41,10 +41,6 @@
 //                             options.
 //   - THROTTLING_ERROR_CODES / isThrottlingError: which DynamoDB errors count
 //                             as throttling.
-//
-// No engine logic crosses into JS: the shell text is produced
-// by the engine; this module only arranges and prefixes it
-// for presentation.
 
 /**
  * Build the shell prompt string shown in front of each echoed input line.

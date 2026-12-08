@@ -42,7 +42,7 @@
 #include "parser/driver.hpp"
 #include "parser/grammar.hpp"
 
-// Pull input from the Driver's borrowed text (no FILE*, no terminal).
+// Pull input from the Driver's borrowed text.
 #define YY_INPUT(buf, result, max_size) \
     (result) = ddbsh_yy_read(yyextra, (buf), (max_size))
 

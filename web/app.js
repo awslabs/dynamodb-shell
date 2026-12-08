@@ -7,9 +7,7 @@
 // AWS SDK bridge (sdk-bridge.mjs) and wire its hooks onto the module, run the
 // credentials panel, bind editor events, call the DOM-free app-core.mjs for all
 // real logic, and paint results with Text nodes and textContent (never
-// innerHTML). No lexing, parsing, planning, execution or rendering
-// happens here: the faithful shell text comes out of the engine's Renderer,
-// delivered piece by piece by DdbshSession.runStreaming.
+// innerHTML).
 //
 // Timely output: a submission's prompt echo is painted first,
 // then each piece of output as the engine emits it. The page repaints while

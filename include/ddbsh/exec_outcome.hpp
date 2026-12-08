@@ -53,7 +53,7 @@ struct ReportOutcome {
     std::optional<ReportTable> table{};
 };
 
-/// Blank-line / comment-only input: renders nothing.
+/// Renders nothing.
 struct EmptyOutcome {};
 
 /// The result of a SELECT: the returned item rows (in service order — the

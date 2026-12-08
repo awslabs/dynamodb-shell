@@ -270,7 +270,7 @@ engine still parses `;`-terminated statements.
   `.gitignore`, `.github/ISSUE_TEMPLATE/*`, `.github/workflows/homebrew.yml`,
   the twelve family manifests that derive from v0.8.1's (renamed and edited,
   for example with added comments, tests or settling steps, seed paths
-  through `${DATA}`, and in test-cleanup.txt drops of the added families'
+  through `${DATA}`, and in test-cleanup.txt drops of some of the added families'
   tables) and the eight
   `.sql` seeds copied from it unchanged
   (`basic.txt`, `select.txt`, `ddbsh-load-1.sql`, …). Every other family

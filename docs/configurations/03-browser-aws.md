@@ -133,8 +133,8 @@ panel opens again so you can paste new credentials.
 Every time you press **Use credentials**, and the credentials pass the checks
 above, the page shows a notice before it uses them. The notice says that ddbsh
 is experimental software, how the page handles credentials and command history,
-and that ddbsh comes with no warranty. It has one button, **Accept**; Escape
-does not close it. The credentials take effect only when you press **Accept**.
+and that ddbsh comes with no warranty. It has one button, **Accept**.
+The credentials take effect only when you press **Accept**.
 If you do not want to accept, close the tab: the credentials are held in the
 tab's memory only and go with it. The page does not record that you accepted,
 so the notice appears again the next time you press **Use credentials**.

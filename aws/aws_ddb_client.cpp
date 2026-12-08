@@ -2064,8 +2064,8 @@ Result<void> AwsDDBClient::wait_for_table_gone(const std::string& table_name) {
             }
             // transient: fall through and keep polling
         }
-        // Optional poll-loop budget: default unset => the original's
-        // unbounded loop, so no golden/fidelity change. On expiry return a
+        // Optional poll-loop budget: nullopt sets no time limit, as the original's
+        // loop had none. On expiry return a
         // service_error (embedding-API-side only — the CLI sets no budget).
         if (waiter_timeout_.has_value() &&
             std::chrono::steady_clock::now() - deadline_start >= *waiter_timeout_) {

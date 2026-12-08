@@ -140,5 +140,4 @@ backend (a different SDK, a mock, a proxy), implement `ddbsh::IDDBClient`
 yourself and open a `ddbsh::Connection` over it — exactly as `MemoryClient`
 does for the offline sample and `ddbsh::aws::AwsDDBClient`
 (`aws/aws_ddb_client.cpp`) does for the AWS SDK. That translation lives in the
-`ddbsh::aws` component (not the engine), so the engine library stays SDK-free
-and terminal-free.
+`ddbsh::aws` component (not the engine), so the engine library stays SDK-free.
