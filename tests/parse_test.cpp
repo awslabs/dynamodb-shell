@@ -1,14 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// parse_test.cpp — W2 grammar + owning-AST unit tests (no backend).
+// parse_test.cpp — grammar + owning-AST unit tests (no backend).
 //
-// Exercises Session::parse() for the control/DDL/show command families ported
-// in W2, asserting the parsed AST node contents, the EXPLAIN flag, string
-// unquoting, and the byte-exact parse-error string. These are pure
-// parse-level checks (execution lands in W4/W5), so they need no IDDBClient
-// behavior; a trivial FakeDDBClient satisfies the Session's borrowed-client
-// contract.
+// Exercises Session::parse(), asserting the parsed AST node contents, the
+// EXPLAIN flag, string unquoting, and the parse-error string. These are pure
+// parse-level checks
+// (execution is tested elsewhere), so they need no IDDBClient behavior; a
+// trivial FakeDDBClient satisfies the Session's borrowed-client contract.
 
 #include <string>
 #include <variant>
@@ -84,7 +83,7 @@ TEST(Parse, ConnectRegionOnly) {
     auto stmt = parse_ok(session, "connect us-west-2;");
     ASSERT_EQ(stmt.kind(), StatementKind::connect);
     const auto& connect = node_of<ddbsh::engine::ConnectCmd>(stmt);
-    EXPECT_EQ(connect.region, "us-west-2");  // hyphenated identifier is one token (arch §4)
+    EXPECT_EQ(connect.region, "us-west-2");  // hyphenated identifier is one token
     EXPECT_EQ(connect.endpoint, "");
 }
 
@@ -175,10 +174,8 @@ TEST(Parse, DoubleQuotedTableName) {
 TEST(Parse, SyntaxErrorIsParseErrorWithLocation) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
-    // "show tablas;" — "tablas" is not a valid SHOW target (arch: the oracle's
-    // ddbsh-basic-invalid-cli case). The failure is a Result error, never an
-    // exception or exit (D12), and carries the composed "[line, col] syntax
-    // error at <lexeme>" string (tenet 5).
+    // "show tablas;" — "tablas" is not a valid SHOW target. The failure is a
+    // Result error, never an exception or exit.
     auto result = session.parse("show tablas;");
     ASSERT_FALSE(result.has_value());
     EXPECT_EQ(result.error().code, ddbsh::Errc::parse_error);
@@ -187,7 +184,7 @@ TEST(Parse, SyntaxErrorIsParseErrorWithLocation) {
 }
 
 TEST(Parse, SyntaxErrorCarriesCaretDiagnostic) {
-    // P4a-02 item 3: a syntax error appends a compiler-style caret line — the
+    // A syntax error appends a compiler-style caret line — the
     // offending source line, then spaces + '^' under the error column (the
     // first character of the offending lexeme). The classic
     // "[line, col] syntax error at <tok>" line is preserved as the first line.
@@ -238,7 +235,7 @@ TEST(Parse, ExplainIsNotAllowedOnShow) {
     EXPECT_EQ(result.error().code, ddbsh::Errc::parse_error);
 }
 
-// ---- CREATE TABLE (W2 part 2) ----------------------------------------------
+// ---- CREATE TABLE -----------------------------------------------------------
 
 TEST(Parse, CreateTableMinimalHashOnly) {
     // No billing clause: the AST carries nullopt (on-demand default is applied
@@ -308,7 +305,7 @@ TEST(Parse, CreateTableProvisionedThroughput) {
 }
 
 TEST(Parse, CreateTableProvisionedThroughputWcuFirst) {
-    // The RCU/WCU clause is order-independent (arch §8): WCU first still maps
+    // The RCU/WCU clause is order-independent: WCU first still maps
     // correctly.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
@@ -363,8 +360,8 @@ TEST(Parse, CreateTableWarmThroughput) {
 }
 
 TEST(Parse, CreateTableCompositeGsiAllShapes) {
-    // phase 4a: a 2+ attribute key role is a parenthesized, comma-separated
-    // group followed by the role word; a single-attribute key stays bare.
+    // A 2+ attribute key role is a parenthesized, comma-separated
+    // group followed by the role word; a single-attribute key may stay bare.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto stmt =
@@ -456,7 +453,7 @@ TEST(Parse, ExplainCreateTableSetsFlag) {
     EXPECT_TRUE(stmt.explain());
 }
 
-// ---- INSERT / REPLACE (W2 part 2) ------------------------------------------
+// ---- INSERT / REPLACE -------------------------------------------------------
 
 TEST(Parse, InsertSingleRow) {
     ddbsh::test::FakeDDBClient client;
@@ -570,11 +567,11 @@ TEST(Parse, ExplainInsertSetsFlag) {
     EXPECT_TRUE(stmt.explain());
 }
 
-// ---- SELECT (W3 part 2) ----------------------------------------------------
+// ---- SELECT -----------------------------------------------------------------
 
 // Serialize a parsed WHERE tree as a scan filter with a fixed-prefix symbol
 // table, so a test can assert the whole expression tree parsed into the right
-// structure (arch §6 alias scheme). Precondition: the SelectCmd has a WHERE.
+// structure. Precondition: the SelectCmd has a WHERE.
 std::string scan_filter_of(const ddbsh::engine::SelectCmd& select) {
     ddbsh::engine::SymbolTable st("aaa");
     return select.where->scan_filter_expression(&st);
@@ -631,7 +628,7 @@ TEST(Parse, SelectWhereEquality) {
     auto stmt = parse_ok(session, "select * from t where id = 5;");
     const auto& sel = node_of<ddbsh::engine::SelectCmd>(stmt);
     ASSERT_NE(sel.where, nullptr);
-    // Full key equality on a hash-only table is a GetItem (arch §8).
+    // Full key equality on a hash-only table is a GetItem.
     EXPECT_TRUE(sel.where->can_getitem({"id"}, {}));
     EXPECT_EQ(scan_filter_of(sel), "#aaaa1 = :vaaa1");
 }
@@ -641,7 +638,7 @@ TEST(Parse, SelectWhereNotEqualDesugars) {
     ddbsh::Session session = make_session(client);
     auto stmt = parse_ok(session, "select * from t where id != 5;");
     const auto& sel = node_of<ddbsh::engine::SelectCmd>(stmt);
-    EXPECT_EQ(scan_filter_of(sel), "NOT (#aaaa1 = :vaaa1)");  // arch §14 item 4
+    EXPECT_EQ(scan_filter_of(sel), "NOT (#aaaa1 = :vaaa1)");  // != is a negated =
 }
 
 TEST(Parse, SelectWhereAndOr) {
@@ -655,7 +652,7 @@ TEST(Parse, SelectWhereAndOr) {
 TEST(Parse, SelectWhereIsNotNullDesugars) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
-    // IS NOT NULL => NOT (a = <null>) AND attribute_exists(a)  (arch §6).
+    // IS NOT NULL => NOT (a = <null>) AND attribute_exists(a).
     auto stmt = parse_ok(session, "select * from t where a is not null;");
     const auto& sel = node_of<ddbsh::engine::SelectCmd>(stmt);
     EXPECT_EQ(scan_filter_of(sel), "NOT (#aaaa1 = :vaaa1) AND attribute_exists(#aaaa1)");
@@ -673,7 +670,7 @@ TEST(Parse, SelectWhereBetweenInBeginsWithContains) {
               "begins_with(#aaaa3, :vaaa5) AND contains(#aaaa4, :vaaa6)");
 }
 
-// P13 T2 (D-P13-3, issue #20): the second argument of CONTAINS is any scalar
+// Issue #20: the second argument of CONTAINS is any scalar
 // literal. Each operand keeps its AttributeValue type in
 // ExpressionAttributeValues; the expression text is the same for every type.
 TEST(Parse, ContainsScalarOperands) {
@@ -693,8 +690,8 @@ TEST(Parse, ContainsScalarOperands) {
         {"false", Value::Type::BOOL, "", false},
         {"\"x y\"", Value::Type::S, "x y", false},
         {"x", Value::Type::S, "x", false},
-        // A leading-zero integer is not a number token (arch §4); it stays the
-        // bare string it was before P13.
+        // A leading-zero integer is not a number token; it stays a bare
+        // string.
         {"01", Value::Type::S, "01", false},
     };
     for (const Case& c : cases) {
@@ -715,7 +712,7 @@ TEST(Parse, ContainsScalarOperands) {
 }
 
 // CONTAINS takes a scalar only: a list or map literal is still a syntax error
-// (D-P13-3, YAGNI), as is a missing operand.
+// (YAGNI), as is a missing operand.
 TEST(Parse, ContainsRejectsListMapAndMissingOperand) {
     for (const char* text :
          {"select * from t where contains(l, [1, 2]);",
@@ -744,8 +741,8 @@ TEST(Parse, SelectWhereAttributeExistsTypeAndSize) {
     // behavior (CLogicalComparison stores "size(" + attr + ")" verbatim and
     // passes it through new_attribute, which only splits on '.'/'['). This is
     // a latent oracle quirk (the DynamoDB-correct form would alias only the
-    // inner attribute); no golden exercises size(), and we preserve the
-    // original behavior rather than diverge silently (tenet 2).
+    // inner attribute); we preserve the original behavior rather than
+    // diverge silently.
     EXPECT_EQ(scan_filter_of(sel),
               "attribute_exists(#aaaa1) AND NOT (attribute_exists(#aaaa2)) AND "
               "attribute_type(#aaaa3, :vaaa1) AND #aaaa4 > :vaaa2");
@@ -766,7 +763,7 @@ TEST(Parse, SelectReturnConsumedCapacity) {
 
 TEST(Parse, SelectRatelimitAndRccIsSemanticError) {
     // The original rejected combining a ratelimit with RETURN CONSUMED CAPACITY
-    // with a verbatim message (arch §9); reproduced byte-for-byte.
+    // with a verbatim message; reproduced byte-for-byte.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto result =
@@ -795,13 +792,11 @@ TEST(Parse, ExplainSelectSetsFlag) {
     EXPECT_TRUE(stmt.explain());
 }
 
-// ---- ALTER TABLE combined `SET billing ... UPDATE GSI` gate (D-2e-6) --------
-// The one piece of logic unique to 2e-2 lives in the grammar action: a combined
+// ---- ALTER TABLE combined `SET billing ... UPDATE GSI` gate -----------------
+// The one piece of GSI-update logic that lives in the grammar action: a combined
 // `SET billing ... UPDATE GSI (...)` whose table billing mode is PROVISIONED
 // keeps the GSI updates; on-demand drops them (the index throughput is implied)
-// and records the informational diagnostic. The only prior coverage set the
-// flag on a hand-built node, bypassing the grammar — these tests drive the
-// decision through the parser itself (Should-fix, 2e-2 review).
+// and records the informational diagnostic.
 
 TEST(Parse, AlterTableCombinedProvisionedKeepsGsiUpdates) {
     ddbsh::test::FakeDDBClient client;
@@ -834,7 +829,7 @@ TEST(Parse, AlterTableCombinedOnDemandDropsGsiUpdates) {
     EXPECT_TRUE(alter.gsi_updates.empty());    // dropped by the gate
 }
 
-// ---- ALTER TABLE SET TTL (2e-3) builds an AlterTtlCmd -----------------------
+// ---- ALTER TABLE SET TTL builds an AlterTtlCmd -----------------------------
 
 TEST(Parse, AlterTableSetTtlEnableBuildsTtlNode) {
     ddbsh::test::FakeDDBClient client;
@@ -858,7 +853,7 @@ TEST(Parse, AlterTableSetTtlDisableBuildsTtlNode) {
     EXPECT_TRUE(ttl.attribute.empty());
 }
 
-// ---- ALTER TABLE SET PITR (2e-4) builds an AlterPitrCmd ---------------------
+// ---- ALTER TABLE SET PITR builds an AlterPitrCmd ---------------------------
 
 TEST(Parse, AlterTableSetPitrEnabledBuildsPitrNode) {
     ddbsh::test::FakeDDBClient client;
@@ -880,7 +875,7 @@ TEST(Parse, AlterTableSetPitrDisabledBuildsPitrNode) {
     EXPECT_FALSE(pitr.enabled);
 }
 
-// ---- ALTER TABLE REPLICA (2e-5) builds an AlterReplicaCmd -------------------
+// ---- ALTER TABLE REPLICA builds an AlterReplicaCmd -------------------------
 
 TEST(Parse, AlterTableDropReplicaBuildsReplicaNode) {
     ddbsh::test::FakeDDBClient client;

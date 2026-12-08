@@ -49,18 +49,13 @@ Result<SelectRowCursor> open_select_cursor(const SelectCmd& cmd, IDDBClient& cli
 
 Result<const std::vector<ItemRow>*> SelectRowCursor::next_page() {
     // Loop until a non-empty page is produced or the source is exhausted.
-    // Every page (even an empty one) is totalized and rate-limited exactly as
+    // Every page (even an empty one) is totalized and rate-limited like
     // the original's do_query/do_scan loop; only non-empty pages are yielded so
     // the caller emits output solely for pages that carry rows (matching
-    // "print each item as you read each page", arch §7/§10).
+    // "print each item as you read each page").
     while (more_) {
         // The ratelimit sleep owed for the previous page is taken here, at the
-        // start of the next fetch, not at the end of the previous page (P12,
-        // D-P12-13). The sleeps and their order against the API calls are the
-        // original's (do_query/do_scan: readlimit() after setting the next
-        // ExclusiveStartKey, before the next request); the difference is that
-        // the previous page has already been returned to the caller, and so
-        // emitted, before the sleep.
+        // start of the next fetch, not at the end of the previous page.
         if (throttle_pending_) {
             throttle_pending_ = false;
             limiter_->readlimit();
@@ -121,9 +116,9 @@ Result<const std::vector<ItemRow>*> SelectRowCursor::next_page() {
             if (!last_evaluated_key.has_value() || last_evaluated_key->empty()) {
                 if (api_ == SelectApi::query && query_upper_.has_value()) {
                     // The lower leg of a not-equal split is exhausted: the next
-                    // fetch starts the upper leg from its first page (P15,
-                    // D-P15-8). It is metered like any next page: the read
-                    // bucket is charged before its first request.
+                    // fetch starts the upper leg from its first page. It is
+                    // metered like any next page: the read bucket is charged
+                    // before its first request.
                     query_ = std::move(*query_upper_);
                     query_upper_.reset();
                     throttle_pending_ = limiter_.has_value();
@@ -139,8 +134,7 @@ Result<const std::vector<ItemRow>*> SelectRowCursor::next_page() {
                 // Owe a throttle before the next fetch (do_query/do_scan:
                 // readlimit() after setting the next ExclusiveStartKey). It is
                 // taken at the top of the next iteration or next_page() call,
-                // after this page is returned. Output bytes are unaffected —
-                // the limiter only sleeps (arch §10).
+                // after this page is returned.
                 throttle_pending_ = limiter_.has_value();
             }
         }

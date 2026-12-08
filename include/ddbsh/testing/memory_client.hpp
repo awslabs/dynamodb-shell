@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// memory_client.hpp — a genuine in-memory IDDBClient (D30).
+// memory_client.hpp — a genuine in-memory IDDBClient.
 //
 // A public, SDK-free, documented in-memory DynamoDB backend an embedder can
 // drive a ddbsh::Connection against with NO AWS account, NO credentials, NO
@@ -14,22 +14,27 @@
 // embedder unit-test their own ddbsh usage the same way (a selling point of the
 // library-first design).
 //
-// Scope and honest limitations (documented, not hidden; extended in phase 5a):
-//   * Primary-key addressing is faithful: a get_item by full key, a query by a
+// Scope and honest limitations (documented, not hidden):
+//   * Primary-key addressing: a get_item by full key, a query by a
 //     partition-key equality (plus an optional sort-key predicate: =, <, <=, >,
-//     >=, begins_with, BETWEEN), and a scan of the whole table all work.
-//   * FilterExpressions ARE evaluated (phase 5a, D-P5-4 Tier 1). A query/scan
+//     >=, begins_with, BETWEEN), and a scan of the whole table all work, except,
+//     for example, that a get_item key lookup matches a number only when it is spelled the same way
+//     (1 vs 1.0; see value_key), distinct keys can collide when a key
+//     string contains `\x1f`, and a query returns matches in insertion order,
+//     not sort-key order.
+//   * FilterExpressions ARE evaluated. A query/scan
 //     applies the serialized FilterExpression the engine emits over its alias
 //     maps: comparisons (=, <>, <, <=, >, >=; `!=` arrives as `NOT (#a = :v)`),
 //     AND / OR / NOT and parenthesized groups, attribute_exists /
 //     attribute_not_exists, begins_with, contains, IN, attribute_type, BETWEEN,
 //     and the size(#a) left-hand-side form. (Only the forms the engine emits;
 //     values are always aliased, never literal, on this path.)
-//   * Bounded paging is OPT-IN (phase 5a). By default a query/scan returns the
-//     whole matched set in one page with no LastEvaluatedKey (every pre-5a test
-//     is unaffected). set_page_size(n) makes query/scan return at most n items
-//     plus a LastEvaluatedKey cursor and honor an ExclusiveStartKey to resume —
-//     enough to drive the streaming cursor across real page boundaries offline.
+//   * Bounded paging is OPT-IN. By default a query/scan returns the whole
+//     matched set in one page with no LastEvaluatedKey (a test that never sets
+//     a page size sees no paging). set_page_size(n) makes query/scan return at
+//     most n items plus a LastEvaluatedKey cursor and honor an
+//     ExclusiveStartKey to resume — enough to drive the streaming cursor
+//     across real page boundaries offline.
 //   * UpdateItem applies simple `SET #a = :v` assignments and `REMOVE #a`
 //     clauses; arithmetic (`#a = #a + :v`) and if_not_exists are not
 //     interpreted.
@@ -38,22 +43,21 @@
 //     paging cursor keys off the base-table primary key.
 //   * Conditions honored: attribute_not_exists(pk) (INSERT) and
 //     attribute_exists(pk) (UPDATE/DELETE guards) by primary-key presence; a
-//     mismatch returns Errc::conditional_check_failed, which the engine reports
-//     as the original's "The conditional request failed".
-//   * Transactions (phase 5a, Tier 2): transact_get_items reads N items by key;
+//     mismatch returns Errc::conditional_check_failed.
+//   * Transactions: transact_get_items reads N items by key;
 //     transact_write_items applies Put / Update / Delete / ConditionCheck over
 //     the same primary-key store, atomically — every sub-item's condition is
 //     validated first, and if any fails NO mutation is applied and
 //     Errc::conditional_check_failed is returned.
-//   * Minimal control-plane state (phase 5a, Tier 2): update_time_to_live,
+//   * Minimal control-plane state: update_time_to_live,
 //     update_continuous_backups (PITR), and update_table (deletion protection,
 //     table class, billing mode) record state that the matching describe_*
 //     reflects, so an embedder's ALTER -> DESCRIBE round-trip works offline.
 //     Report FORMATTING fidelity remains the golden suite's job (real DDB);
 //     this is only enough state for an offline round-trip assertion.
 //   * Still NOT modeled (documented, not hidden): backups/restore, vector
-//     search, SHOW LIMITS figures, and EXPLAIN serialization (explain_request
-//     has no SDK-free serializer off the AWS SDK). Those methods return
+//     search, SHOW LIMITS figures, and EXPLAIN serialization (this header-only
+//     client does not use the ddbsh-wire serializer). Those methods return
 //     empty/not-implemented results. MemoryClient targets the data-plane
 //     round-trip plus the control-plane state above, not the full control plane.
 //
@@ -87,12 +91,12 @@ class MemoryClient : public ddbsh::IDDBClient {
 public:
     MemoryClient() = default;
 
-    /// Opt-in bounded paging (phase 5a, D-P5-4 Tier 1). When `n > 0`, query()
+    /// Opt-in bounded paging. When `n > 0`, query()
     /// and scan() return at most `n` matched items per call plus a
     /// LastEvaluatedKey cursor, and honor an ExclusiveStartKey to resume —
     /// letting an offline test drive the engine's streaming cursor across real
     /// page boundaries. `n == 0` (the default) means "unbounded / one page, no
-    /// cursor", preserving every pre-5a test's behavior.
+    /// cursor", the behavior of a client that never calls this.
     void set_page_size(std::size_t n) { page_size_ = n; }
 
     // ---- data plane --------------------------------------------------------
@@ -138,9 +142,9 @@ public:
         if (t == nullptr) {
             return fail(Errc::no_such_table, "Table: " + in.table_name + " not found");
         }
-        // The whole table, filtered by the serialized FilterExpression (phase
-        // 5a) and projected (the engine projects just the key attributes to
-        // drive bulk writes), with optional bounded paging.
+        // The whole table, filtered by the serialized FilterExpression and
+        // projected (the engine projects just the key attributes to drive bulk
+        // writes), with optional bounded paging.
         std::vector<const ItemRow*> matched;
         for (const auto& item : t->items) {
             if (filter_matches(item, in.filter_expression, in.expression_attribute_names,
@@ -260,8 +264,8 @@ public:
         DescribeTableOut out;
         out.table_name = t->name;
         out.key_schema = t->schema;
-        // Minimal control-plane state recorded by update_table (phase 5a, Tier
-        // 2) so an ALTER -> DESCRIBE round-trip reflects it offline.
+        // Minimal control-plane state recorded by update_table so an
+        // ALTER -> DESCRIBE round-trip reflects it offline.
         out.deletion_protection_enabled = t->deletion_protection;
         out.billing_mode_summary = t->billing_mode;  // std::optional
         out.table_class_summary = t->table_class;    // std::optional
@@ -271,7 +275,7 @@ public:
     Result<void> wait_for_table_active(const std::string&) override { return {}; }
     Result<void> wait_for_table_gone(const std::string&) override { return {}; }
 
-    // ---- control-plane state round-trips (phase 5a, Tier 2) ----------------
+    // ---- control-plane state round-trips -----------------------------------
     // update_time_to_live / update_continuous_backups / update_table record
     // just enough state that the matching describe_* reflects it offline. These
     // are NOT report-formatting fidelity (that is the golden suite's job on real
@@ -329,7 +333,7 @@ public:
         return UpdateContinuousBackupsOut{};
     }
 
-    // ---- transactions (phase 5a, Tier 2) -----------------------------------
+    // ---- transactions ------------------------------------------------------
 
     Result<TransactGetItemsOut> transact_get_items(const TransactGetItemsIn& in) override {
         TransactGetItemsOut out;
@@ -364,10 +368,10 @@ public:
     }
 
     // ---- not modeled (reports / backups / vectors / EXPLAIN) ---------------
-    // MemoryClient targets the data-plane round-trip plus the Tier-2
-    // control-plane state above (see the header note). These return empty
-    // success or a clear not-implemented Error so a misuse surfaces plainly
-    // rather than silently misbehaving.
+    // MemoryClient targets the data-plane round-trip plus the control-plane
+    // state above (see the header note). These return empty success or a clear
+    // not-implemented Error so a misuse surfaces plainly rather than silently
+    // misbehaving.
 
     Result<CreateBackupOut> create_backup(const CreateBackupIn&) override {
         return not_impl<CreateBackupOut>("CreateBackup");
@@ -398,7 +402,7 @@ private:
         TableKeySchema schema;
         std::vector<ItemRow> items;
 
-        // ---- Tier-2 control-plane state (phase 5a) -------------------------
+        // ---- control-plane state -------------------------------------------
         bool deletion_protection = false;
         std::optional<std::string> billing_mode;  // "PROVISIONED" / "PAY_PER_REQUEST"
         std::optional<std::string> table_class;   // "STANDARD" / "STANDARD_INFREQUENT_ACCESS"
@@ -457,9 +461,11 @@ private:
         return fail(Errc::not_implemented, std::string("MemoryClient does not implement ") + op);
     }
 
-    // A total, collision-free-enough key segment: type tag + payload. Scalars
-    // (S/N/B) are the only legal key attribute types, but every type is encoded
-    // so no two distinct values ever collide (phase 5a fix of the old "?:").
+    // A key segment: type tag + payload. Each scalar segment is distinct for
+    // distinct values, and values of different types never collide. The
+    // separators are not escaped, so a key string containing \x1f (see
+    // key_string), or a set, list or map element or a map name containing
+    // \x1e or '=', can make two distinct keys or values encode alike.
     static std::string value_key(const Value& v) {
         switch (v.type) {
             case Value::Type::S:
@@ -478,7 +484,7 @@ private:
                 std::string s = (v.type == Value::Type::SS   ? "SS:"
                                  : v.type == Value::Type::NS ? "NS:"
                                                              : "BS:");
-                // DynamoDB sets are UNORDERED (F1): sort the elements so a key
+                // DynamoDB sets are UNORDERED: sort the elements so a key
                 // is canonical regardless of element order, i.e. a bound
                 // {"b","a"} keys identically to a stored {"a","b"}.
                 std::vector<std::string> elems = v.set;
@@ -590,7 +596,7 @@ private:
         return std::nullopt;
     }
 
-    // ---- transaction helpers (phase 5a, Tier 2) ----------------------------
+    // ---- transaction helpers -----------------------------------------------
 
     std::optional<Error> validate_txn_item(const TransactWriteItem& item) {
         return std::visit(
@@ -632,7 +638,7 @@ private:
                     // arguments are indeterminately sequenced, and GCC on
                     // x86_64 evaluates them right to left: a key computed
                     // inside the put() call read the moved-from, empty row,
-                    // which filed every Put under one empty key (P11 F2).
+                    // which filed every Put under one empty key.
                     std::string k = key_string(extract_key(row, t->schema));
                     t->put(k, std::move(row));
                 } else if constexpr (std::is_same_v<T, TransactUpdate>) {
@@ -714,7 +720,7 @@ private:
     }
 
     // Parse a serialized KeyConditionExpression into predicates. Handles the
-    // forms the engine emits (arch §8): "#a = :v", optional AND with a sort-key
+    // forms the engine emits: "#a = :v", optional AND with a sort-key
     // predicate "#b <op> :v", "#b BETWEEN :v1 AND :v2", "begins_with(#b, :v)".
     std::vector<Predicate> parse_key_condition(const std::string& expr,
                                                const ExpressionAttributeNames& names,
@@ -855,9 +861,9 @@ private:
         return true;
     }
 
-    // ---- FilterExpression evaluation (phase 5a, D-P5-4 Tier 1) -------------
+    // ---- FilterExpression evaluation ---------------------------------------
     // A tiny recursive-descent evaluator over the serialized FilterExpression
-    // the engine emits (arch §6/§8). Values are always aliased (`:v...`) and
+    // the engine emits. Values are always aliased (`:v...`) and
     // names always aliased (`#a...`) on this path, so the expression never
     // contains a literal string/quote/space inside an operand — tokenizing on
     // whitespace plus the glued punctuation ('(', ')', ',') is safe. Precedence
@@ -1001,8 +1007,8 @@ private:
             attr = resolve_name(ctx.names, t[p]);
             ++p;
             // The engine renders `size(<attr>) op val` by aliasing the WHOLE
-            // literal path "size(<attr>)" as one attribute name (arch §6/§14,
-            // symbol_table new_bare); unwrap it here to evaluate the size.
+            // literal path "size(<attr>)" as one attribute name
+            // (symbol_table new_bare); unwrap it here to evaluate the size.
             if (attr.size() > 6 && attr.compare(0, 5, "size(") == 0 && attr.back() == ')') {
                 is_size = true;
                 attr = attr.substr(5, attr.size() - 6);
@@ -1059,7 +1065,7 @@ private:
         Value rhs = next_operand_value(t, p, ctx);
         if (raw_op == "<>") {
             // As `NOT (#a = :v)`: true for an item without the attribute
-            // (DynamoDB treats the two spellings alike; P15, D-P15-8).
+            // (DynamoDB treats the two spellings alike).
             return !lhs.has_value() || !value_equal(*lhs, rhs);
         }
         if (!lhs.has_value()) {
@@ -1148,7 +1154,7 @@ private:
             case Value::Type::SS:
             case Value::Type::NS:
             case Value::Type::BS:
-                // Order-insensitive (F1): DynamoDB sets are unordered, so
+                // Order-insensitive: DynamoDB sets are unordered, so
                 // compare canonicalized (sorted) element lists.
                 return value_key(a) == value_key(b);
             default:
@@ -1159,8 +1165,8 @@ private:
     // DynamoDB's contains(path, operand): a substring of an S, an element of a
     // set of the operand's own type, or an element of a list. An operand whose
     // type cannot be in the path (a NULL or a number in a string, a string in a
-    // number set) is false, not an error (P13, D-P13-3; pinned live by the
-    // icont-mismatch-* goldens).
+    // number set) is false, not an error (pinned live by the icont-mismatch-*
+    // goldens).
     static bool value_contains(const Value& container, const Value& needle) {
         switch (container.type) {
             case Value::Type::S:

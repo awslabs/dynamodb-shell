@@ -10,19 +10,19 @@ namespace ddbsh::engine {
 namespace {
 
 /// A single (non-composite) key schema: at most one partition and at most one
-/// sort attribute. Composite (multi-attribute) keys are a GSI-only feature
-/// (phase 4a); base-table primary keys and LSIs must be single-key.
+/// sort attribute. Composite (multi-attribute) keys are a GSI-only feature;
+/// base-table primary keys and LSIs must be single-key.
 bool is_single_key(const KeySchema& ks) {
     return ks.hash.size() <= 1 && ks.range.size() <= 1;
 }
 
 /// Every key schema — base-table primary key, LSI, or GSI — must name at least
 /// one partition (HASH) attribute. The generalized `key_schema` grammar rule
-/// (phase 4a) accepts a role list with no HASH role (e.g. `( a range )`), which
+/// accepts a role list with no HASH role (e.g. `( a range )`), which
 /// the original's three fixed alternatives rejected at parse time; validate it
 /// client-side so the shell gives a clear error instead of sending an empty
-/// HASH list to the service. The error strings are authored (no oracle;
-/// human-audited, D-4a-8).
+/// HASH list to the service. The error strings are new to this shell (the
+/// original has no such check, so no oracle pins them).
 Result<void> validate_key_schemas(const CreateTableCmd& cmd) {
     if (cmd.key_schema.hash.empty()) {
         return fail(Errc::invalid_argument,
@@ -49,7 +49,7 @@ Result<void> validate_key_schemas(const CreateTableCmd& cmd) {
             return fail(Errc::invalid_argument,
                         "GSI " + gsi.name + " must specify a partition (HASH) key.");
         }
-        // G1 (phase 4b backlog): DynamoDB allows up to 4 partition and 4 sort
+        // DynamoDB allows up to 4 partition and 4 sort
         // attributes on a composite GSI key; reject more client-side with a
         // clear message instead of letting the service reject it.
         if (gsi.key_schema.hash.size() > 4 || gsi.key_schema.range.size() > 4) {
@@ -58,7 +58,7 @@ Result<void> validate_key_schemas(const CreateTableCmd& cmd) {
                             " key schema exceeds the 4-attribute limit per partition/sort key.");
         }
     }
-    // Vector-index validation (phase 4b, D-4b-8). The vector attribute is an
+    // Vector-index validation. The vector attribute is an
     // L-of-N, not a scalar key type, so it must NOT be declared in the top
     // attribute-type list; the SEARCH KEY (HASH/INLINE_FILTER) and PROJECTING
     // INCLUDE attributes, by contrast, MUST be declared there. Authored error
@@ -145,7 +145,7 @@ Result<ExecOutcome> execute_create_table(const CreateTableCmd& cmd, IDDBClient& 
         return fail(created.error());
     }
 
-    // Block until the table is ACTIVE unless NOWAIT (arch §7). The waiter
+    // Block until the table is ACTIVE unless NOWAIT. The waiter
     // reports a terminal control-plane failure as an Error.
     if (!cmd.nowait) {
         auto waited = client.wait_for_table_active(cmd.table_name);

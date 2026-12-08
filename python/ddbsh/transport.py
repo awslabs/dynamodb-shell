@@ -1,6 +1,6 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
-"""The botocore transport: sign the engine's request and POST it (D-P13-5).
+"""The botocore transport: sign the engine's request and POST it.
 
 The engine (with its ddbsh-wire codec) builds each DynamoDB request as an AWS
 JSON 1.0 body. :class:`BotocoreTransport` signs that exact body with SigV4
@@ -9,13 +9,13 @@ returns the raw response body to the engine, including DynamoDB's ``__type``
 error documents, which the codec maps to ddbsh's error text. This is the
 model the browser edition uses with the AWS SDK for JavaScript.
 
-Credentials, region, endpoint and CA trust come from the boto3 session
-(D-P13-6), so profiles, AssumeRole, container and Lambda roles,
-``AWS_CA_BUNDLE`` and a profile's ``ca_bundle`` work as in any Python AWS
-tool. Credentials are read per request, so refreshable credentials refresh.
+Credentials, and by default the endpoint and CA trust, come from the boto3
+session, so profiles, AssumeRole, container and Lambda roles, ``AWS_CA_BUNDLE`` and a profile's
+``ca_bundle`` work as in any Python AWS tool. Credentials are
+read per request, so refreshable credentials refresh.
 
-Each ``send`` makes exactly one attempt (D-P13-7): the engine retries
-throttling and transient errors itself and raises the P12 retry event.
+Each ``send`` makes exactly one attempt: the engine retries throttling
+and transient service errors itself and reports each retry as a retry event.
 
 A transport object is any object with these three methods, and optionally
 ``close()``; tests pass their own (see ``ddbsh.connect(transport=...)``):

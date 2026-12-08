@@ -15,8 +15,6 @@ User documentation (credentials, serving, what is refused):
 [`docs/configurations/03-browser-aws.md`](../docs/configurations/03-browser-aws.md).
 Publishing the page for others (packaging, the CloudFormation template,
 checks, other hosts): [`docs/HOSTING.md`](../docs/HOSTING.md).
-Design of record: P9-02 (`discussions/2026-11-20-P9-02-browser-js-sdk-design.md`
-in the orchestration repo).
 
 ## How a statement runs
 
@@ -67,13 +65,13 @@ unchanged, and service errors arrive as their verbatim `__type` document.
 ## Streaming and output formats
 
 The page runs every submission through
-`DdbshSession.runStreaming(text, options, onEvent)` (P12, D-P12-17). It runs
-`text` as one `run_batch` submission and calls `onEvent` synchronously each
-time the engine emits a piece of output, so the page paints it while the next
+`DdbshSession.runStreaming(text, options, onEvent)`. It runs `text` as one
+`run_batch` submission and calls `onEvent` synchronously each time the engine
+emits a piece of output, so the page paints it while the next
 DynamoDB request is in flight. It returns `{ok, status}` (a `RunResult` with
 empty `stdout`, `stderr` and `segments`, so nothing is delivered twice).
 
-`options` selects the output (D-P12-26). An absent field keeps the default.
+`options` selects the output. An absent field keeps the default.
 
 | Field | Values |
 |---|---|
@@ -98,7 +96,7 @@ The events:
   `stderr` event after that statement's output. In `default`, `json`, `csv`
   and `table` every event is a text event, and the events of a run
   concatenate to the bytes `runScript` returns for the same text and options.
-- `{type: "rows", columns, newColumnsFrom, rows, groupEnd}`: `html` only (D-P12-25).
+- `{type: "rows", columns, newColumnsFrom, rows, groupEnd}`: `html` only.
   Rows of the open result set. `columns` is the set's full column list so far
   (it only grows); `newColumnsFrom` is the index of the first column this
   event added (equal to `columns.length` when it added none). `rows` holds one
@@ -195,11 +193,11 @@ require-trusted-types-for 'script'; trusted-types 'none'
 ```
 
 `'wasm-unsafe-eval'` permits WebAssembly compilation only. The two Trusted
-Types directives (P10) make every DOM injection sink (`innerHTML`, script URLs)
+Types directives make every DOM injection sink (`innerHTML`, script URLs)
 refuse plain strings and forbid creating a Trusted Types policy; the page
-writes text with `textContent` only, and a headless Chromium run showed no
-violation. A `<meta>` policy cannot set `frame-ancestors`; a host sends that
-as a response header (`docs/HOSTING.md`). The glue is linked
+writes text as Text nodes or with `textContent`. A `<meta>` policy cannot set
+`frame-ancestors`; a host sends that as a response header
+(`docs/HOSTING.md`). The glue is linked
 with `-sDYNAMIC_EXECUTION=0` so it needs no `'unsafe-eval'`; the gates grep the
 emitted `ddbsh.js` for `eval(` / `new Function`. `index.html` has no inline
 script or style. `app-core.test.mjs` fails if the CSP drifts from
@@ -210,7 +208,7 @@ script or style. `app-core.test.mjs` fails if the CSP drifts from
 | Command | What it proves |
 |---|---|
 | `devtools/run-web-smoke` | build and package; the offline gates (`web_offline_gates` in `devtools/lib-web.sh`: no-eval glue, `app-core.test.mjs`, `sdk-bridge.test.mjs`, `streaming.test.mjs`, `package.test.mjs`, storage grep, upload commands of `deploy.sh` = `docs/HOSTING.md`; CI runs the same set); live `DdbshSession.run` and `runStreaming` smoke on one `ddbsh_web_smoke_<pid>` table |
-| `devtools/check-web-hosting <stack>` | a deployed `hosting/aws` stack: status, content type, `Cache-Control`, security headers and hash of every file over HTTPS, the HTTP redirect, and that the bucket is private (`discussions/test-s3host-<hash>.log`) |
+| `devtools/check-web-hosting <stack>` | a deployed `hosting/aws` stack: status, content type, `Cache-Control`, security headers and hash of every file over HTTPS, the HTTP redirect, and that the bucket is private (`test-results/test-s3host-<hash>.log`) |
 | `devtools/check-web-hosting --anonymous <url>` | the same checks of the served files by the site's address, with no credentials; `--bucket-domain` adds the anonymous S3 refusals and `--wait` first waits for the site to serve the bundle (the site publish workflow runs it) |
 | `devtools/run-tests --web-golden` | the offline gates, then the whole golden suite through `ddbsh-node.mjs` against real DynamoDB |
 
@@ -221,10 +219,10 @@ stack and the bucket's settings, and none with `--anonymous`. See
 
 ## Boundaries
 
-- The engine (`include/ddbsh/*.hpp`, `src/`) and `ddbsh-wire` stay SDK-free and
-  terminal-free (`engine_boundary_check`). `<emscripten.h>` appears only in this
-  directory's TUs and in the pre-ratified `#if __EMSCRIPTEN__` arm of
-  `WireClient::backoff_sleep`.
+- Emscripten headers appear only in
+  this directory's TUs and, behind `#if defined(__EMSCRIPTEN__)`, in
+  `wire/wire_client.cpp`, where `WireClient::backoff_sleep` calls
+  `emscripten_sleep`.
 - The CLI driver (`cli/repl.*`) is shared, not copied: `runStreaming` and `run`
   use `run_batch`, `runScript` uses `run_source`.
 - `runStreaming`'s callback runs while the engine is on the stack. It must not

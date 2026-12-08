@@ -1,18 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// alter_table_exec_test.cpp — ALTER TABLE execution tests (2e-1 SET non-GSI,
-// 2e-2 GSI create/update/drop, 2e-3 SET TTL, 2e-4 SET PITR, 2e-5 REPLICA
-// add/drop/update).
+// alter_table_exec_test.cpp — ALTER TABLE execution tests.
 //
 // Exercises the UpdateTable path offline via FakeDDBClient:
 //   * each SET clause (billing/throughput, warm, sse, stream, table class,
-//     deletion protection) builds the right UpdateTableIn, carrying ONLY the
-//     field(s) the clause provided (the rest stay nullopt so the adapter omits
-//     them — arch §8, D-2e-2);
+//     deletion protection) builds the right UpdateTableIn;
 //   * a successful UpdateTable renders the ALTER status token;
 //   * EXPLAIN renders one `UpdateTable(...)` block with NO trailing status
-//     token (contrast CREATE's "CREATE") — D-2e-11; and
+//     token (contrast CREATE's "CREATE"); and
 //   * an UpdateTable failure propagates as an Error.
 
 #include <optional>
@@ -221,7 +217,7 @@ TEST(AlterTableExec, UpdateTableFailurePropagates) {
     EXPECT_EQ(out.error().message, "Update Table failed. X. Y. boom");
 }
 
-// ---- 2e-2: GSI create / update / drop -------------------------------------
+// ---- GSI create / update / drop ------------------------------------------
 
 TEST(AlterTableExec, CreateGsiCarriesAttributeDefsAndCreateAction) {
     ddbsh::test::FakeDDBClient client;
@@ -276,7 +272,7 @@ TEST(AlterTableExec, CreateGsiWithOnDemandBilling) {
 
 TEST(AlterTableExec, CreateGsiMissingHashRejected) {
     // The generalized key_schema grammar accepts a role list with no HASH role;
-    // ADD GSI must still name a partition key (reviewer S2, phase 4a).
+    // ADD GSI must still name a partition key.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -287,7 +283,7 @@ TEST(AlterTableExec, CreateGsiMissingHashRejected) {
 }
 
 TEST(AlterTableExec, CreateCompositeGsiCaptured) {
-    // Composite GSI keys are allowed on ADD GSI (GSI-only feature, phase 4a).
+    // Composite GSI keys are allowed on ADD GSI (a GSI-only feature).
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -381,8 +377,8 @@ TEST(AlterTableExec, CombinedOnDemandBillingDropsGsiUpdatesWithDiagnostic) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
-    // D-2e-6 gate: on-demand table implies index throughput; GSI updates dropped
-    // and the informational message is surfaced on stderr (unpinned).
+    // An on-demand table implies index throughput; GSI updates dropped
+    // and the informational message is surfaced on stderr.
     auto out = session.run(
         "alter table t set billing mode on demand "
         "update gsi (g1 set billing mode on demand throughput (200 rcu, 300 wcu));");
@@ -416,7 +412,7 @@ TEST(AlterTableExec, ExplainCreateGsiEmitsUpdateTableBlockNoTrailingStatus) {
     EXPECT_TRUE(client.update_table_requests().empty());
 }
 
-// ---- 2e-3: SET TTL (DescribeTimeToLive + UpdateTimeToLive, D-2e-7) ----------
+// ---- SET TTL (DescribeTimeToLive + UpdateTimeToLive) ------------------------
 
 TEST(AlterTableExec, SetTtlEnableUsesUserAttribute) {
     ddbsh::test::FakeDDBClient client;
@@ -456,7 +452,7 @@ TEST(AlterTableExec, SetTtlDisableReusesExistingAttribute) {
 TEST(AlterTableExec, SetTtlDisableWhenAlreadyDisabledShortCircuits) {
     ddbsh::test::FakeDDBClient client;
     // Default probe status is DISABLED; disabling an already-disabled table
-    // short-circuits to ALTER with NO UpdateTimeToLive call (D-2e-7 #2).
+    // short-circuits to ALTER with NO UpdateTimeToLive call.
     ddbsh::Session session = make_session(client);
 
     auto out = session.run("alter table t set ttl disabled;");
@@ -522,7 +518,7 @@ TEST(AlterTableExec, ExplainSetTtlDisableWhenAlreadyDisabledEmitsAlterToken) {
     EXPECT_TRUE(client.update_ttl_requests().empty());
 }
 
-// ---- 2e-4: SET PITR (UpdateContinuousBackups, D-2e-8) ----------------------
+// ---- SET PITR (UpdateContinuousBackups) -------------------------------------
 
 TEST(AlterTableExec, SetPitrEnabledIssuesUpdateContinuousBackups) {
     ddbsh::test::FakeDDBClient client;
@@ -567,8 +563,8 @@ TEST(AlterTableExec, ExplainSetPitrEmitsUpdateContinuousBackupsRequestLabelNoTra
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
-    // D-2e-11: the EXPLAIN label carries the `Request` suffix — the ONLY EXPLAIN
-    // label the original gives one (pitr.cpp printf). No trailing status token.
+    // The EXPLAIN label carries the `Request` suffix (pitr.cpp printf; the
+    // RESTORE-to-PITR label is the other one). No trailing status token.
     auto out = session.run("explain alter table t set pitr enabled;");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
     EXPECT_EQ(render(*out), "UpdateContinuousBackupsRequest({\n   \"stub\":   \"explain\"\n})\n");
@@ -582,7 +578,7 @@ TEST(AlterTableExec, ExplainSetPitrEmitsUpdateContinuousBackupsRequestLabelNoTra
     EXPECT_TRUE(client.update_pitr_requests().empty());
 }
 
-// ---- 2e-5: REPLICA add / drop / update (UpdateTable ReplicationGroupUpdate) -
+// ---- REPLICA add / drop / update (UpdateTable ReplicationGroupUpdate) -------
 
 TEST(AlterTableExec, DropReplicaIssuesUpdateTableWithDropAction) {
     ddbsh::test::FakeDDBClient client;
@@ -747,11 +743,11 @@ TEST(AlterTableExec, ExplainUpdateReplicaEmitsUpdateTableBlockNoMutation) {
     EXPECT_TRUE(client.update_table_requests().empty());
 }
 
-// ---- Vector index (phase 4b) ----------------------------------------------
+// ---- Vector index -------------------------------------------------------------
 
 TEST(AlterTableExec, CreateVsiCaptured) {
     // CREATE vsi carries the new search-key attrs in AttributeDefinitions and
-    // one Create VectorIndexUpdate (D-4b-3/-4).
+    // one Create VectorIndexUpdate.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 
@@ -784,9 +780,9 @@ TEST(AlterTableExec, CreateVsiVectorIndexSynonym) {
 }
 
 TEST(AlterTableExec, CreateVsiNoSearchKeyNoParens) {
-    // B1 (phase 4b): a no-search-key vector index added via ALTER with NO
+    // A no-search-key vector index added via ALTER with NO
     // attribute-list parens. No AttributeDefinitions are declared (the vector
-    // attribute is an L-of-N, not a scalar key type, D-4b-8); one Create
+    // attribute is an L-of-N, not a scalar key type); one Create
     // VectorIndexUpdate carries the index.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
@@ -807,7 +803,7 @@ TEST(AlterTableExec, CreateVsiNoSearchKeyNoParens) {
 }
 
 TEST(AlterTableExec, CreateVsiNoSearchKeyEmptyParens) {
-    // B1 (phase 4b): the same no-search-key VSI add written with empty
+    // The same no-search-key VSI add written with empty
     // attribute-list parens `( )`. Equivalent to the no-parens arm.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);

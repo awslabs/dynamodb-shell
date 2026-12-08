@@ -4,16 +4,16 @@
 // drop_table_executor.hpp — execute DROP TABLE against the IDDBClient.
 //
 // PRIVATE engine header (not installed). SDK-free port of
-// CDropTableCommand::run() (arch §7): issues DeleteTable and, unless NOWAIT,
+// CDropTableCommand::run(): issues DeleteTable and, unless NOWAIT,
 // waits for the table to be gone. IF EXISTS first probes existence via
 // describe_table and silently succeeds (no output) when the table is absent,
 // exactly as the original (which prints nothing and returns 0 in that case).
 //
-// EXPLAIN of a DROP is NOT handled here (it must not contact the service and
-// renders the serialized DeleteTable request instead — W6); the caller routes
-// an explaining DROP elsewhere.
+// EXPLAIN of a DROP is handled by execute_drop_table_explain below, which
+// renders the serialized DeleteTable request; it contacts the service only for
+// the IF EXISTS DescribeTable probe.
 //
-// D12: never aborts; a service or waiter failure is returned as an Error.
+// Never aborts; a service or waiter failure is returned as an Error.
 
 #ifndef DDBSH_SRC_EXECUTE_DROP_TABLE_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_DROP_TABLE_EXECUTOR_HPP

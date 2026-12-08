@@ -5,7 +5,7 @@
 // (ddbsh::aws::profile_ca_bundle, aws/aws_ddb_client.cpp), exercised offline
 // against an isolated temp AWS config file.
 //
-// P8 (D-P8-1/3/5): the AWS SDK for C++ (1.11.916) does NOT populate
+// The AWS SDK for C++ (1.11.916) does NOT populate
 // ClientConfiguration.caFile from a profile's `ca_bundle` key, so ddbsh reads
 // it explicitly via Aws::Config::GetCachedConfigProfile(profile).GetValue(
 // "ca_bundle"). This test pins that read against a temp ~/.aws/config: the
@@ -14,7 +14,7 @@
 //
 // The SDK config cache loads once, so this binary provides its own main(): it
 // writes the temp config and points AWS_CONFIG_FILE at it BEFORE Aws::InitAPI
-// runs (D-P8-5), wraps the whole process in one AwsApiGuard, and links
+// runs, wraps the whole process in one AwsApiGuard, and links
 // GTest::gtest (not gtest_main). It makes NO network call — the read is a pure
 // config-file parse. The real ~/.aws is never touched.
 
@@ -86,7 +86,7 @@ TEST(AwsProfileCaBundle, ExplicitProfileWinsOverAwsProfileEnv) {
 
 int main(int argc, char** argv) {
     // Write an isolated AWS config file and point the SDK at it BEFORE InitAPI,
-    // so the config cache loads from the temp file, not the real ~/.aws (D-P8-5).
+    // so the config cache loads from the temp file, not the real ~/.aws.
     const std::string cfg_path = "/tmp/ddbsh-test-aws-config-profile-ca-bundle.ini";
     {
         std::ofstream cfg(cfg_path);
@@ -108,7 +108,7 @@ int main(int argc, char** argv) {
 
     ddbsh::aws::AwsApiGuard guard;
     // Belt and suspenders: force a load from the now-set AWS_CONFIG_FILE in case
-    // the cache was warmed earlier in the process (D-P8-5).
+    // the cache was warmed earlier in the process.
     Aws::Config::ReloadCachedConfigFile();
 
     ::testing::InitGoogleTest(&argc, argv);

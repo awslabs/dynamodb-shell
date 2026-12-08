@@ -2,16 +2,16 @@
 /* Copyright 2026 ddbsh reimplementation contributors.
  * SPDX-License-Identifier: Apache-2.0
  *
- * lexer.l - the engine scanner (reentrant flex, D3).
+ * lexer.l - the engine scanner (reentrant flex).
  *
- * Phase 2b, W1: a full port of the original tokenizer (parser/lexer.l +
- * keywords.cpp), preserving every quirk in arch §4:
+ * A port of the original tokenizer (parser/lexer.l + keywords.cpp),
+ * preserving these quirks:
  *   - "--" and "//" single-line comments (discarded); no block comments.
  *   - T_TIMESTAMP ("YYYY-MM-DDThh:mm:ssZ") matched BEFORE the general quoted
  *     string (flex breaks the equal-length tie in favor of the earlier rule).
  *   - T_DQUOTED_STRING: double-quoted, with SQL-style "" doubling to embed a
  *     quote (NOT backslash); the verbatim lexeme (quotes included) is kept and
- *     unquote() is applied later in the grammar (W2).
+ *     unquote() is applied later in the grammar.
  *   - T_WHOLE_NUMBER: -?[1-9][0-9]* or 0 (leading-zero ints like 01 do NOT
  *     match here; they fall through to the identifier/float rules).
  *   - T_FLOATING_POINT_NUMBER: decimals and exponents with UPPERCASE 'E' only.
@@ -20,15 +20,14 @@
  *     case-insensitive keyword lookup, miss => T_UNQUOTED_STRING.
  *   - operators <, >, <=, >=, =, != and <> (both => T_NOT_EQUAL).
  *   - <<EOF>> ends the parse; '.' catch-all returns the raw character so the
- *     grammar sees ( ) , ; . [ ] { } : + - * etc.
+ *     grammar sees ( ) , . [ ] { } : + - * etc.
  *
  * %option reentrant makes the scanner state a per-call yyscan_t (no globals),
- * so multiple Sessions scan concurrently (P2a-02 §7). Input is pulled from the
- * Driver's borrowed text via a custom YY_INPUT, decoupling the scanner from any
- * FILE pointer or terminal (T1). Tokens are bison symbol_types
+ * so multiple Sessions scan concurrently. Input is pulled from the
+ * Driver's borrowed text via a custom YY_INPUT. Tokens are bison symbol_types
  * (api.token.constructor). NOTE: we deliberately do NOT use flex
  * %option case-insensitive — that would also fold the float exponent 'E', which
- * must be uppercase-only (arch §4). Case-insensitive KEYWORD matching is done
+ * must be uppercase-only. Case-insensitive KEYWORD matching is done
  * by lowercasing the lexeme in the keyword table lookup (as the original's
  * strcasecmp did), leaving the numeric/float rules case-sensitive.
  */
@@ -43,7 +42,7 @@
 #include "parser/driver.hpp"
 #include "parser/grammar.hpp"
 
-// Pull input from the Driver's borrowed text (no FILE*, no terminal).
+// Pull input from the Driver's borrowed text.
 #define YY_INPUT(buf, result, max_size) \
     (result) = ddbsh_yy_read(yyextra, (buf), (max_size))
 

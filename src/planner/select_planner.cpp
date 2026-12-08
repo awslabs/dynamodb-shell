@@ -48,7 +48,7 @@ std::string serialize_projection(const std::vector<std::string>& projection, Sym
     return out;
 }
 
-/// The columns the output formats show first (P12, design §4.3). For
+/// The columns the output formats show first. For
 /// `SELECT *`: the base table's keys, then the index's keys not already
 /// listed. For an explicit projection: the top-level attribute of each path
 /// (`a.b` and `a[0]` both give `a`), in the user's order, without duplicates.
@@ -109,11 +109,13 @@ ValueMap key_of(const KeyMap& key) {
 
 }  // namespace
 
-// Build a SearchVectors plan for a SELECT on a vector index (phase 4b). The
+// Build a SearchVectors plan for a SELECT on a vector index. The
 // WHERE tree becomes the SearchConditionExpression and the projection the
 // ProjectionExpression, aliased through ONE SymbolTable in projection-then-
 // filter order (the house convention shared with Query/Scan) for
-// byte-deterministic EXPLAIN. Error cases follow the P4b design §7 (D-4b).
+// byte-deterministic EXPLAIN. A missing NEAREST clause, CONSISTENT, a
+// non-positive TopK, a non-numeric search vector, or a dimension mismatch is
+// returned as an Error before any request is built.
 static Result<SelectPlan> plan_search_vectors(const SelectCmd& cmd, const VectorIndexSchema& vi,
                                               const std::string& alias_prefix) {
     if (!cmd.search_vector.has_value()) {
@@ -170,7 +172,7 @@ static Result<SelectPlan> plan_search_vectors(const SelectCmd& cmd, const Vector
 
 Result<SelectPlan> plan_select(const SelectCmd& cmd, IDDBClient& client,
                                const std::string& alias_prefix) {
-    // Vector-index routing (phase 4b) is evaluated FIRST. A `.index` that
+    // Vector-index routing is evaluated FIRST. A `.index` that
     // DescribeTable reports as a vector index routes to SearchVectors; a
     // NEAREST clause on a non-vector target is a semantic error.
     if (cmd.index.has_value()) {
@@ -206,7 +208,7 @@ Result<SelectPlan> plan_select(const SelectCmd& cmd, IDDBClient& client,
     // Access-pattern probes, in the original's order (select_helper.cpp
     // can_getitem/can_query). GetItem is base-table only (indexes never
     // GetItem). A SELECT with no WHERE falls through to Scan. plan_query is the
-    // generalized Query probe (phase 4a): its presence selects Query (on the
+    // generalized Query probe: its presence selects Query (on the
     // base table or the index), its absence falls through to Scan.
     const bool can_getitem = !has_index && where != nullptr && where->can_getitem(pk, rk);
     const std::optional<QueryKeyPlan> qplan =
@@ -235,13 +237,13 @@ Result<SelectPlan> plan_select(const SelectCmd& cmd, IDDBClient& client,
         return plan;
     }
 
-    // A ratelimit forces TOTAL so paginated reads can be metered (arch §8).
+    // A ratelimit forces TOTAL so paginated reads can be metered.
     const ddbsh::ReturnConsumedCapacity rcc =
         cmd.ratelimit.has_value() ? ddbsh::ReturnConsumedCapacity::total : to_client_rcc(cmd.rcc);
 
     if (qplan.has_value()) {
         plan.api = SelectApi::query;
-        // A not-equal split (P15, D-P15-8 Rule 2) renders each leg from its own
+        // A not-equal split renders each leg from its own
         // copy of the fresh symbol table, in the same order, so both legs carry
         // the same tokens and differ only in `<` / `>`; the statement still
         // uses one alias prefix.

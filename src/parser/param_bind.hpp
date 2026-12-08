@@ -1,13 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// param_bind.hpp — prepared-statement parameter-marker collection (D-P5-2).
+// param_bind.hpp — prepared-statement parameter-marker collection.
 //
 // PRIVATE engine header (not installed). The grammar turns each `?` into a
 // Value marker (Value::param_ordinal > 0) wherever an attribute value is
 // expected (lee_rhs / insert_value). These helpers walk a parsed command and
 // locate those markers so the embedding prepared-statement facility can resolve
-// them in place with bound Values before execution (Approach H, D3): parse
+// them in place with bound Values before execution: parse
 // once, bind, execute, re-execute — without re-parsing.
 //
 // The returned pointers alias into the owning ParsedStatement's AST and stay

@@ -93,7 +93,7 @@ Result<void> execute_insert_streaming(const InsertCmd& cmd, IDDBClient& client,
             // the partial output (the original's interleave — insert.cpp).
             return fail(result.error());
         }
-        // One status token per written row, emitted as it succeeds (AI-4). With
+        // One status token per written row, emitted as it succeeds. With
         // RETURN VALUES (REPLACE ALL_OLD), the row carries the returned item so
         // the Renderer emits `REPLACE: {item}` instead of `REPLACE` (insert.cpp
         // prints `%s: %s` when a return value was requested, even if the item

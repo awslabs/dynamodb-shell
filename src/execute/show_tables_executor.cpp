@@ -49,7 +49,7 @@ std::string ttl_column(const TimeToLiveOut& ttl) {
     return out;
 }
 
-/// The report's columns for the output formats (P12, D-P12-27). BRIEF shows
+/// The report's columns for the output formats. BRIEF shows
 /// only TableName.
 const std::vector<std::string>& full_columns() {
     static const std::vector<std::string> columns{
@@ -89,8 +89,8 @@ TableRow status_row(const std::string& name, const DescribeTableOut& td, const T
     row += " | TTL " + ttl_column(ttl);
     row += " | GSI: " + std::to_string(td.global_secondary_indexes.size());
     row += " | LSI : " + std::to_string(td.local_secondary_indexes.size());
-    // Vector indexes (phase 4b, D-4b-10 Option A: always shown, even when 0 —
-    // a human-approved divergence; re-records every SHOW TABLES golden).
+    // Vector indexes: always shown, even when 0, like GSI and LSI (a column the
+    // original, which predates vector indexes, did not have).
     row += " | VSI : " + std::to_string(td.vector_indexes.size());
     row += " |";
     out.values = ValueMap{
@@ -128,7 +128,7 @@ TableRow table_row(const ShowTablesCmd& cmd, IDDBClient& client, const std::stri
 
 /// One SHOW TABLES fragment: the row's line, and its values as a one-row
 /// table. `group_end` marks the page's last name (the text-table format prints
-/// a box there, D-P12-24). With no row, the fragment is an empty page end: it
+/// a box there). With no row, the fragment is an empty page end: it
 /// renders nothing in the default format.
 ExecOutcome fragment(const ShowTablesCmd& cmd, std::optional<TableRow> row, bool group_end) {
     ReportOutcome report;
@@ -147,7 +147,7 @@ ExecOutcome fragment(const ShowTablesCmd& cmd, std::optional<TableRow> row, bool
 
 Result<void> execute_show_tables(const ShowTablesCmd& cmd, IDDBClient& client, OutcomeSink& sink) {
     // Build the LIKE matcher up front. An invalid pattern is reported as an
-    // Error rather than throwing across the boundary (D12; the original
+    // Error rather than throwing across the boundary (the original
     // constructed std::regex(m_regexp) unguarded).
     std::optional<std::regex> matcher;
     if (!cmd.like.empty()) {
@@ -160,10 +160,9 @@ Result<void> execute_show_tables(const ShowTablesCmd& cmd, IDDBClient& client, O
 
     // Read ListTables one page at a time and emit each row as soon as its
     // describe calls return, before the next row's calls and before the next
-    // page is requested (P12, D-P12-11/-12) — the original show_tables.cpp
-    // printed each row inside its page loop the same way. A ListTables failure
-    // on a later page leaves the rows already emitted in place and returns the
-    // Error after them (D-P12-14).
+    // page is requested — the original show_tables.cpp printed each row inside
+    // its page loop the same way. A ListTables failure on a later page leaves
+    // the rows already emitted in place and returns the Error after them.
     ListTablesPageIn page_in;
     do {
         auto page = client.list_tables_page(page_in);
@@ -171,7 +170,7 @@ Result<void> execute_show_tables(const ShowTablesCmd& cmd, IDDBClient& client, O
             return fail(page.error());
         }
         // The output formats need to know where a page ends (the text table
-        // prints one box per page, D-P12-24). The last name's fragment marks
+        // prints one box per page). The last name's fragment marks
         // it; when that name is filtered out by LIKE, or the page is empty, an
         // empty fragment marks it instead (it renders nothing by default).
         const auto& names = page->table_names;

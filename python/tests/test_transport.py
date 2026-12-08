@@ -67,7 +67,7 @@ def test_query_rows_and_request(movies_wire: tuple) -> None:
 
 
 def test_not_equal_on_sort_key_sends_two_queries() -> None:
-    """P15, D-P15-8: `b <> v` with the hash key `=` reads `b < v`, then
+    """`b <> v` with the hash key `=` reads `b < v`, then
     `b > v`, through the wire path, and the rows come back in that order."""
 
     def query(doc: dict) -> str:

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// js_sdk_transport.cpp — the Asyncify bridge for JsSdkTransport (P9, §2.3).
+// js_sdk_transport.cpp — the Asyncify bridge for JsSdkTransport.
 //
 // Compiled ONLY for the Emscripten web target (the whole file is guarded by
 // `#if defined(__EMSCRIPTEN__)`). Each member crosses to a JS hook the page or
@@ -114,7 +114,7 @@ Result<std::string> JsSdkTransport::send(std::string_view operation, std::string
         // TODO(fidelity): the request id is not returned (Error.request_id
         // stays nullopt), so composed service errors lack the `<RID>` segment
         // the CLI prints. CORS exposes x-amzn-RequestId; closing this needs a
-        // Transport return-type change (WireResponse). Deferred, D-P9-02-10.
+        // Transport return-type change (WireResponse), not made yet.
         return env.substr(1);
     }
     return fail(Errc::service_error, "wire transport: " + env.substr(1));

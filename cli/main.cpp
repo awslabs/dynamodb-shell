@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// main.cpp — the ddbsh CLI (thin line-reader wrapper, tenet 3 / D6).
+// main.cpp — the ddbsh CLI (a thin line-reader wrapper over the engine).
 //
 // This wrapper owns ONLY: argument parsing, the prompt, line editing + history
 // (GNU readline), isql-style input assembly (buffer lines until a terminator,
@@ -11,10 +11,11 @@
 // library — the CLI calls Session::parse_batch + Session::execute and writes
 // the Renderer's bytes to its own streams. No engine logic lives here.
 //
-// Input model (human-ratified isql batch model, 2026-10-14):
+// Input model (the isql batch model):
 //   * The engine entry is one-shot over a complete string (Session::parse_batch
-//     parses every ';'-terminated statement in order and tolerates a missing
-//     trailing ';'; arch §4). The engine never pulls input and carries nothing
+//     parses the ';'-terminated statements in order up to the first parse
+//     error and tolerates a missing trailing ';'). The engine never pulls
+//     input and carries nothing
 //     across calls.
 //   * The CLI owns input assembly: it buffers physical lines until it reads a
 //     TERMINATOR line, then flushes the accumulated batch to the engine. This
@@ -25,12 +26,13 @@
 //     a terminator (files via -f, the -c string, interactive Ctrl-D) — the
 //     buffered batch is flushed regardless.
 //   * This isql batch input is a deliberate, documented divergence from the
-//     original ddbsh's bare unquoted-';' interactive model (tenet 2/8). It is
-//     additive at the CLI layer only; the engine still parses ';'-terminated
-//     statements, so golden `.exp` commands (all ';'-terminated, flushed by
-//     EOF) are byte-identical. See README "isql-mode input".
+//     original ddbsh's bare unquoted-';' interactive model. It lives in the
+//     batch driver (cli/repl.cpp); the engine still parses
+//     ';'-terminated statements, so golden commands (statements separated by
+//     ';', flushed by EOF) still match their `.exp` files. See "isql-mode input" in
+//     docs/reference/README.md.
 //
-// Flags (mirroring the original ddbsh getopt surface, arch §3):
+// Flags (the original's -c, -f, -q, -e, -d, plus ddbsh's own):
 //   -c "<cmds>"  run a batch string, then exit (mutually exclusive with -f)
 //   -f <file>    run a file, then exit (mutually exclusive with -c)
 //   -q           quiet: suppress the startup banner
@@ -40,17 +42,18 @@
 //                set the batch terminator (no argument => a blank line)
 //   --ca-bundle <file>
 //                trust a custom/self-signed TLS CA bundle, mapped to
-//                ClientConfiguration.caFile (AWS-CLI parity, D1). Precedence
-//                (D-P8-2): this flag > the AWS_CA_BUNDLE environment variable >
+//                ClientConfiguration.caFile (AWS-CLI parity). Precedence:
+//                this flag > the AWS_CA_BUNDLE environment variable >
 //                the resolved profile's `ca_bundle` config setting > system
 //                trust. Needed to reach an endpoint with a self-signed cert
 //                (e.g. a local ExtendDB server).
 //   --show-retries
 //                write one line to stderr for every retry the AWS SDK makes
-//                (throttling or a transient error), before its backoff (P12,
-//                D-P12-20). Off by default.
+//                when DynamoDB throttles a request or a request fails with a
+//                transient error, before the SDK waits out its backoff.
+//                Off by default.
 //   --output default|json|csv|table
-//                the output format for rows (P12, D-P12-26): ddbsh's own
+//                the output format for rows: ddbsh's own
 //                output (the default), a JSON array per result set, CSV, or a
 //                text table. Status lines, DESCRIBE, EXPLAIN and errors stay
 //                text. An unknown value prints a message and the usage, and
@@ -113,12 +116,12 @@ const char* env_or(const char* name, const char* fallback) {
 }
 
 // Interactive stdin: GNU readline with the region prompt + history. Isolated
-// here so the engine stays terminal-free (tenet 3 / D6). The prompt is pulled
+// here so the engine stays terminal-free. The prompt is pulled
 // FRESH from a provider before each read, so a CONNECT that changes the
-// session's region/endpoint is reflected in the very next prompt (B10 /
-// D-2j-2a) — replacing the old startup-snapshot prompt.
-// TODO(portability): readline is not native on Windows — a provider/fallback
-// behind this same seam lands on the portability ledger.
+// session's region/endpoint is reflected in the very next prompt, rather than
+// a prompt fixed at startup.
+// TODO(portability): readline is not native on Windows; a Windows build needs a
+// provider/fallback behind this same seam.
 class StdinLineSource : public LineSource {
 public:
     explicit StdinLineSource(std::function<std::string()> prompt_provider)
@@ -142,8 +145,8 @@ private:
     std::function<std::string()> prompt_provider_;
 };
 
-// Resolve the config-file path: DDBSH_CONFIG_FILE, else $HOME/.ddbsh_config
-// (arch §3). Returns empty when neither can be formed.
+// Resolve the config-file path: DDBSH_CONFIG_FILE, else $HOME/.ddbsh_config.
+// Returns empty when neither can be formed.
 std::string config_path() {
     if (const char* explicit_path = std::getenv("DDBSH_CONFIG_FILE");
         explicit_path != nullptr && explicit_path[0] != '\0') {
@@ -155,7 +158,7 @@ std::string config_path() {
     return {};
 }
 
-// Resolve the history-file path: $HOME/.ddbsh_history (arch §3). Empty when
+// Resolve the history-file path: $HOME/.ddbsh_history. Empty when
 // $HOME is unset (history is then disabled).
 std::string history_path() {
     if (const char* home = std::getenv("HOME"); home != nullptr && home[0] != '\0') {
@@ -164,8 +167,8 @@ std::string history_path() {
     return {};
 }
 
-// A no-op SIGINT handler so Ctrl-C interrupts the current readline() prompt
-// without killing the shell (arch §3). Signals are a platform concern.
+// A no-op SIGINT handler so Ctrl-C does not kill the shell. Signals are a
+// platform concern.
 // TODO(portability): Windows uses a different console-control model; isolate
 // behind this same seam when the Windows CLI lands.
 extern "C" void handle_sigint(int /*signum*/) {}
@@ -187,9 +190,9 @@ int main(int argc, char** argv) {
     [[maybe_unused]] bool debug = false;
     std::optional<std::string> cmdstring;
     std::optional<std::string> inputfile;
-    std::optional<std::string> ca_bundle_flag;               // --ca-bundle <file> (D1)
-    bool show_retries = false;                               // --show-retries (P12, D-P12-20)
-    std::optional<ddbsh::render::OutputFormat> output_flag;  // --output (D-P12-26)
+    std::optional<std::string> ca_bundle_flag;               // --ca-bundle <file>
+    bool show_retries = false;                               // --show-retries
+    std::optional<ddbsh::render::OutputFormat> output_flag;  // --output
     std::optional<ddbsh::render::JsonFlavor> flavor_flag;    // --json-flavor
     Terminator term;                                         // default: the word `go`
 
@@ -219,7 +222,7 @@ int main(int argc, char** argv) {
             case 'd':
                 // Accepted for flag-surface parity with the original. The engine
                 // has no logging subsystem yet, so this is currently a no-op.
-                // TODO(phase-N): wire to engine logging when it exists.
+                // TODO(cleanup): wire to engine logging when it exists.
                 debug = true;
                 break;
             case 'c':
@@ -269,7 +272,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // -c and -f are mutually exclusive (arch §3).
+    // -c and -f are mutually exclusive.
     if (cmdstring.has_value() && inputfile.has_value()) {
         std::fputs("ddbsh: Cannot specify both -c and -f.\n", stdout);
         return 1;
@@ -278,10 +281,10 @@ int main(int argc, char** argv) {
     const std::string region = env_or("AWS_REGION", env_or("AWS_DEFAULT_REGION", "us-east-1"));
     const std::string endpoint = env_or("DDBSH_ENDPOINT_OVERRIDE", "");
 
-    // Resolve the TLS CA bundle with AWS-CLI-parity precedence (D1, D-P8-2):
+    // Resolve the TLS CA bundle with AWS-CLI-parity precedence:
     // the --ca-bundle flag wins over the AWS_CA_BUNDLE environment variable,
     // which in turn wins over the resolved profile's `ca_bundle` config setting
-    // (the third, lowest source, added in P8). When set, it is mapped onto
+    // (the third, lowest source). When set, it is mapped onto
     // ClientConfiguration.caFile so the SDK trusts a custom/self-signed endpoint
     // cert (e.g. a local ExtendDB server). The AWS SDK for C++ (1.11.916) honors
     // NEITHER AWS_CA_BUNDLE NOR a profile `ca_bundle` on its own, so the CLI
@@ -306,19 +309,18 @@ int main(int argc, char** argv) {
         client_storage.emplace(region, endpoint);
     }
     ddbsh::aws::AwsDDBClient& client = *client_storage;
-    // --show-retries (P12, D-P12-20): one stderr line per SDK retry, before
-    // its backoff. Off by default, so default output is byte-identical.
+    // --show-retries: Off by default, so default output is byte-identical.
     if (show_retries) {
         client.set_retry_observer(&retry_writer);
     }
     ddbsh::Session session(ddbsh::SessionConfig{region, endpoint}, client);
     ddbsh::render::Renderer renderer;
 
-    // Load the config file first (arch §3): run it with abort-on-error TRUE so a
+    // Load the config file first: run it with abort-on-error TRUE so a
     // bad config line stops startup (the original __runfile exits(1)). A QUIT in
     // the config ends config processing only; it does not quit the shell (the
     // original resets m_quit at the top of each run()).
-    // The output format (D-P12-26): a `set output` / `set json-flavor` in the
+    // The output format: a `set output` / `set json-flavor` in the
     // config file applies first, the flags override it, and a directive later
     // in the session overrides both.
     ddbsh::render::FormatOptions format;
@@ -364,11 +366,11 @@ int main(int argc, char** argv) {
         return run_source(session, renderer, src, term, abort_on_error, &format);
     }
 
-    // Interactive REPL. Prompt = "<region>> " with a "(*)" suffix when an
-    // endpoint override is in effect (arch §4/§11). The prompt is rebuilt from
+    // Interactive REPL. Prompt = "<region>> ", or "<region> (*)> " when an
+    // endpoint override is in effect. The prompt is rebuilt from
     // the session's live ConnectionHint before each read, so a CONNECT that
-    // changes the region/endpoint is reflected in the next prompt (B10); the
-    // `> ` suffix and `(*)` marker are CLI presentation policy (D-2j-2a).
+    // changes the region/endpoint is reflected in the next prompt; the
+    // `> ` suffix and `(*)` marker are CLI presentation policy.
     const auto prompt_provider = [&session]() -> std::string {
         const ddbsh::ConnectionHint hint = session.connection_hint();
         return hint.region + (hint.endpoint_overridden ? " (*)" : "") + "> ";

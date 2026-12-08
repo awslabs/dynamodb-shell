@@ -3,21 +3,20 @@
 //
 // select_cursor.hpp — a lazy, page-at-a-time pull cursor over a planned SELECT.
 //
-// PRIVATE engine header (not installed). D-P5-1 (phase 5b): the original
-// ddbsh never buffered an entire Scan — CSelectCommand::run printed each item
-// as it read each page, holding only the current page. The W5 executor
-// (execute_select) regressed that by buffering the full item vector before
-// returning. SelectRowCursor restores bounded-memory streaming: it owns the
-// paging loop, the consumed-capacity totalizer, and the optional rate limiter,
-// and yields ONE page at a time. Memory is bounded to a single page.
+// PRIVATE engine header (not installed). The original ddbsh never buffered an
+// entire Scan — CSelectCommand::run printed each item as it read each page,
+// holding only the current page. SelectRowCursor keeps that bounded-memory
+// streaming: it owns the paging loop, the consumed-capacity totalizer, and the
+// optional rate limiter, and yields ONE page at a time.
 //
-// Two consumers drain the same cursor (D2):
+// Two consumers drain the same cursor:
 //   * the CLI / golden path (Session::execute(stmt, sink)) emits one
-//     SelectOutcome{page_items, nullopt} fragment per page, then a final
-//     SelectOutcome{{}, capacity} fragment if the user asked for capacity —
-//     byte-identical to the old single SelectOutcome{all_items, capacity}
-//     because the Renderer emits item lines then (iff present) the one
-//     `SELECT (...)` line (arch §9); and
+//     SelectOutcome{page_items, nullopt} fragment per non-empty page (one empty
+//     fragment when no page has rows), then a final SelectOutcome{{}, capacity}
+//     fragment if the user asked for capacity and the service returned any —
+//     rendered in the default format to the same bytes as one
+//     SelectOutcome{all_items, capacity} because the Renderer emits item lines
+//     then (iff present) the one `SELECT (...)` line; and
 //   * the embedding path (Results::next_row) pages lazily, iterating rows
 //     within each yielded page.
 //
@@ -27,7 +26,7 @@
 // buffered (handled by execute_select directly), so the cursor never models
 // them.
 //
-// D12: never aborts; a key-schema or service failure is returned as an Error.
+// Never aborts; a key-schema or service failure is returned as an Error.
 
 #ifndef DDBSH_SRC_EXECUTE_SELECT_CURSOR_HPP
 #define DDBSH_SRC_EXECUTE_SELECT_CURSOR_HPP
@@ -71,8 +70,8 @@ public:
     /// final figure once next_page() has returned nullptr.
     std::optional<ConsumedCapacity> consumed_capacity() const;
 
-    /// The columns the output formats show first (P12,
-    /// SelectOutcome::column_hint), from the plan.
+    /// The columns the output formats show first
+    /// (SelectOutcome::column_hint), from the plan.
     const std::vector<std::string>& column_hint() const noexcept { return column_hint_; }
 
 private:
@@ -86,7 +85,7 @@ private:
     SelectApi api_ = SelectApi::scan;
     GetItemIn get_item_{};
     QueryIn query_{};
-    /// The upper leg of a not-equal split (P15, D-P15-8): issued, from its
+    /// The upper leg of a not-equal split: issued, from its
     /// first page, once `query_` is exhausted, and only if the caller asks
     /// for the next page then. Unset otherwise, and once it has started.
     std::optional<QueryIn> query_upper_{};
@@ -99,7 +98,7 @@ private:
     std::vector<ItemRow> page_{};  ///< the most recently yielded page
     bool more_ = true;             ///< a further request may yield rows
     bool started_ = false;         ///< at least one request has been issued
-    /// A ratelimit sleep is owed before the next request (D-P12-13): set after
+    /// A ratelimit sleep is owed before the next request: set after
     /// a page that has a successor, taken at the start of the next fetch.
     bool throttle_pending_ = false;
 };

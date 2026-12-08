@@ -1,21 +1,21 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// explain_exec_test.cpp — W6 EXPLAIN unit tests.
+// explain_exec_test.cpp — EXPLAIN unit tests.
 //
 // Two layers, both offline (no AWS account):
 //   1. Renderer: the explain_string (pretty, tab -> 3 spaces) and
 //      strip_newlines (compact, one line, `:\t` -> `: `) transforms on a
 //      hand-built ExplainOutcome, plus the trailing-status rule — the byte-exact
-//      block shape the goldens expect (arch §9), validated independently of the
+//      block shape the goldens expect, validated independently of the
 //      SDK.
-//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of each in-scope
-//      command plans the SAME access pattern as a real run and emits the right
-//      ApiName block(s) in the right order, with the right per-block format and
-//      trailing token. The FakeDDBClient returns a deterministic placeholder
-//      body (NOT byte-exact SDK JSON — golden parity validates the real
-//      serialization via AwsDDBClient, W7), so these tests pin the engine's
-//      API-selection + block-assembly contract, not the JSON field order.
+//   2. End-to-end via Session + FakeDDBClient: that EXPLAIN of several
+//      commands emits the right ApiName block(s) in the right order, with the
+//      right per-block format and trailing token. The FakeDDBClient returns a
+//      deterministic placeholder body (NOT byte-exact SDK JSON — golden parity
+//      validates the real serialization via AwsDDBClient), so these tests pin
+//      the engine's API-selection + block-assembly contract, not the JSON field
+//      order.
 
 #include <string>
 #include <variant>
@@ -126,7 +126,7 @@ TEST(ExplainSelect, HashEqualityOnlySelectsQuery) {
 }
 
 TEST(ExplainSelect, SortKeyNotEqualPrintsTwoQueryBlocks) {
-    // P15, D-P15-8: one Query below the value, then one above it.
+    // One Query below the value, then one above it.
     for (const char* op : {"<>", "!="}) {
         SCOPED_TRACE(op);
         ddbsh::test::FakeDDBClient client;
@@ -169,7 +169,7 @@ TEST(ExplainSelect, MissingTableIsError) {
     EXPECT_FALSE(outcome.has_value());
 }
 
-// ---- Composite (multipart) GSI EXPLAIN SELECT (phase 4a, P4a-02 item 6) -----
+// ---- Composite (multipart) GSI EXPLAIN SELECT --------------------------------
 // A deterministic, offline backstop for the seeded golden iexp-select-mpgsi:
 // the index `firstgsi` has a composite HASH (a, b, c) and composite RANGE
 // (d, e). A Query requires `=` on EVERY partition-key component; a partial
@@ -318,7 +318,7 @@ TEST(ExplainDescribe, FourBlocksInOrderWithMixedFormat) {
     EXPECT_EQ(render(*outcome), expected);
 }
 
-// ---- Vector search EXPLAIN (phase 4b) --------------------------------------
+// ---- Vector search EXPLAIN ----------------------------------------------------
 
 TEST(ExplainSelect, VectorIndexSelectsSearchVectors) {
     ddbsh::test::FakeDDBClient client;

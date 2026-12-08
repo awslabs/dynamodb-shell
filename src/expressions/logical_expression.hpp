@@ -5,22 +5,22 @@
 //
 // PRIVATE engine header (not installed). SDK-free port of the original
 // expressions/logical_expression.hpp (CLogicalExpression). The tree is both
-// the parsed representation of a WHERE clause (built by the grammar in W3
-// part 2) and the planner input that decides GetItem/Query/Scan and renders
-// the KeyConditionExpression / FilterExpression / ConditionExpression strings
-// (arch §6, §8).
+// the parsed representation of a WHERE clause (built by the grammar) and the
+// planner input that decides GetItem/Query/Scan and renders the
+// KeyConditionExpression / FilterExpression / ConditionExpression strings.
 //
 // Ownership: children are held by std::unique_ptr (RAII), replacing the
-// original's manual `new`/`delete` and its NEW/FREE leak tracker (D13,
-// P2a-02). This also removes the double-free hazard the original guarded
-// against by hand in the AND/OR flatten factories.
+// original's manual `new`/`delete` and its NEW/FREE leak tracker. This also
+// removes the double-free hazard in the AND/OR flatten factories (v0.8.1 left
+// the spliced children owned twice; commit 7dba487 later cleared the list by
+// hand).
 //
 // Template-method pattern (preserved from the original): the public
 // serialize() / query_*_expression() / update_delete_condition_check()
 // methods wrap the private do_* virtuals and wrap the result in `NOT (...)`
 // when the node is negated and the inner result is non-empty.
 //
-// D12: no assert()/abort()/exit() on user- or data-derived conditions.
+// No assert()/abort()/exit() on user- or data-derived conditions.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_LOGICAL_EXPRESSION_HPP
 #define DDBSH_SRC_EXPRESSIONS_LOGICAL_EXPRESSION_HPP
@@ -37,7 +37,7 @@ namespace ddbsh::engine {
 /// A primary-key map (attribute name -> Value) for GetItem/Update/Delete keys.
 using KeyMap = std::map<std::string, Value>;
 
-/// The key attributes a WHERE tree is evaluated against for a Query (phase 4a
+/// The key attributes a WHERE tree is evaluated against for a Query (this
 /// generalizes the original's scalar pk/rk pair to ordered lists for composite
 /// GSI keys). `pk` is every partition-key attribute; `sk` is the gap-free
 /// sort-key PREFIX that is key-condition-eligible for this clause (computed by
@@ -46,8 +46,9 @@ using KeyMap = std::map<std::string, Value>;
 /// reduces to `pk == {p}`, `sk == {}` or `{r}` — byte-identical to the old
 /// scalar path.
 ///
-/// A not-equal split (P15, D-P15-8 Rule 2): when the clause's only predicate
-/// on the last sort-key prefix attribute is a not-equal, the Query is issued
+/// A not-equal split: when the clause's only predicate
+/// on the last sort-key prefix attribute is a not-equal and
+/// split_on_not_equal accepts it (see there), the Query is issued
 /// twice, once for each side of the value. `ne_split` names that attribute;
 /// `leg` says which side this rendering is for (`lower` renders `#sk < :v`,
 /// `upper` renders `#sk > :v`). The defaults (no split) keep every other call
@@ -82,7 +83,7 @@ public:
     // ---- serialization (template methods wrapping the do_* virtuals) -------
 
     /// Serialize to an expression string. A null symbol table renders literal
-    /// values (arch §6 no-symbol-table path); a non-null table collects
+    /// values (the no-symbol-table path); a non-null table collects
     /// `#a`/`:v` aliases and the string carries the tokens.
     std::string serialize(SymbolTable* st) {
         return m_negate ? "NOT (" + do_serialize(st) + ")" : do_serialize(st);
@@ -131,7 +132,8 @@ public:
     /// Count of nodes whose left-hand side equals `lhs`.
     virtual int count(const std::string& lhs) const = 0;
     /// Count of nodes that contribute a GetItem/Update/Delete key component for
-    /// `lhs` (a non-negated `=`). Overridden in comparison and AND.
+    /// `lhs` (an equality: `=`, or `NOT ... <>`). Overridden in comparison and
+    /// AND.
     virtual int count_gud_key(const std::string& /*lhs*/) const { return 0; }
     /// The key map for a GetItem/Update/Delete (comparison and AND override).
     virtual KeyMap get_gud_key(const std::string& /*pk*/, const std::string& /*rk*/) const {
@@ -141,16 +143,15 @@ public:
     /// `NOT lhs = v`) that is a conjunct of the top-level, non-negated AND
     /// chain, or nullptr. A not-equal under OR or a negated AND is never
     /// found. The planner uses it to split a Query on a sort-key not-equal
-    /// (P15, D-P15-8 Rule 2). Overridden in comparison and AND.
+    /// into two Queries. Overridden in comparison and AND.
     virtual const Value* ne_key_value(const std::string& /*lhs*/) const { return nullptr; }
 
     /// True if the whole subtree is legal inside a Query for the given key
-    /// schema (arch §8); AND/OR descend, leaves answer for their own lhs. The
-    /// view carries the partition-key list and the eligible sort-key prefix
-    /// (phase 4a).
+    /// schema; AND/OR descend, leaves answer for their own lhs. The view
+    /// carries the partition-key list and the eligible sort-key prefix.
     bool query_safe(const KeySchemaView& ks) const { return do_query_safe(ks); }
 
-    // ---- prepared-statement parameter binding (D-P5-2) ---------------------
+    // ---- prepared-statement parameter binding -------------------------------
 
     /// Collect pointers to every unresolved parameter-marker Value slot
     /// (Value::param_ordinal > 0) in this subtree, recursing into nested L/M
@@ -179,7 +180,7 @@ protected:
     /// Whether query_key_condition_expression wraps this node's key condition
     /// in `NOT (...)`. Default: when the node is negated (the original's
     /// template method). A comparison overrides it so a not-equal split leg
-    /// and a `NOT x <> v` key equality render without the wrapper (P15).
+    /// and a `NOT x <> v` key equality render without the wrapper.
     virtual bool negate_in_key_condition() const { return m_negate; }
 
     bool m_negate = false;

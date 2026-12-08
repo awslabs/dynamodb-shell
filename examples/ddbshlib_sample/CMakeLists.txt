@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Standalone CMake project for the ddbsh LIVE embedding sample (D28).
+# Standalone CMake project for the ddbsh LIVE embedding sample.
 #
 # A DELIBERATELY EXTERNAL consumer of the installed find_package(ddbsh)
 # package — it proves a third party can build their own application on the

@@ -3,8 +3,9 @@
 //
 // codec.cpp — AWS JSON 1.0 request serialization (the ddbsh-wire component).
 //
-// Reproduces, byte-for-byte and SDK-free, what the AWS SDK adapter's
-// SerializePayload() emits for each in-scope request (the P6-02 §9.1 contract).
+// Reproduces, SDK-free, what the AWS SDK adapter's SerializePayload() emits for
+// each request it serializes, except the random ClientRequestToken the SDK adds
+// to TransactWriteItems and a string with an embedded NUL byte.
 // Two things determine those bytes and both are reproduced here:
 //
 //   1. FIELD ORDER + PRESENCE. The SDK serializes a request by calling its
@@ -18,8 +19,8 @@
 //      cJSON_Print (readable). That printer uses: `{` then `\n`; each object
 //      member indented with (depth) tab characters, key as a quoted string,
 //      then `:` and a single `\t`, then the value; `,` after a member that has
-//      a successor, then `\n`; the closing `}` indented with (depth-1) tabs; no
-//      trailing newline at the top level. Arrays are single-line: `[`, elements
+//      a successor, then `\n`; the closing `}` indented with (depth-1) tabs.
+//      Arrays are single-line: `[`, elements
 //      separated by `, ` (comma + space), `]` (no internal newlines/indent of
 //      their own, though a nested object inside an array brings its own). String
 //      escaping matches cJSON: `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t` by name,
@@ -81,7 +82,7 @@ Json make_bool(bool b) {
 }
 
 // A JSON number carrying a VERBATIM token string. The writer emits it unquoted.
-// Request bodies carry two number shapes (P6c / D-P6c-2): control-plane
+// Request bodies carry two number shapes:
 // integers (ReadCapacityUnits, Dimensions, TopK, Limit, …) and the one double,
 // RestoreDateTime. The token is produced by make_number_int / make_number_double
 // below, which reproduce the SDK's cJSON number formatting exactly.
@@ -160,10 +161,11 @@ void sort_members(Json& obj) {
 
 // ---- cJSON-faithful readable writer ----------------------------------------
 
-// cJSON's string escaping is exactly the engine's JSON string escaper
+// cJSON's string escaping matches the engine's JSON string escaper
 // (ddbsh::render::append_json_string, format.hpp): `"`, `\`, `\b \f \n \r \t`
-// by name, other control bytes as lowercase `\u00xx`, every other byte as is.
-// One escaper serves both the request bodies and the output formats (P12).
+// by name, other control bytes as lowercase `\u00xx`, every other byte as is,
+// except an embedded NUL byte, where cJSON's C-string input ends the string.
+// One escaper serves both the request bodies and the output formats.
 void write_string(const std::string& s, std::string& out) {
     ddbsh::render::append_json_string(out, s);
 }
@@ -238,10 +240,12 @@ Json av(const Value& v) {
             // Emits v.s verbatim. This matches the SDK adapter (which base64-
             // decodes then re-encodes) ONLY for CANONICAL standard-base64 input.
             // Load-bearing assumption: every B value in the tree is already
-            // canonical (it originates from the parser or a response re-encode),
-            // so the adapter's round-trip is a no-op and bytes agree. A future
-            // source of non-canonical base64 (e.g. the P6b parse side, or raw
-            // user-supplied B/BS) must canonicalize before this point, or the
+            // canonical (it comes from a response re-encode or from a bound
+            // parameter, which value.hpp requires to be standard base64), so
+            // the adapter's round-trip is a no-op and bytes agree. The
+            // response parser passes the service's base64 through verbatim,
+            // which is canonical. A new source of non-canonical base64 (raw
+            // user-supplied B/BS, say) must canonicalize before this point, or the
             // differential gate's byte-parity contract breaks silently (the
             // current corpus uses canonical input and cannot catch it).
             o.members.emplace_back("B", make_string(v.s));
@@ -360,7 +364,7 @@ const char* rv_name(ReturnValue rv) {
     return "NONE";
 }
 
-// ---- Control-plane enum -> SDK mapper name helpers (P6c) --------------------
+// ---- Control-plane enum -> SDK mapper name helpers --------------------------
 // Each returns exactly the string the matching SDK *Mapper::GetNameFor*()
 // returns, so the serialized token matches SerializePayload byte-for-byte.
 
@@ -951,7 +955,7 @@ WireRequest serialize(const DeleteItemIn& in) {
 }
 
 // ===========================================================================
-// Control-plane, backup/restore, transaction, and vector serializers (P6c).
+// Control-plane, backup/restore, transaction, and vector serializers.
 // Each emits members in the SDK model's Jsonize declaration order (NOT the
 // adapter's build_* set order) and only when the adapter set the field; nested
 // objects use the shared builders above. Verified against the SDK model
@@ -1166,7 +1170,7 @@ WireRequest serialize(const DescribeLimitsIn&) {
 
 // ---- ListTables ------------------------------------------------------------
 // The engine's ListTablesIn carries no fields; the paging cursor is threaded by
-// the WireClient in P6c-b (§4.2) through serialize_list_tables. With no cursor
+// the WireClient through serialize_list_tables. With no cursor
 // (the first page), ListTablesRequest::SerializePayload builds an all-optional
 // JsonValue; with nothing set it is a NULL cJSON, and
 // JsonView::WriteReadable(treatAsObject=true) returns the hardcoded "{\n}\n"
@@ -1190,8 +1194,8 @@ WireRequest serialize(const ListTablesIn&) {
 // Jsonize order (ListBackupsRequest.cpp), restricted to what the adapter sets:
 // TableName, Limit, ExclusiveStartBackupArn, BackupType. Limit is always set
 // (WithInteger). BackupType is emitted verbatim (the adapter round-trips a
-// valid filter name through the mapper to itself; arch N3 unvalidated
-// pass-through).
+// valid filter name through the mapper to itself; this codec does not
+// validate it).
 WireRequest serialize(const ListBackupsIn& in) {
     Json root = make_object();
     if (in.table_name.has_value()) {
@@ -1246,7 +1250,7 @@ WireRequest serialize(const RestoreFromBackupIn& in) {
 // discards fractional seconds, so the value is a whole number. This serializer
 // is TOTAL: it assumes the caller (the WireClient / explain_request arm)
 // already validated the timestamp via iso8601_to_epoch and returned the SDK's
-// invalid_argument Error on failure (D-P6c-2 / §2.2); an unparseable string
+// invalid_argument Error on failure; an unparseable string
 // falls back to epoch 0.0, which is never emitted on the validated path.
 WireRequest serialize(const RestoreToPitrIn& in) {
     Json root = make_object();
@@ -1293,7 +1297,7 @@ WireRequest serialize(const TransactGetItemsIn& in) {
 //                   EAN, EAV.
 //   Delete:         Key, TableName, ConditionExpression, EAN, EAV.
 //   ConditionCheck: Key, TableName, ConditionExpression, EAN, EAV.
-// No sub-item carries ReturnValues (the adapter never sets them, D-2d-10).
+// No sub-item carries ReturnValues (the adapter never sets them).
 WireRequest serialize(const TransactWriteItemsIn& in) {
     Json root = make_object();
     Json items = make_array();

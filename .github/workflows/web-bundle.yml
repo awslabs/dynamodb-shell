@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # web-bundle.yml — build, package and check the browser edition's static
-# bundle, and upload it as the artifact ddbsh-web-bundle (D-P11-21).
+# bundle, and upload it as the artifact ddbsh-web-bundle.
 #
 # A reusable workflow, so the pull-request build (build.yml, job build-wasm)
 # and the site publish (publish-site.yml) build the bundle the same way. The
@@ -12,7 +12,7 @@
 # (the wasm-release preset sets DDBSH_BUILD_AWS=OFF, DDBSH_BUILD_WEB=ON).
 #
 # The offline web gates are devtools/lib-web.sh's web_offline_gates, the same
-# set devtools/run-web-smoke and devtools/run-web-golden run (D-P11-29). The
+# set devtools/run-web-smoke and devtools/run-web-golden run. The
 # live web gates need credentials and run outside CI.
 
 name: Browser bundle

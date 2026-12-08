@@ -32,12 +32,11 @@
 *.app
 
 # ignore the build directories in their entirety (build/, build-engine/,
-# build-golden/, and CMake preset dirs under build/)
+# build-golden/, and the CMake preset dirs under build-preset/)
 build*
 
-# Test artifacts are staged here by devtools/run-tests and tracked in the
-# orchestration repo's discussions/ (named by HEAD short hash), not here.
-/discussions/
+# Test logs and summaries written by devtools/run-tests and CI; not tracked.
+/test-results/
 
 # CTest scratch output
 /Testing/

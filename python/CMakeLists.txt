@@ -1,8 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# python/CMakeLists.txt — the `ddbsh._core` extension module (P13 T3,
-# D-P13-8).
+# python/CMakeLists.txt — the `ddbsh._core` extension module.
 #
 # Added by the top-level CMakeLists.txt when DDBSH_BUILD_PYTHON is ON, which
 # the repo-root pyproject.toml sets for scikit-build-core together with

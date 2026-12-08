@@ -53,8 +53,9 @@ role, which trusts only the CI main role.
 | 457765142880 | CI cross: the cross-account family | `ddbsh-ci-cross`, assumed from `ddbsh-ci-tests` | DynamoDB on `ddbsh_test_table_1` in us-east-1 only; `ListTables`, `DescribeLimits`, `DescribeEndpoints`. No resource policies. |
 | 321345175056 | the site (stack `ddbsh-web-site`) | `ddbsh-web-site-publisher` (environment `site`) | only the template's deployer policy: list the bucket, put and delete its objects, invalidate the distribution. It cannot read the bucket's settings or an invalidation's status. |
 
-The CI accounts hold no tables but the suite's. Local test runs use other
-accounts, so a local run and a CI run never delete each other's tables.
+The CI accounts hold no tables but the suite's. Local test runs are meant to
+use other accounts (no script refuses a CI account locally); then a local run
+and a CI run never delete each other's tables.
 
 ## GitHub environments
 
@@ -67,17 +68,17 @@ accounts, so a local run and a CI run never delete each other's tables.
 
 `ddbsh` publishes through `pypi` and `testpypi`, and `libddbsh` through
 `pypi-libddbsh` and `testpypi-libddbsh`; the reason is in
-[The Python packages](#the-python-packages). The maintainer creates the four
-environments with
-`devtools/github/setup-pypi-environment.sh` in the orchestration repository
-(`--check` only reads). PyPI and TestPyPI accept an upload from them through
-the projects' trusted publishers (see [The Python packages](#the-python-packages)).
+[The Python packages](#the-python-packages). A maintainer with admin rights on
+the repository creates the four environments in its settings, with the
+protection rules in the table above; none has variables or secrets. PyPI and
+TestPyPI accept an upload from them through the projects' trusted publishers
+(see [The Python packages](#the-python-packages)).
 
 The workflows also fix the accounts themselves: the credentials step accepts
 only 291751120739 in `test.yml` and only 321345175056 in `publish-site.yml`,
 and the cross-account profile names the cross role in 457765142880. A changed
 variable therefore cannot point a run at another account; that takes a
-reviewed change to the workflow.
+change to the workflow file.
 
 ## The golden suite in CI
 
@@ -103,9 +104,9 @@ The `real-dynamodb` job:
 5. Runs the golden suite with `devtools/run-tests` (90 minutes at most).
 6. Runs the live Python tests (`python/livetests`) with the Python package it
    built in step 1, through the same two profiles, whenever the target check
-   passed. They create and drop `ddbsh_py_live` in the main account and the
-   cross-account family's `ddbsh_test_table_1` in the cross account. The log
-   is `discussions/test-cipython-<hash>.log`.
+   passed and the run was not cancelled. They create and drop `ddbsh_py_live`
+   in the main account and the cross-account family's `ddbsh_test_table_1` in
+   the cross account. The log is `test-results/test-cipython-<hash>.log`.
 7. Runs the cleanup tests afterwards (`ctest -R '^test-cleanup'`: the
    `test-cleanup` and `test-cleanup-last` families) whenever the target check
    passed, even after a failure or a cancellation. They drop the suite's fixed
@@ -115,7 +116,7 @@ The `real-dynamodb` job:
    `test-cleanup-last` waits up to 15 minutes for `icdwarmthroughput0`'s index
    to finish before it drops that table. A wait that runs out, or a refused
    drop, fails the step. The step's 20-minute limit leaves room for the wait.
-8. Uploads `discussions/test-*` as the artifact `real-dynamodb-<run>-<attempt>`
+8. Uploads `test-results/test-*` as the artifact `real-dynamodb-<run>-<attempt>`
    (kept 14 days) and adds the run's summary to the job summary. On a pull
    request, the checkout is GitHub's merge of the branch into `main`, so the
    file names carry that merge commit's short hash, not the branch head's.
@@ -140,8 +141,9 @@ it if you need its result.
 
 **Leftover tables.** The cleanup step drops the tables that most families
 create. It does not list the tables of the composite-GSI, vector, explain,
-show and global-tables families, or the create-drop family's `icddpe` and
-`icddpd`: only the tests that create them drop them. A run that stops in the
+show, formats, statement-end and global-tables families, or the create-drop
+family's `icddpe` and `icddpd`: only the tests that create them drop them. A
+run that stops in the
 middle of one of those families can therefore leave its tables behind. A
 leftover usually makes one later run fail, and that run removes it. When no
 run is in progress, any table in the two CI accounts is a leftover; a
@@ -311,12 +313,13 @@ version cannot be replaced; fix forward with the next patch version.
   (`ddbsh`) and `pypi-libddbsh` (`libddbsh`).
 - **Run workflow** publishes to TestPyPI, in the environments `testpypi`
   (`ddbsh`) and `testpypi-libddbsh` (`libddbsh`), from
-  `main`, a `dev/*` branch or a tag. Use it to try a publish before a release;
+  `main`, a `dev/*` branch or a tag matching `v[0-9]*`. Use it to try a publish before a release;
   TestPyPI also keeps a version once uploaded, so a second run of one version
-  uploads nothing. GitHub offers **Run workflow** (and `gh workflow run`) only
-  for a workflow that is on the default branch, so a change that adds or
-  renames `pypi.yml` cannot be dispatched from its own pull request: merge it
-  first, then run it from `main`.
+  uploads only the files the index does not have yet. GitHub offers **Run
+  workflow** (and `gh workflow run`) only for a workflow that is on the
+  default branch, so a change that adds or renames `pypi.yml` cannot be
+  dispatched from its own pull request: merge it first, then run it from
+  `main`.
 
 The uploads use [trusted publishing](https://docs.pypi.org/trusted-publishers/):
 the job's OpenID Connect token is exchanged for a short-lived upload token, and
@@ -335,8 +338,8 @@ and the first upload creates the project. An index accepts only one pending
 publisher for each owner, repository, workflow and environment, so two new
 projects cannot share an environment. That is why `libddbsh` has environments
 of its own.
-`devtools/github/setup-pypi-environment.sh --check` prints the values and
-whether each project exists yet.
+A maintainer adds each trusted publisher by hand on pypi.org and
+test.pypi.org, with the values above.
 
 ## Releasing a version
 
@@ -350,7 +353,8 @@ whether each project exists yet.
 ## Updating the pins
 
 - **Actions** are pinned by full commit SHA, with the release in a comment
-  (`uses: actions/checkout@<sha> # v7.0.1`). To update one, look up the
+  (`uses: actions/checkout@<sha> # v7.0.1`), except the Homebrew bump action
+  in `homebrew.yml`, which is pinned by its tag (`v3.11.0`). To update one, look up the
   release's commit (for an annotated tag, the commit it points to), replace
   the SHA and the comment in every workflow that uses the action, and run
   [actionlint](https://github.com/rhysd/actionlint) on the workflows.
@@ -373,10 +377,11 @@ whether each project exists yet.
 
 ## Rules for workflow changes
 
-- Every workflow starts with `permissions: {}`, and each job asks only for
-  what it needs: `contents: read`, plus `id-token: write` for the jobs that
-  sign in to AWS (`real-dynamodb`, the site's `publish`) and the two PyPI
-  publish jobs, which have no other permission.
+- Every workflow except `homebrew.yml` starts with `permissions: {}`, and
+  each job asks only for what it needs: `contents: read`, plus
+  `id-token: write` for the jobs that sign in to AWS (`real-dynamodb`, the
+  site's `publish`) and the four publish jobs of `pypi.yml` (one per package
+  per index), which have no other permission.
 - `actions/checkout` runs with `persist-credentials: false`.
 - Pull requests trigger workflows through `pull_request`, never
   `pull_request_target`, which would run a fork's code with this repository's

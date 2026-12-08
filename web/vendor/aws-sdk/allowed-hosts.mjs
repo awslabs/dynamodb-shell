@@ -8,8 +8,8 @@
 // ALLOWED_HOSTS: [search-]dynamodb[-fips].<region>.{amazonaws.com,api.aws} for
 // each (the SDK routes SearchVectors to the search-dynamodb hosts).
 // SDK_VERSION: the bundled @aws-sdk/client-dynamodb version (SHOW CONNECTION).
-// The browser edition refuses every other DynamoDB endpoint (D-P9-02-5), and
-// index.html's CSP connect-src lists exactly these hosts (D-P9-02-9).
+// The browser edition refuses every other DynamoDB endpoint, and index.html's
+// CSP connect-src lists exactly these hosts.
 
 export const SDK_VERSION = "3.1174.0";
 

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_parse_roundtrip_test.cpp — the P6b response parser (P6-02 §3, §4).
+// wire_parse_roundtrip_test.cpp — the data-plane response parser.
 //
 // Two complementary mechanisms:
 //   1. serialize∘parse identity for the AttributeValue layer — for an item
@@ -9,7 +9,7 @@
 //      serialize a PutItem (whose body carries the item under "Item"), parse it
 //      back with parse_get_item, and assert the recovered item equals the
 //      original (maps modulo key order — the serializer sorts; sets modulo
-//      element order). This pins the parser as the exact inverse of P6a's
+//      element order). This pins the parser as the inverse of the
 //      byte-proven serializer with no hand fixtures for the AV layer.
 //   2. Envelope + error fixtures — hand-authored canonical AWS-JSON-1.0 bodies
 //      asserting each *Out field against the AWS adapter's documented behaviour
@@ -286,7 +286,7 @@ TEST(WireParseRoundtrip, ErrorConditionalCheckFailed) {
     EXPECT_EQ(out.error().message, "The conditional request failed");
     ASSERT_TRUE(out.error().service_error_name.has_value());
     EXPECT_EQ(*out.error().service_error_name, "ConditionalCheckFailedException");
-    EXPECT_FALSE(out.error().request_id.has_value());  // D-P6b-2
+    EXPECT_FALSE(out.error().request_id.has_value());  // the body carries no request id
 }
 
 TEST(WireParseRoundtrip, ErrorGenericServiceError) {

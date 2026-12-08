@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# `libddbsh`, a pure-Python alias of the `ddbsh` package (P13 T3, D-P13-4).
+# `libddbsh`, a pure-Python alias of the `ddbsh` package.
 # `pip install libddbsh` installs `ddbsh` at the same version, and
 # `import libddbsh` re-exports it. The two projects are published from the
 # same tag by .github/workflows/pypi.yml, `ddbsh` first.
@@ -18,7 +18,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "libddbsh"
-version = "0.12.9"
+version = "0.12.10"
 description = "An alias of ddbsh, the DynamoDB shell as a Python library: pip install ddbsh"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -32,7 +32,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Database :: Front-Ends",
 ]
-dependencies = ["ddbsh==0.12.9"]
+dependencies = ["ddbsh==0.12.10"]
 
 [project.urls]
 Homepage = "https://www.ddbsh.org/"

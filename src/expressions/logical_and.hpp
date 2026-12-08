@@ -10,7 +10,7 @@
 // guard (clear-then-delete the spliced child) is unnecessary — moved-from
 // unique_ptrs are empty and destroying the spent node frees nothing twice.
 //
-// Key-condition behavior (arch §6, §8): an AND joins its children's non-empty
+// Key-condition behavior: an AND joins its children's non-empty
 // KeyConditionExpression / FilterExpression / condition-check fragments with
 // " AND ", and sums their GetItem/Update/Delete key contributions.
 

@@ -5,20 +5,16 @@
 //
 // PRIVATE engine header. SDK-free port of expressions/where.hpp (CWhere). Owns
 // the root LogicalExpression (unique_ptr, RAII). The can_* probes drive the
-// GetItem/Query/Scan decision (arch §6, §8):
+// GetItem/Query/Scan decision:
 //   * can_getitem    — base table only; EXACTLY the full key, nothing else.
-//   * can_query_table — exactly one non-negated PK `=` (referenced once) AND
-//                       the whole clause is query_safe.
-//   * can_query_index — can_getitem || can_query_table (indexes never GetItem).
 //   * can_update_item / can_delete_item — full PK present; extra predicates
 //                       are tolerated (they become the ConditionExpression).
-//   * plan_query     — the generalized Query probe (phase 4a), which also
-//                       splits a sort-key not-equal into two Queries (P15).
+//   * plan_query     — the generalized Query probe, which also splits a
+//                       sort-key not-equal into two Queries.
 //
-// D12: the original's internal-invariant assert()s (e.g. "pk not empty",
-// "can_query_table implies !can_getitem") are dropped; the planner always
-// probes in order (getitem, then query, then scan), so the invariants hold by
-// construction without aborting on unexpected input.
+// The original's internal-invariant assert()s (e.g. "pk not empty",
+// "can_query_table implies !can_getitem") are dropped; the planner selects in
+// order (getitem, then query, then scan).
 
 #ifndef DDBSH_SRC_EXPRESSIONS_WHERE_HPP
 #define DDBSH_SRC_EXPRESSIONS_WHERE_HPP
@@ -35,14 +31,15 @@
 
 namespace ddbsh::engine {
 
-/// The chosen Query key plan (phase 4a): the partition-key attributes plus the
+/// The chosen Query key plan: the partition-key attributes plus the
 /// gap-free, key-legal sort-key prefix. Returned by Where::plan_query; its
 /// absence means the clause is not query-able against this schema and the
 /// caller must Scan. For a single-key schema this reduces to pk=={p},
 /// sk_prefix=={} or {r}.
 ///
-/// `ne_split` (P15, D-P15-8 Rule 2) is set when the clause's only predicate on
-/// the last prefix attribute is a not-equal: the plan is then two Queries, the
+/// `ne_split` is set when the clause's only predicate on
+/// the last prefix attribute is a not-equal and split_on_not_equal accepts it:
+/// the plan is then two Queries, the
 /// lower leg (`#sk < :v`) and the upper leg (`#sk > :v`), with the same filter.
 struct QueryKeyPlan {
     std::vector<std::string> pk;
@@ -70,23 +67,22 @@ public:
         return m_where->count() == 1 && m_where->count_gud_key(pk[0]) == 1;
     }
 
-    /// Plan a Query against `pk`/`rk` (phase 4a). Succeeds when every partition
-    /// key carries a non-negated `=` referenced once, the specified sort keys
-    /// form a gap-free left-to-right prefix with a single `=` on every non-last
-    /// prefix element, and the whole clause is query-safe against the chosen
-    /// pk ∪ prefix. Returns the plan, or nullopt to signal "Scan". Replaces the
-    /// original's can_query_table/can_query_index + separate key-condition
-    /// recompute with ONE computation reused for rendering. Proven to reduce to
-    /// the original single-key behavior byte-for-byte (design §4.4).
+    /// Plan a Query against `pk`/`rk`. Succeeds when every partition
+    /// key carries an equality (`=` or `NOT ... <>`) referenced once, the
+    /// specified sort keys form a gap-free left-to-right prefix with a single
+    /// equality on every non-last prefix element, and the whole clause is
+    /// query-safe against the chosen pk ∪ prefix. Returns the plan, or nullopt
+    /// to signal "Scan". Replaces the original's can_query_table/can_query_index
+    /// + separate key-condition recompute with ONE computation reused for
+    /// rendering.
     ///
-    /// When the clause is not query-safe only because of a not-equal on the
-    /// last prefix attribute, the plan splits it into two Queries (P15,
-    /// D-P15-8 Rule 2; see split_on_not_equal). `key_types` are the declared
+    /// `key_types` are the declared
     /// key types from DescribeTable (null or missing entries: unknown).
     std::optional<QueryKeyPlan> plan_query(const std::vector<std::string>& pk,
                                            const std::vector<std::string>& rk,
                                            const KeyTypes* key_types = nullptr) const {
-        // 1. Every partition key: exactly one non-negated '=', referenced once.
+        // 1. Every partition key: exactly one equality ('=' or NOT '<>'),
+        //    referenced once.
         for (const auto& p : pk) {
             if (!(m_where->count_gud_key(p) == 1 && m_where->count(p) == 1)) {
                 return std::nullopt;
@@ -105,7 +101,7 @@ public:
             }
             prefix.push_back(s);
         }
-        // 3. Every NON-LAST prefix element must be exactly one non-negated '='.
+        // 3. Every NON-LAST prefix element must be exactly one equality.
         for (std::size_t j = 0; j + 1 < prefix.size(); ++j) {
             if (!(m_where->count(prefix[j]) == 1 && m_where->count_gud_key(prefix[j]) == 1)) {
                 return std::nullopt;  // range/dup on a middle SK -> Scan
@@ -174,7 +170,7 @@ public:
     const LogicalExpression& root() const { return *m_where; }
 
     /// Collect pointers to every unresolved parameter-marker Value slot in the
-    /// WHERE tree (prepared-statement facility, D-P5-2), in traversal order.
+    /// WHERE tree (prepared-statement facility), in traversal order.
     void collect_param_slots(std::vector<Value*>& out) { m_where->collect_param_slots(out); }
 
 private:
@@ -182,13 +178,13 @@ private:
         return plan.ne_split.has_value() ? &*plan.ne_split : nullptr;
     }
 
-    // D-P15-8 Rule 2: a not-equal on the last sort-key prefix attribute `s`
+    // A not-equal on the last sort-key prefix attribute `s`
     // plans as two Queries (`s < v`, then `s > v`) when it is the only
     // predicate on `s` (referenced once), a conjunct of the top-level AND
     // chain, and its value is a scalar of the key's type (a mistyped literal
-    // would make the key condition a ValidationException, so it keeps
-    // v0.8.1's Scan; P15 §4.3). Every other predicate must be query-safe as
-    // before. Returns nullopt (Scan) otherwise.
+    // would make the key condition a ValidationException, so it plans a Scan,
+    // as v0.8.1 did for `!=`). Every other predicate must be query-safe.
+    // Returns nullopt (Scan) otherwise.
     std::optional<QueryKeyPlan> split_on_not_equal(const std::vector<std::string>& pk,
                                                    const std::vector<std::string>& prefix,
                                                    const KeyTypes* key_types) const {

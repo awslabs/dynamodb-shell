@@ -3,10 +3,10 @@
 //
 // driver.cpp — per-parse driver implementation (reentrant flex + bison).
 //
-// Owns the flex scanner handle for exactly one parse() call (RAII: yylex_init
-// in the ctor path / yylex_destroy in the dtor), wires the Driver as yyextra so
-// the reentrant YY_INPUT can pull from the borrowed input, then runs the
-// generated Parser. No scanner/parser state survives the call (P2a-02 §7.2).
+// Owns the flex scanner handle (RAII: yylex_init in the ctor path /
+// yylex_destroy in the dtor), wires the Driver as yyextra so the reentrant
+// YY_INPUT can pull from the borrowed input, then runs the generated Parser.
+// No scanner/parser state survives the Driver.
 
 #include "parser/driver.hpp"
 
@@ -36,8 +36,8 @@ Driver::~Driver() {
 
 Driver::Step Driver::parse_next() {
     // Fresh per-statement state; the scanner, EOF flag, and line/column cursor
-    // persist across statements (the cursor stays continuous so a later
-    // statement's error reports the original's `[line, col]`).
+    // persist across statements (the column continues as the original's did;
+    // the original restarted its line at 1 for each statement).
     result_.reset();
     error_.reset();
     param_count_ = 0;
@@ -76,7 +76,7 @@ bool Driver::parse() {
 void Driver::on_token(const char* text, int length) {
     last_lexeme_.assign(text, static_cast<std::size_t>(length));
     // Advance the line/column cursor over the lexeme, matching the original
-    // lexer's count() (arch §4): newline (or carriage return) resets the column
+    // lexer's count(): newline (or carriage return) resets the column
     // and bumps the line; any other char advances the column. After this the
     // cursor sits just past the token.
     for (int ix = 0; ix < length; ++ix) {
@@ -99,11 +99,11 @@ void Driver::set_result(CommandNode command, bool explain) {
 }
 
 void Driver::set_error(const std::string& message) {
-    // Byte-exact user string: "[line, col] <message> at <lexeme>" — the format
+    // User string: "[line, col] <message> at <lexeme>" — the format
     // the original yyerror emitted (parser.y: logerror("[%d, %d] %s at %s")).
     std::string composed = "[" + std::to_string(line_) + ", " + std::to_string(column_) + "] " +
                            message + " at " + last_lexeme_;
-    // Follow it with a compiler-style caret diagnostic (P4a-02 item 3): the
+    // Follow it with a compiler-style caret diagnostic: the
     // offending source line, then a '^' pointing at the exact error column.
     // This is an additive diagnostic beyond the original's single error line;
     // no golden pins the syntax-error bytes (the suite matches "syntax error

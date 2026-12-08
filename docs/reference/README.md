@@ -250,8 +250,8 @@ run and the ones after it do not.
 
 ```
 us-east-1> SELECT * FROM Movies
-       ...> WHERE year = 2014;
-       ...> go
+us-east-1> WHERE year = 2014;
+us-east-1> go
 ```
 
 To terminate with a **blank line** instead of the word `go`, start the shell
@@ -260,18 +260,20 @@ with `-t` (no argument), or run `set terminator` with no value mid-session:
 ```
 $ ddbsh -t
 us-east-1> SELECT * FROM Movies WHERE year = 2014;
-       ...>
+us-east-1>
 ```
 
-A custom terminator word is set with `-t STR` (e.g. `-t ;;`) or `set terminator
-STR`.
+The CLI shows the same prompt for every line of a batch. A custom terminator
+word is set with the word attached to the flag, `-tSTR` or `--terminator=STR`
+(e.g. `--terminator=';;'`; `-t STR` or `--terminator STR` with a space sets
+the blank-line terminator and ignores STR), or with `set terminator STR`.
 
-This isql batch input is a **deliberate, documented divergence** (tenets 2 and
-8) from the original `ddbsh`, which executed each statement as soon as it read a
-bare unquoted `;` interactively. The divergence is additive and lives only at
-the CLI layer: the engine still parses `;`-terminated statements, so the golden
-`.exp` command strings (all `;`-terminated and flushed by EOF) produce
-byte-identical output.
+This isql batch input is a **deliberate, documented divergence** from the
+original `ddbsh`, which executed each statement as soon as it read a bare
+unquoted `;` interactively. The divergence lives in the batch
+driver (`cli/repl.cpp`): the engine still parses `;`-terminated statements, so
+the golden command strings (statements separated by `;`, flushed by EOF) still
+match their `.exp` files.
 
 ## Syntax error diagnostics
 
@@ -303,8 +305,7 @@ Usage: ddbsh [-q] [-e] [-d] [-t[TERM]] [--ca-bundle <file>] [--show-retries] [--
 - `-d` — debug. Accepted for flag-surface parity with the original `ddbsh`, but
   currently a no-op/reserved: the engine has no logging subsystem yet, so the
   flag sets nothing. It is retained so scripts that pass `-d` keep working and
-  so the behavior is wired in a future phase without a CLI surface change
-  (`TODO(phase-N)`).
+  so debug output can be added later without a CLI surface change.
 - `-t[STR]` / `--terminator[=STR]` — set the batch terminator (see above).
 - `--ca-bundle <file>` — trust a custom/self-signed TLS CA bundle (PEM) for the
   DynamoDB endpoint, mirroring the AWS CLI's `--ca-bundle`. CA-bundle trust has

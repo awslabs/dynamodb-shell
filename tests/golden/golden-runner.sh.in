@@ -2,35 +2,39 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# tests/golden/golden-runner.sh — the external golden harness (Option C, D23).
+# tests/golden/golden-runner.sh — the external golden harness.
 #
 # This is REPLACEABLE TEST-RUNNER TOOLING, not compiled C++ and not part of the
 # engine or the CLI. It reproduces the original `ddbshtest` harness CLI surface
 # (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j) by driving the SHIPPING `ddbsh`
 # binary as a subprocess with legitimate production flags, then doing the
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
-# This lets the original golden family files (tests/*.txt) and golden results
-# (tests/results/*.exp) be reused VERBATIM against the new engine: the CTest
-# `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this script
-# via an IMPORTED target in tests/golden/CMakeLists.txt (D24 family routing).
+# This lets the original golden family files and golden results (the
+# ddbsh/tests/*.txt manifests and ddbsh/tests/results/*.exp in v0.8.1, now
+# regrouped per family under tests/golden/families/*.txt (the three
+# global-tables manifests merged into global-tables.txt) and
+# tests/golden/results/*.exp) be reused against the reimplementation (with
+# edits, for example seed paths through ${DATA}): the CTest
+# `add_test(... COMMAND ddbshtest ...)` lines resolve `ddbshtest` to this
+# script via an IMPORTED target in tests/golden/CMakeLists.txt.
 #
-# Rationale (D23, human-approved "Option C"): the harness tests exactly what
-# ships (one input path, one build, no test-binary drift), keeps zero test logic
-# in the engine or CLI, and is trivially replaceable.
+# Rationale: the harness tests exactly what ships (one input path, one build,
+# no test-binary drift), keeps zero test logic in the engine or CLI, and is
+# trivially replaceable.
 #
-# The shell binary is resolved from DDBSH_SHELL_BIN (exported by
-# devtools/run-tests or the golden CMake project). DDBSH_SDK_LIB, if set, is
-# prepended to LD_LIBRARY_PATH so the AWS SDK shared libraries are found.
+# The shell binary is resolved from DDBSH_SHELL_BIN (see below). DDBSH_SDK_LIB,
+# if set, is prepended to LD_LIBRARY_PATH so the AWS SDK shared libraries are
+# found.
 #
-# Harness semantics (mirroring oracle ddbsh/main.cpp capture_output /
-# process_recording):
+# Harness semantics (mirroring capture_output / process_recording in the
+# oracle's ddbsh/ddbsh/main.cpp):
 #   * stdout and stderr of the shell are captured COMBINED (2>&1), matching the
 #     original's single-stream capture.
 #   * -q is ALWAYS passed to the shell (the original test binary defaults to
 #     quiet; the goldens contain no startup banner).
 #   * -e is forwarded when the test requests abort-on-error.
 #   * -o <format> forwards `--output <format>` and -j <flavor> forwards
-#     `--json-flavor <flavor>` (P12, the formats family). The original harness
+#     `--json-flavor <flavor>` (the formats family). The original harness
 #     had no format option; these exist only for the reimplementation's opt-in
 #     output formats, and no value is checked here (the shell rejects an
 #     unknown one, which the formats family itself tests).
@@ -60,7 +64,7 @@ json_flavor=""
 have_output=0
 have_flavor=0
 # -q and -d are accepted for CLI-surface parity. -q is always forwarded (see
-# below); -d (debug) is a no-op in the current engine, so it is swallowed here.
+# below); -d (debug) has no effect in ddbsh, so it is swallowed here.
 
 while getopts "c:f:T:R:sqedo:j:" opt; do
     case "$opt" in
@@ -73,7 +77,7 @@ while getopts "c:f:T:R:sqedo:j:" opt; do
         s) sort_output=1 ;;
         e) abort_on_error=1 ;;
         q) : ;;  # always quiet; see shell_args below
-        d) : ;;  # debug no-op in the new engine
+        d) : ;;  # debug: accepted, no effect (as in the ddbsh CLI)
         *) echo "golden-runner: bad option" >&2; exit 2 ;;
     esac
 done
@@ -82,7 +86,8 @@ done
 # (configure_file substitutes @DDBSH_SHELL_BIN@ / @DDBSH_SDK_LIB@) so that a
 # standalone `ctest --test-dir <golden-build>` works with no environment setup.
 # Both are overridable at run time via the DDBSH_SHELL_BIN / DDBSH_SDK_LIB
-# environment variables (devtools/run-tests exports them).
+# environment variables (devtools/run-tests passes them to the configure step
+# with -D).
 DEFAULT_SHELL_BIN="@DDBSH_SHELL_BIN@"
 DEFAULT_SDK_LIB="@DDBSH_SDK_LIB@"
 

@@ -4,23 +4,23 @@
 // logical_comparison.hpp — the `lhs <op> rhs` comparison predicate.
 //
 // PRIVATE engine header. SDK-free port of expressions/logical_comparison.hpp
-// (CLogicalComparison). Fidelity points (arch §6, §14 item 4):
+// (CLogicalComparison). Fidelity points:
 //   * `!=` is stored as `=` plus a toggled negate flag, so it renders as
 //     `NOT (#a = :v)`.
-//   * A non-negated `=` on the partition/sort key is the only form that
-//     counts toward a GetItem/Update/Delete key.
+//   * An equality (`=`, or `NOT ... <>`) on the partition/sort key is the
+//     only form that counts toward a GetItem/Update/Delete key.
 //   * The node decides for itself whether it belongs in the
 //     KeyConditionExpression (lhs is pk/rk) or the FilterExpression.
-//   * `<>` and `!=` are one operator (P15, D-P15-8 Rule 1). The node keeps the
+//   * `<>` and `!=` are one operator. The node keeps the
 //     typed spelling for rendering where it is legal (a filter or condition:
 //     `#a <> :v` for `<>`, `NOT (#a = :v)` for `!=`), but every planner probe
 //     asks what the node MEANS (means_equal / means_not_equal), so the two
 //     spellings plan identically. v0.8.1 tested only for a negated `=`, so a
 //     `<>` on the sort key reached the KeyConditionExpression, which DynamoDB
-//     rejects (B6).
+//     rejects.
 //   * A not-equal on the sort key that the planner splits (KeySchemaView
 //     ne_split) renders `#sk < :v` on the lower leg and `#sk > :v` on the
-//     upper leg (D-P15-8 Rule 2).
+//     upper leg.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_LOGICAL_COMPARISON_HPP
 #define DDBSH_SRC_EXPRESSIONS_LOGICAL_COMPARISON_HPP
@@ -39,7 +39,7 @@ public:
         : m_lhs(std::move(lhs)), m_rhs(std::move(rhs)) {
         m_node_type = "CLogicalComparison";
         if (op == "!=") {
-            // `!=` desugars to a negated `=` (arch §14 item 4).
+            // `!=` desugars to a negated `=`.
             m_op = "=";
             negate();
         } else {
@@ -120,11 +120,12 @@ private:
         if (!top) {
             return do_serialize(st);
         }
-        // A plain key comparison (v0.8.1: a non-negated operator other than
-        // `<>`; P15 adds the negated `<>`, which means `=`) is carried as the
-        // item key, so it is not repeated in the condition. A not-equal on a
-        // key, in either spelling, is kept: `sk <> 5` as `#sk <> :v`, as
-        // `sk != 5` is kept as `NOT (#sk = :v)` (D-P15-8 Rule 1).
+        // A plain key comparison (a non-negated operator other than `<>`, or a
+        // negated `<>`, which means `=`) is carried as the item key, so it is
+        // not repeated in the condition; v0.8.1 treated every non-negated
+        // operator, `<>` included, as plain. A not-equal on a key, in either
+        // spelling, is kept: `sk <> 5` stays `#sk <> :v` and `sk != 5` stays
+        // `NOT (#sk = :v)`, because the two spellings are one operator.
         const bool plain_key_comparison = m_op == "<>" ? is_negated() : !is_negated();
         if ((m_lhs == pk || m_lhs == rk) && plain_key_comparison) {
             return "";

@@ -1,10 +1,10 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// generate.mjs — the generator half of devtools/vendor-aws-sdk-js (P9,
-// D-P9-02-5 / D-P9-02-8 / D-P9-02-9). Run from a directory where `npm ci` has
-// installed this package's pinned dependencies and esbuild has written
-// `meta.json` (its --metafile output). It writes, into <outdir>:
+// generate.mjs — the generator half of devtools/vendor-aws-sdk-js. Run from a
+// directory where `npm ci` has installed this package's pinned dependencies and
+// esbuild has written `meta.json` (its --metafile output). It writes, into
+// <outdir>:
 //
 //   allowed-hosts.mjs         REGIONS, ALLOWED_HOSTS, SDK_VERSION — the single
 //                             source for the browser edition's endpoint
@@ -29,7 +29,7 @@ if (!outdir) {
     process.exit(2);
 }
 
-// ---- regions + hosts (D-P9-02-5) -------------------------------------------
+// ---- regions + hosts -------------------------------------------------------
 // The pinned SDK's partition table is the source of truth for region names and
 // DNS suffixes. Only the `aws` and `aws-us-gov` partitions are in scope; their
 // pseudo-regions (`aws-global`, `aws-us-gov-global`) are not real endpoints.
@@ -74,8 +74,8 @@ const allowed = [
     "// ALLOWED_HOSTS: [search-]dynamodb[-fips].<region>.{amazonaws.com,api.aws} for",
     "// each (the SDK routes SearchVectors to the search-dynamodb hosts).",
     "// SDK_VERSION: the bundled @aws-sdk/client-dynamodb version (SHOW CONNECTION).",
-    "// The browser edition refuses every other DynamoDB endpoint (D-P9-02-5), and",
-    "// index.html's CSP connect-src lists exactly these hosts (D-P9-02-9).",
+    "// The browser edition refuses every other DynamoDB endpoint, and index.html's",
+    "// CSP connect-src lists exactly these hosts.",
     "",
     `export const SDK_VERSION = ${JSON.stringify(sdkVersion)};`,
     "",
@@ -130,7 +130,7 @@ for (const { text, packages } of texts.values()) {
 }
 writeFileSync(join(outdir, "THIRD-PARTY-NOTICES.txt"), lines.join("\n"));
 
-// ---- CSP connect-src in index.html (D-P9-02-9) -----------------------------
+// ---- CSP connect-src in index.html -----------------------------------------
 if (indexHtml) {
     const html = readFileSync(indexHtml, "utf8");
     const re = /(<!-- csp:begin -->)[\s\S]*?(<!-- csp:end -->)/;
@@ -148,9 +148,9 @@ if (indexHtml) {
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",
-        // Trusted Types (P10, D-P10-12): no string reaches a DOM injection sink
+        // Trusted Types: no string reaches a DOM injection sink
         // (innerHTML, a script URL, eval-like calls) and no Trusted Types
-        // policy may be created. The page writes text with textContent only.
+        // policy may be created.
         "require-trusted-types-for 'script'",
         "trusted-types 'none'",
     ].join("; ");

@@ -4,7 +4,7 @@
 // table_schema.hpp — SDK-free value types describing a DynamoDB table
 // definition (CREATE TABLE / the CreateTable request shape).
 //
-// Part of the engine library's SDK-free public API surface (D11): no AWS SDK
+// Part of the engine library's SDK-free public API surface: no AWS SDK
 // type appears here. These mirror the DynamoDB table-definition shapes the
 // original ddbsh built directly as Aws:: model objects (parser.y
 // create_table_command). They are the SINGLE source of truth shared by two
@@ -13,10 +13,11 @@
 //     these in namespace ddbsh::engine, so the grammar builds them while the
 //     command model stays SDK-free; and
 //   * the client seam — ddbsh::CreateTableIn (ddbsh/iddbclient.hpp) carries
-//     them to IDDBClient::create_table, which the CLI-side AwsDDBClient
+//     them to IDDBClient::create_table, which AwsDDBClient
 //     translates to Aws::DynamoDB::Model::CreateTableRequest.
 // Keeping one definition (rather than a duplicate per layer) avoids the
-// "two systems describing the same thing" smell while holding the D11 boundary.
+// "two systems describing the same thing" smell while keeping the engine
+// SDK-free.
 
 #ifndef DDBSH_TABLE_SCHEMA_HPP
 #define DDBSH_TABLE_SCHEMA_HPP
@@ -43,7 +44,7 @@ struct AttributeDef {
 /// back-compatible shape the original always emitted in [HASH, RANGE] order.
 ///
 /// Multi-attribute (composite) keys are a DynamoDB GSI feature (up to 4 HASH +
-/// 4 RANGE; phase 4a). Base-table primary keys and LSIs stay single HASH +
+/// 4 RANGE). Base-table primary keys and LSIs stay single HASH +
 /// optional RANGE — enforced by validation (validate_key_schemas in
 /// src/execute/create_table_executor.cpp), not by the type, so one
 /// representation serves all three positions.
@@ -70,7 +71,7 @@ enum class BillingMode { pay_per_request, provisioned };
 /// On-demand (PAY_PER_REQUEST) max request units. Both nullopt => a bare
 /// `BILLING MODE ON DEMAND` (empty OnDemandThroughput); both set => an explicit
 /// `THROUGHPUT (r,w)`; both -1 => `THROUGHPUT UNLIMITED` (matching the
-/// original's -1 sentinel, arch §8).
+/// original's -1 sentinel).
 struct OnDemandThroughput {
     std::optional<long long> max_read_request_units;
     std::optional<long long> max_write_request_units;
@@ -110,7 +111,7 @@ struct Gsi {
     std::optional<WarmThroughput> warm;
 };
 
-/// One GlobalSecondaryIndexUpdate action in an ALTER TABLE (arch §7). The
+/// One GlobalSecondaryIndexUpdate action in an ALTER TABLE. The
 /// original wrapped a CreateGlobalSecondaryIndexAction /
 /// UpdateGlobalSecondaryIndexAction / DeleteGlobalSecondaryIndexAction in a
 /// GlobalSecondaryIndexUpdate; this is the SDK-free carrier shared by the parse
@@ -140,14 +141,12 @@ struct Lsi {
     Projection projection;
 };
 
-// ---- Vector search (phase 4b) ----------------------------------------------
+// ---- Vector search ---------------------------------------------------------
 // SDK-free mirrors of the DynamoDB vector-index / SearchVectors types (AWS SDK
 // for C++ 1.11.916 model). A vector index lives alongside GSIs/LSIs on a table
 // but is read ONLY by the SearchVectors API (never GetItem/Query/Scan). These
-// are shared by the parse result (engine::CreateTableCmd / AlterTableCmd),
-// the client seam (ddbsh::CreateTableIn / UpdateTableIn), and the CLI adapter
-// which translates them to Aws::DynamoDB::Model::VectorIndex /
-// VectorIndexUpdate / SearchVectorsRequest. Additive only (tenet 8).
+// are shared by the parse result (engine::CreateTableCmd / AlterTableCmd) and
+// the client seam (ddbsh::CreateTableIn / UpdateTableIn).
 
 /// Vector distance function (SDK VectorDistanceFunction: COSINE, DOT_PRODUCT,
 /// EUCLIDEAN). COSINE & EUCLIDEAN: lower score = more similar; DOT_PRODUCT:
@@ -162,7 +161,7 @@ enum class SearchSchemaKind { hash, inline_filter };
 /// One search-schema element: an attribute playing a HASH or INLINE_FILTER
 /// role on a vector index. These (and any PROJECTING INCLUDE attrs) must be
 /// declared in the table/index AttributeDefinitions — the vector attribute
-/// itself is NOT (it is an L-of-N, not a scalar key type; D-4b-8).
+/// itself is NOT (it is an L-of-N, not a scalar key type).
 struct SearchSchemaElem {
     std::string attr;
     SearchSchemaKind kind = SearchSchemaKind::inline_filter;
@@ -180,7 +179,7 @@ struct VectorIndexDef {
 };
 
 /// One VectorIndexUpdate action in an ALTER TABLE. The 1.11.916 model has only
-/// Create and Delete (no in-place Update; modify = drop + recreate, D-4b-4).
+/// Create and Delete (no in-place Update; modify = drop + recreate).
 /// Exactly one of `create` / `drop` is set. For `create`, the new search-schema
 /// / projected key attributes ride in AlterTableCmd::attribute_definitions (as
 /// the GSI create path does).
@@ -218,8 +217,8 @@ struct Tag {
     std::string value;
 };
 
-/// A replica's provisioned-throughput override (ALTER TABLE ... REPLICA; arch
-/// §7). The original's provisioned_throughput_override grammar set ONLY the
+/// A replica's provisioned-throughput override (ALTER TABLE ... REPLICA). The
+/// original's provisioned_throughput_override grammar set ONLY the
 /// read capacity units (`( N rcu )`), so this carries read capacity only.
 struct ProvisionedThroughputOverride {
     long long read_capacity_units = 0;
@@ -233,7 +232,7 @@ struct ReplicaGsi {
     ProvisionedThroughputOverride throughput_override;
 };
 
-/// One ReplicationGroupUpdate for an ALTER TABLE ... REPLICA (arch §7, the
+/// One ReplicationGroupUpdate for an ALTER TABLE ... REPLICA (the
 /// original CUpdateTableReplica). The SDK-free carrier shared by the parse
 /// result (engine::AlterReplicaCmd) and the client seam (ddbsh::UpdateTableIn),
 /// matching the established no-duplicate pattern (cf. GsiUpdate):

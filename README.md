@@ -9,7 +9,7 @@ ddbsh presents the user with a simple command line interface. Here the user can 
 It is also an embeddable **C++23 library** with an SDK-free, terminal-free engine
 (lexer, parser, command model, expression engine, SQL→API planner, execution,
 and output/EXPLAIN formatting), a thin `ddbsh` command that wraps it, and a
-browser/WebAssembly build with a web UI. Current version: **0.12.9**. The engine
+browser/WebAssembly build with a web UI. Current version: **0.12.10**. The engine
 drives the full standard `ddbsh` command surface, including global tables, end
 to end against real DynamoDB.
 
@@ -41,12 +41,14 @@ standard AWS chain):
 ./build/ddbsh -c 'select * from Movies where year = 2014;'
 ```
 
-Or start the interactive shell and type SQL-like statements terminated by `;`:
+Or start the interactive shell, type SQL-like statements terminated by `;`,
+and run them with `go` on a line of its own:
 
 ```
 $ ddbsh
-ddbsh - version 0.12.9
+ddbsh - version 0.12.10
 us-east-1> show tables;
+us-east-1> go
 ```
 
 ## The three configurations at a glance

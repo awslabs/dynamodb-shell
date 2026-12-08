@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/check-ci-target — verify which AWS identities a golden run would
-# use, before any test runs (D-P11-25). The CI workflow test.yml runs it after
+# use, before any test runs. The CI workflow test.yml runs it after
 # the credentials step and before devtools/run-tests; it fails closed.
 #
 # Usage:

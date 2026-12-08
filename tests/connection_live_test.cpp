@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // connection_live_test.cpp — real-DynamoDB functional tests for the embedding
-// API (P4d, human acceptance criterion 1).
+// API.
 //
 // Exercises ddbsh::aws::open + the Connection/Results/Row/Cell surface against
 // REAL DynamoDB (us-east-1) through the standard ~/.aws credential/region
@@ -41,13 +41,11 @@ std::string env_or(const char* name, const char* fallback) {
 // `<prefix><pid>_<unix-ts>` from it.
 constexpr const char* kLiveTablePrefix = "ddbsh_live_api_test_";
 
-// Every prefix the sweep reclaims (D-P5-5). The live suite's own tables carry
+// Every prefix the sweep reclaims. The live suite's own tables carry
 // kLiveTablePrefix; the examples/ddbshlib_sample live demo names its table
 // `ddbshlib_sample_<pid>_<unix-ts>` — the same `<prefix><pid>_<unix-ts>` shape.
 // A crashed sample run can strand its table just like this suite can, so the
-// sweep reclaims both prefixes, making the whole live gate self-healing (P4d
-// Nit N1). Adding a prefix here is all it takes to cover a new live-table
-// naming convention.
+// sweep reclaims both prefixes, making the whole live gate self-healing.
 constexpr const char* kSweepPrefixes[] = {"ddbsh_live_api_test_", "ddbshlib_sample_"};
 
 // True iff `name` starts with any known live-table prefix.
@@ -73,8 +71,8 @@ std::string unique_table() {
 // Drop every stranded live-suite table (any prefix in kSweepPrefixes) older
 // than the staleness window. A live run that aborts (crash, interrupt, or a
 // failed teardown) can leave its uniquified table behind; this keeps the suite
-// self-healing instead of leaking tables into the account over time (P4d
-// human-acceptance item A2, extended to the sample prefix in D-P5-5).
+// self-healing instead of leaking tables into the account over time (the
+// sample's prefix included).
 //
 // Best-effort: it logs each drop and ignores individual failures. The caller
 // guarantees the AWS SDK is initialized (the environment below holds a Database
@@ -211,7 +209,7 @@ TEST(ConnectionLive, FullRoundTripAgainstRealDynamoDB) {
         EXPECT_EQ(rows->size(), 3u);
     }
 
-    // Prepared, parameter-bound query against the REAL backend (D-P5-2):
+    // Prepared, parameter-bound query against the REAL backend:
     // prepare once, bind, execute, then re-bind and re-execute without
     // re-parsing (ODBC / DB-Library shape).
     {
@@ -233,13 +231,13 @@ TEST(ConnectionLive, FullRoundTripAgainstRealDynamoDB) {
         EXPECT_EQ((*rows2)[0].get_string("title"), "Inception");
     }
 
-    // EXPLAIN-equivalence against the REAL adapter (D-P5-2 / D6): the serialized
+    // EXPLAIN-equivalence against the REAL adapter: the serialized
     // request of a `?`-bound prepared statement is BYTE-IDENTICAL to the
     // equivalent literal statement (the resolved request is the same). The
     // deterministic expression-alias prefix (#a<prefix><n>) advances per
     // statement within a session, so each EXPLAIN is taken from a FRESH session
     // (reconnect() resets the per-session alias counter) to compare like with
-    // like — exactly as two fresh connections would (arch §14 item 1).
+    // like — exactly as two fresh connections would.
     {
         const std::string region = db->region();
 
@@ -260,8 +258,8 @@ TEST(ConnectionLive, FullRoundTripAgainstRealDynamoDB) {
         EXPECT_EQ(bound_text, lit_text);
     }
 
-    // Streaming cursor against the REAL backend with a larger result set
-    // (D-P5-1 / phase 5b). ddbsh's SELECT has no LIMIT clause and DynamoDB only
+    // Streaming cursor against the REAL backend with a larger result set.
+    // ddbsh's SELECT has no LIMIT clause and DynamoDB only
     // paginates a Scan past ~1MB, so forcing a true multi-page (LastEvaluatedKey)
     // scan here would mean seeding thousands of items — cost-prohibitive for a
     // live test. The explicit cross-page-boundary follow is pinned offline by
@@ -286,7 +284,7 @@ TEST(ConnectionLive, FullRoundTripAgainstRealDynamoDB) {
         EXPECT_EQ(all->size(), static_cast<std::size_t>(3 + kBulk));
     }
 
-    // Typed set / binary bind round-trip against the REAL backend (D-P5-3):
+    // Typed set / binary bind round-trip against the REAL backend:
     // sets (SS) and binary (B) have no ddbsh literal syntax, so a typed bind is
     // the only way to write them. Insert via bound `?`, then read back. Placed
     // after the whole-table scan above so it does not perturb that count.

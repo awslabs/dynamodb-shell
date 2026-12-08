@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // sdk-bridge.mjs — the browser edition's bridge from the ddbsh engine (WASM) to
-// the AWS SDK for JavaScript v3 (P9, D-P9-02-1 / D-P9-02-2).
+// the AWS SDK for JavaScript v3.
 //
 // The engine serializes every DynamoDB request itself (ddbsh-wire) and parses
 // every response itself. The SDK is used as a SIGNED HTTP PIPE: it supplies
-// credential handling, endpoint resolution, SigV4, retries (D-P9-02-3),
+// credential handling, endpoint resolution, SigV4, retries,
 // clock-skew correction and fetch. Two per-command middlewares swap the
 // engine's AWS-JSON-1.0 body into the request after the SDK's serializer, and
 // capture the raw response body before the SDK's deserializer, so no
@@ -15,12 +15,11 @@
 // engine's parser maps exactly as on every other wire path.
 //
 // DOM-free: imported by both the page (app.js) and the Node golden shim
-// (ddbsh-node.mjs), so the page and the fidelity gate run the same code
-// (D-P9-02-4). Credentials live only in this module's closure and the SDK
-// client's config (D-P9-4): never on `window` or `Module`, never logged, never
-// stored.
+// (ddbsh-node.mjs), so the page and the fidelity gate run the same code.
+// Credentials live in this module's closure and the SDK client's
+// config: never on `window` or `Module`, never logged, never stored.
 //
-// Retry events (P12, D-P12-18): the bridge wraps the SDK client's retry
+// Retry events: the bridge wraps the SDK client's retry
 // strategy and tells onRetryEvent listeners about every retry the SDK has
 // decided to make, and when each send settles. With the vendored SDK the
 // retry event is raised before the backoff sleep and carries the delay about
@@ -234,10 +233,10 @@ export function createSdkBridge({
                 const longPoll = typeof token.isLongPoll === "function" && token.isLongPoll();
                 // One observer per backoff object at a time. A second retry
                 // overlapping the first (none today: one request in flight)
-                // takes the fallback path, with one exception (P12 review
-                // N11): while retry A holds the observer and awaits the
-                // inner strategy, a retry B on the same client also runs the
-                // hooked computeNextBackoffDelay, which calls A's observer.
+                // takes the fallback path, with one exception: while retry A
+                // holds the observer and awaits the inner strategy, a retry B
+                // on the same client also runs the hooked
+                // computeNextBackoffDelay, which calls A's observer.
                 // If B's retry count equals A's, A raises its event at B's
                 // time with B's delay, and A's own computation then finds
                 // `pending.raised` and raises nothing. This needs two
@@ -354,8 +353,9 @@ export function createSdkBridge({
         observeRetries(client);
     }
 
-    // Validate CONNECT's region and optional endpoint (§5.2). Returns
-    // {ok:true, endpoint} with the normalized origin, or {ok:false, reason}.
+    // Validate CONNECT's region and optional endpoint. Returns
+    // {ok:true, endpoint} with the normalized origin ("" when none is given), or
+    // {ok:false, reason}.
     function checkTarget(r, endpoint) {
         if (typeof r !== "string" || !REGION_SHAPE.test(r) || !regionSet.has(r)) {
             return { ok: false, reason: `region ${r} is not a known AWS region for the browser edition` };
@@ -476,7 +476,7 @@ export function createSdkBridge({
         },
 
         /**
-         * CONNECT <region> [WITH ENDPOINT <url>] (§5.2, D-P9-02-6). Returns ""
+         * CONNECT <region> [WITH ENDPOINT <url>]. Returns ""
          * on success; on rejection returns the reason, drops the client, and
          * blocks every later send until a valid CONNECT.
          */
@@ -540,7 +540,7 @@ export function createSdkBridge({
             return holder.raw;
         },
 
-        /** The SHOW CONNECTION backend line (§5.4). Never a secret or token. */
+        /** The SHOW CONNECTION backend line. Never a secret or token. */
         descriptor() {
             let target;
             if (blocked !== null) {
@@ -573,7 +573,7 @@ export function createSdkBridge({
         },
 
         /**
-         * Register a UI callback for retry events (P12, D-P12-18). It receives
+         * Register a UI callback for retry events. It receives
          *   {type: "retry", operation, attempt, maxAttempts, errorCode,
          *    throttled, delayMs}
          * once for every retry the SDK has decided to make, with the meanings

@@ -1,17 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// ddbshlib_features_sample.cpp — the Phase-5 FEATURE embedding sample (D9).
+// ddbshlib_features_sample.cpp — the FEATURE embedding sample.
 //
-// A worked tour of the embedding capabilities added in Phase 5, all driven
-// OFFLINE against the in-memory ddbsh::testing::MemoryClient — NO AWS SDK, NO
-// credentials, NO network, ZERO cost. It links only `ddbsh::ddbsh` (the
-// SDK-free engine). Every feature here is backend-agnostic: the same code runs
-// against real DynamoDB by opening the Connection over the AWS client instead
-// (see examples/ddbshlib_sample for the live counterpart).
+// A worked tour of the embedding features, all driven OFFLINE against the
+// in-memory ddbsh::testing::MemoryClient — NO AWS SDK, NO credentials, NO
+// network, ZERO cost. It links only `ddbsh::ddbsh` (the SDK-free engine).
 //
 // The sample is organized into four clearly-labeled sections, each
-// demonstrating one Phase-5 capability:
+// demonstrating one embedding feature:
 //
 //   1. Prepared / parameterized statements — prepare once, bind positional `?`
 //      parameters, execute, then RE-execute with different bindings without
@@ -253,7 +250,7 @@ bool transactions(ddbsh::Connection& db) {
 }  // namespace
 
 int main() {
-    std::puts("=== ddbsh Phase-5 FEATURE embedding sample (in-memory client, no AWS) ===");
+    std::puts("=== ddbsh FEATURE embedding sample (in-memory client, no AWS) ===");
 
     // A genuine in-memory backend and a Connection over it. The MemoryClient is
     // held by reference so the streaming section can adjust its page size.

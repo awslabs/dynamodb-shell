@@ -2,16 +2,14 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# golden_absence_check.sh — enforce D19 (P4d embedding API).
+# golden_absence_check.sh — keep embedding-API-only messages out of the goldens.
 #
 # The embedding API (ddbsh/connection.hpp + ddbsh/aws/database.hpp) introduces a
 # handful of error messages that exist ONLY on its own misuse paths — a closed
 # handle, a query() kind mismatch, a bad parameter bind. The CLI never drives
 # those paths (it uses the engine SPI directly), so none of these strings can
 # ever appear in a golden .exp file. This gate asserts that property mechanically
-# so a future change that accidentally routes an embedding-API string into the
-# CLI's observable output (and thus a golden) is caught, keeping the 705/705 CLI
-# fidelity contract and the embedding-API-only guarantee honest.
+# for the strings listed below.
 #
 # Usage: golden_absence_check.sh <repo-root>
 # Exits nonzero (listing the offending file:line) if any embedding-API-only

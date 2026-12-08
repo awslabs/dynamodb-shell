@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // backup_restore_exec_test.cpp — BACKUP / DROP BACKUP / DESCRIBE BACKUP /
-// RESTORE execution tests (2f).
+// RESTORE execution tests.
 //
 // Exercises the backup/restore family offline via FakeDDBClient:
-//   * parse: each verb parses to the right StatementKind + request fields,
-//     incl. the RESTORE target/source slot order (N1);
+//   * parse: most verbs parse to the right StatementKind + request fields,
+//     incl. the RESTORE target/source slot order;
 //   * status verbs (BACKUP / DROP BACKUP / RESTORE both forms) render their
 //     token, and a seam error propagates;
-//   * DESCRIBE BACKUP renders the exact report lines (§5, `Table Id:` label —
-//     D-2f-7); and
+//   * DESCRIBE BACKUP renders the exact report lines (with the `Table Id:`
+//     label); and
 //   * EXPLAIN renders one request block per verb, with the quirky
-//     `RestoreTableToPointInTimeRequest` label for RESTORE-to-PITR (R1/D-2f-5)
-//     and `DeleteBackup` for DROP BACKUP (D-2f-7).
+//     `RestoreTableToPointInTimeRequest` label for RESTORE-to-PITR and
+//     `DeleteBackup` for DROP BACKUP.
 
 #include <optional>
 #include <string>
@@ -104,8 +104,10 @@ TEST(BackupExec, DropBackupExplainEmitsDeleteBackup) {
     ddbsh::Session session = make_session(client);
     auto out = session.run("explain drop backup \"arn:x\";");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
-    // D-2f-7: the EXPLAIN label is DeleteBackup (not DescribeBackup — arch §12
-    // #1 is stale).
+    // The EXPLAIN label is DeleteBackup, the request DROP BACKUP sends. v0.8.1's
+    // drop_backup.cpp printed DescribeBackup; the C++11 program fixed the
+    // label (commit 7dba487) before it was retired, and the iexp-drop-backup
+    // golden carries DeleteBackup.
     EXPECT_EQ(render(*out), "DeleteBackup({\n   \"stub\":   \"explain\"\n})\n");
 }
 
@@ -219,7 +221,7 @@ TEST(RestoreExec, FromBackupSlotOrderAndToken) {
     EXPECT_EQ(render(*out), "RESTORE\n");
 
     ASSERT_EQ(client.restore_from_backup_requests().size(), 1u);
-    // N1: `newt` is the TARGET (after K_TABLE); the ARN is the SOURCE (K_FROM).
+    // `newt` is the TARGET (after K_TABLE); the ARN is the SOURCE (K_FROM).
     EXPECT_EQ(client.restore_from_backup_requests()[0].target_table_name, "newt");
     EXPECT_EQ(client.restore_from_backup_requests()[0].backup_arn, "arn:src");
 }
@@ -242,9 +244,9 @@ TEST(RestoreExec, ToPitrSlotOrderAndToken) {
 
     ASSERT_EQ(client.restore_to_pitr_requests().size(), 1u);
     const auto& req = client.restore_to_pitr_requests()[0];
-    EXPECT_EQ(req.target_table_name, "newt");                 // N1: target after K_TABLE
-    EXPECT_EQ(req.source_table_name, "srct");                 // N1: source after K_FROM
-    EXPECT_EQ(req.restore_datetime, "2023-01-01T00:00:00Z");  // N2: unquoted
+    EXPECT_EQ(req.target_table_name, "newt");                 // target after K_TABLE
+    EXPECT_EQ(req.source_table_name, "srct");                 // source after K_FROM
+    EXPECT_EQ(req.restore_datetime, "2023-01-01T00:00:00Z");  // unquoted
 }
 
 TEST(RestoreExec, ToPitrExplainHasRequestSuffixedLabel) {
@@ -253,7 +255,7 @@ TEST(RestoreExec, ToPitrExplainHasRequestSuffixedLabel) {
     auto out =
         session.run("explain restore table newt from srct to pitr \"2023-01-01T00:00:00Z\";");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
-    // R1/D-2f-5: the label carries the trailing `Request`.
+    // The label carries the trailing `Request`.
     EXPECT_EQ(render(*out), "RestoreTableToPointInTimeRequest({\n   \"stub\":   \"explain\"\n})\n");
 }
 
@@ -278,10 +280,10 @@ TEST(RestoreExec, FailurePropagates) {
     EXPECT_EQ(out.error().message, "nope");
 }
 
-// RESTORE-to-PITR error propagation (2h-5): the oracle's restore_pitr returns 0
-// even on API failure (arch §12 #7); the reimplementation propagates the error
-// via Result/Error. This pins that hardening so a future regression to the
-// oracle's swallow-the-error behavior fails the gate.
+// RESTORE-to-PITR error propagation: v0.8.1's restore_pitr returns 0 even on
+// API failure; the reimplementation propagates the error
+// via Result/Error. This pins that hardening so a future regression to
+// v0.8.1's swallow-the-error behavior fails the gate.
 TEST(RestoreExec, ToPitrFailurePropagates) {
     ddbsh::test::FakeDDBClient client;
     client.set_restore_to_pitr_error(

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// retry_event.hpp — the transport retry/throttle notification (P12, D-P12-18).
+// retry_event.hpp — the transport retry/throttle notification.
 //
 // DynamoDB throttles and occasionally fails a request with a retryable error;
 // the transport under the IDDBClient seam (the AWS SDK for C++ retry strategy

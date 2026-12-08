@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // show_commands_exec_test.cpp — SHOW BACKUPS / SHOW LIMITS / SHOW CREATE TABLE
-// execution tests (2f).
+// execution tests.
 //
 // Exercises offline via FakeDDBClient:
 //   * SHOW BACKUPS rows + pagination + type/table filters;
@@ -265,7 +265,7 @@ TEST(ShowCreateTableExec, OnDemandWithGsiIncludeAndIfNotExistsNowait) {
 }
 
 TEST(ShowCreateTableExec, CompositeGsiKeyRoundTrips) {
-    // phase 4a: a composite GSI key renders as parenthesized SQLish groups that
+    // A composite GSI key renders as parenthesized SQLish groups that
     // re-parse; a single-attribute group stays bare (no parentheses).
     ddbsh::test::FakeDDBClient client;
     DescribeTableOut td;
@@ -304,7 +304,7 @@ TEST(ShowCreateTableExec, CompositeGsiKeyRoundTrips) {
 
 TEST(ShowCreateTableExec, StreamDisabledVsEnabled) {
     // Stream spec present but disabled => "STREAM DISABLED "; enabled => the
-    // view type words (D-2f stream handling via stream_specification_set).
+    // view type words (stream handling via stream_specification_set).
     ddbsh::test::FakeDDBClient client;
     DescribeTableOut td;
     td.table_name = "t";
@@ -360,7 +360,7 @@ TEST(ShowCommandsExec, ExplainShowIsSyntaxError) {
     EXPECT_FALSE(session.parse("explain show create table t;").has_value());
 }
 
-// ---- Vector index (phase 4b, D-4b-10) --------------------------------------
+// ---- Vector index -------------------------------------------------------------
 
 TEST(ShowCreateTableExec, VectorIndexRoundTrips) {
     // A vector index reconstructs as a reparseable `VSI ( ... )` clause.
@@ -397,7 +397,7 @@ TEST(ShowCreateTableExec, VectorIndexRoundTrips) {
         << "reparse failed: " << (reparsed.has_value() ? std::string{} : reparsed.error().message);
 }
 
-// ---- SHOW CONNECTION (phase 6f, D-P6f-9) -----------------------------------
+// ---- SHOW CONNECTION ----------------------------------------------------------
 // Additive extension: reports the running composition (library version, the
 // injected client's connection_descriptor(), and the session region/endpoint).
 // Contacts no API, so it is fully offline-testable. FakeDDBClient inherits the
@@ -430,7 +430,7 @@ TEST(ShowConnectionExec, ReportsEndpointOverrideWhenSet) {
 
 TEST(ShowConnectionExec, ReflectsConnectLive) {
     // CONNECT updates the session's region/endpoint, so a later SHOW CONNECTION
-    // reports the new binding (mirrors the prompt-hint liveness, B10).
+    // reports the new binding (as the prompt hint does).
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client, "us-east-1");
 

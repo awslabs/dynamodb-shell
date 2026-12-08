@@ -1,9 +1,9 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Source-of-truth linting for the ddbsh reimplementation (coding-standards).
-# Scoped to our own sources; generated flex/bison output is excluded at the
-# build level. Kept deliberately modest for 2a and tightened per sub-phase.
+# Linting configuration for the ddbsh reimplementation, meant for our own
+# sources, not the generated flex/bison output. No build target or CI job runs
+# clang-tidy today. The check set is kept deliberately modest.
 ---
 Checks: >
   -*,

@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // show_commands_executor.hpp — execute SHOW BACKUPS / SHOW LIMITS /
-// SHOW CREATE TABLE against the IDDBClient (2f).
+// SHOW CREATE TABLE against the IDDBClient.
 //
 // PRIVATE engine header (not installed). SDK-free ports of the original
-// show_backups / show_limits / show_create_table commands (arch §7).
+// show_backups / show_limits / show_create_table commands.
 //
-// FIDELITY NOTE (supersedes the design's R2/D-2f-6 and the D-2f-8 SHOW-under-
-// EXPLAIN provisions): in the oracle grammar, `explain_command` wraps only
+// FIDELITY NOTE: in the oracle grammar, `explain_command` wraps only
 // ddl_command / dml_command / transact_command (parser.y:463). SHOW commands
 // live under show_command, which EXPLAIN does NOT wrap — so `EXPLAIN SHOW ...`
 // is a syntax error in the oracle, and the `explaining()` branches in the
@@ -21,12 +20,12 @@
 //   * SHOW BACKUPS: paginated ListBackups; one ReportOutcome line per summary.
 //   * SHOW LIMITS: DescribeLimits + paged ListTables + describe_table per table
 //     to sum provisioned/GSI throughput. The `Region:` line comes from the
-//     session region, threaded as a parameter (D-2f-9).
+//     session region, threaded as a parameter.
 //   * SHOW CREATE TABLE: DescribeTable (+ DescribeTimeToLive probe) then the
 //     reconstructed CREATE TABLE DDL. Guards: missing table / non-ACTIVE table
 //     return an Error.
 //
-// D12: never aborts; service failures are returned as Errors.
+// Never aborts; most service failures are returned as Errors.
 
 #ifndef DDBSH_SRC_EXECUTE_SHOW_COMMANDS_EXECUTOR_HPP
 #define DDBSH_SRC_EXECUTE_SHOW_COMMANDS_EXECUTOR_HPP
@@ -43,13 +42,13 @@ namespace ddbsh::engine {
 
 /// SHOW [type] BACKUPS [<t>] -> paginated ListBackups, streaming: one
 /// ReportOutcome fragment per non-empty page, emitted before the next page is
-/// requested (P12, D-P12-11).
+/// requested.
 Result<void> execute_show_backups(const ShowBackupsCmd& cmd, IDDBClient& client, OutcomeSink& sink);
 
 /// SHOW LIMITS -> DescribeLimits + paged ListTables/DescribeTable, streaming:
 /// the three header lines as one fragment right after DescribeLimits, then the
-/// three totals lines as a second fragment (P12, D-P12-11). `region` is the
-/// session's current region, used for the `Region:` line (D-2f-9).
+/// three totals lines as a second fragment. `region` is the session's current
+/// region, used for the `Region:` line.
 Result<void> execute_show_limits(const ShowLimitsCmd& cmd, IDDBClient& client,
                                  const std::string& region, OutcomeSink& sink);
 

@@ -1,11 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_json_reader_test.cpp — the SDK-free JSON reader in isolation (P6b).
+// wire_json_reader_test.cpp — the SDK-free JSON reader in isolation.
 //
 // Exercises literals, nesting, every string escape (incl. \uXXXX and a
 // surrogate pair), verbatim number tokens, empty [] / {}, object key order, and
-// the malformed-input failure paths (tenet 6 — error paths are first-class).
+// the malformed-input failure paths (error paths are first-class).
 
 #include <string>
 

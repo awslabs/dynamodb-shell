@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // retry_observer_strategy.hpp — the AWS SDK RetryStrategy decorator that turns
-// the SDK's retries into ddbsh::RetryEvents (P12, D-P12-18 as amended by the
-// principal, "Principal Review — c940d4c").
+// the SDK's retries into ddbsh::RetryEvents.
 //
 // INTERNAL to the ddbsh-aws component: not installed, not part of the public
 // surface. AwsDDBClient::rebuild wraps the configured RetryStrategy in an

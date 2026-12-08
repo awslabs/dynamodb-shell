@@ -116,7 +116,7 @@ Result<TransactUpdate> build_transact_update(const UpdateCmd& cmd, IDDBClient& c
     update.condition_expression = std::move(req.condition_expression);
     update.expression_attribute_names = std::move(req.expression_attribute_names);
     update.expression_attribute_values = std::move(req.expression_attribute_values);
-    // No ReturnValues / ReturnConsumedCapacity in a transaction (D-2d-10).
+    // No ReturnValues / ReturnConsumedCapacity in a transaction.
     return update;
 }
 
@@ -156,7 +156,7 @@ Result<TransactConditionCheck> build_transact_condition_check(
         check_func = "attribute_not_exists";
     } else {
         // Unreachable via the grammar (a bare SELECT in a write body is a
-        // syntax error); reproduced for completeness (D-2d-6).
+        // syntax error); reproduced for completeness.
         return fail(Errc::not_reducible_to_getitem, kSelectNoExistsMessage);
     }
 

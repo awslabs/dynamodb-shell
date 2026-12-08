@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # publish-site.yml — publish the browser edition to the project's site,
-# https://www.ddbsh.org/, for every numbered release tag (D-P11-6, D-P11-30).
+# https://www.ddbsh.org/, when a numbered release tag is pushed (only the
+# newest numbered tag on main is published).
 #
 #   bundle   builds, packages and checks the bundle from the tagged commit
 #            (the reusable web-bundle.yml, the same build pull requests run).
@@ -53,8 +54,8 @@ jobs:
       id-token: write
     timeout-minutes: 30
     env:
-      # D-P11-20. The publisher role cannot read the stack's outputs, and a new
-      # GitHub variable would be a settings change, so the address is fixed.
+      # The publisher role cannot read the stack's outputs, and a new GitHub
+      # variable would be a settings change, so the address is fixed.
       SITE_URL: https://www.ddbsh.org/
       SITE_BUCKET: ${{ vars.SITE_BUCKET }}
       SITE_DISTRIBUTION_ID: ${{ vars.SITE_DISTRIBUTION_ID }}
@@ -161,7 +162,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-publish-${{ github.run_id }}-${{ github.run_attempt }}
-          path: discussions/test-site-publish-*.log
+          path: test-results/test-site-publish-*.log
           if-no-files-found: warn
           retention-days: 90
 

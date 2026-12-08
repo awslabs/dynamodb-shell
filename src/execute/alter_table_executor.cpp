@@ -12,7 +12,7 @@ namespace {
 /// Copy the parsed ALTER definition into the client-seam UpdateTableIn request.
 /// Only the fields the clause set are carried; the rest stay nullopt so the
 /// adapter omits them from the UpdateTable payload (the original set exactly
-/// the clause's attributes on one UpdateTableRequest — arch §7, D-2e-2).
+/// the clause's attributes on one UpdateTableRequest).
 UpdateTableIn make_request(const AlterTableCmd& cmd) {
     UpdateTableIn request;
     request.table_name = cmd.table;
@@ -29,19 +29,20 @@ UpdateTableIn make_request(const AlterTableCmd& cmd) {
 }
 
 /// The informational message the original emitted (logmsg) when a combined
-/// `SET billing ... UPDATE GSI` targets an on-demand table (D-2e-6). Unpinned
+/// `SET billing ... UPDATE GSI` sets the table to on-demand. Unpinned
 /// by any golden; carried as a stderr diagnostic so it does not flip the exit
 /// code. The original text came from logmsg; we drop its [file,line] prefix.
 constexpr char kOnDemandGsiIgnored[] =
     "Setting table to on-demand, ignoring specifications for indices.";
 
 /// Every ADD-GSI key schema must name at least one partition (HASH) attribute.
-/// The generalized `key_schema` grammar rule (phase 4a) accepts a role list
+/// The generalized `key_schema` grammar rule accepts a role list
 /// with no HASH role; reject it client-side so the shell gives a clear error
 /// rather than sending an empty HASH list to the service. Composite (multi-
-/// attribute) GSI keys are allowed here (GSI-only feature); only the missing-
-/// partition-key case is rejected. The error string is authored (no oracle;
-/// human-audited, D-4a-8).
+/// attribute) GSI keys are allowed here (GSI-only feature).
+/// The error string is new to this shell (the
+/// original's grammar rejected a key list without HASH as a syntax error, so
+/// no oracle pins this message).
 Result<void> validate_gsi_updates(const AlterTableCmd& cmd) {
     for (const auto& update : cmd.gsi_updates) {
         if (update.action == GsiUpdate::Action::create && update.key_schema &&
@@ -49,7 +50,7 @@ Result<void> validate_gsi_updates(const AlterTableCmd& cmd) {
             return fail(Errc::invalid_argument,
                         "GSI " + update.index_name + " must specify a partition (HASH) key.");
         }
-        // G1 (phase 4b backlog): enforce the 4-attribute composite-key limit.
+        // Enforce DynamoDB's limit of 4 attributes per composite partition/sort key.
         if (update.action == GsiUpdate::Action::create && update.key_schema &&
             (update.key_schema->hash.size() > 4 || update.key_schema->range.size() > 4)) {
             return fail(Errc::invalid_argument,
@@ -87,8 +88,8 @@ Result<ExecOutcome> execute_alter_table_explain(const AlterTableCmd& cmd, IDDBCl
     }
     ExplainOutcome outcome;
     // The original ALTER prints the serialized request inside the explaining()
-    // branch and returns before the "ALTER" printf, so EXPLAIN carries no
-    // trailing status (contrast CREATE's "CREATE") — D-2e-11.
+    // branch and ALTER only in the other branch, so EXPLAIN carries no
+    // trailing status (contrast CREATE's "CREATE").
     outcome.blocks.push_back(
         ExplainBlock{"UpdateTable", std::move(*body), ExplainBlock::Format::pretty});
     return ExecOutcome{std::move(outcome)};
@@ -96,8 +97,7 @@ Result<ExecOutcome> execute_alter_table_explain(const AlterTableCmd& cmd, IDDBCl
 
 Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client, bool explain) {
     // (1) DescribeTimeToLive is ALWAYS called first — even under EXPLAIN — and a
-    // failure ends the command with no output (the original's has_ttl()==false
-    // -> return -1 path). D-2e-7.
+    // failure ends the command.
     auto probe = client.describe_time_to_live(DescribeTimeToLiveIn{cmd.table});
     if (!probe.has_value()) {
         return fail(probe.error());
@@ -120,7 +120,7 @@ Result<ExecOutcome> execute_alter_ttl(const AlterTtlCmd& cmd, IDDBClient& client
 
     if (explain) {
         // EXPLAIN serializes ONLY the UpdateTimeToLive request (the live probe
-        // above is not serialized), with NO trailing status — D-2e-11.
+        // above is not serialized), with NO trailing status.
         auto body = client.explain_request(request);
         if (!body.has_value()) {
             return fail(body.error());
@@ -145,9 +145,9 @@ Result<ExecOutcome> execute_alter_pitr(const AlterPitrCmd& cmd, IDDBClient& clie
 
     if (explain) {
         // EXPLAIN serializes the UpdateContinuousBackups request under the
-        // quirky label `UpdateContinuousBackupsRequest(...)` — the ONLY EXPLAIN
-        // label the original gives a `Request` suffix (pitr.cpp printf) — with
-        // NO trailing status token (D-2e-11).
+        // quirky label `UpdateContinuousBackupsRequest(...)` (pitr.cpp printf;
+        // RESTORE-to-PITR is the other Request-suffixed label) with NO
+        // trailing status token.
         auto body = client.explain_request(request);
         if (!body.has_value()) {
             return fail(body.error());
@@ -170,7 +170,7 @@ Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient
     // A replica ALTER is an UpdateTable carrying exactly one
     // ReplicationGroupUpdate (the original CUpdateTableReplica::run builds one
     // UpdateTableRequest with a single ReplicationGroupUpdate). One UpdateTableIn
-    // backs both the plain SET path and this replica path (D-2e-12): here only
+    // backs both the plain SET path and this replica path: here only
     // the table name and the replica carrier are set; the billing/warm/sse/...
     // fields stay unset.
     UpdateTableIn request;
@@ -179,9 +179,10 @@ Result<ExecOutcome> execute_alter_replica(const AlterReplicaCmd& cmd, IDDBClient
 
     if (explain) {
         // The original prints `UpdateTable(%s)` inside the explaining() branch
-        // (NOT a `Request`-suffixed label — that quirk is unique to PITR) and
-        // returns before the "ALTER" printf, so EXPLAIN carries NO trailing
-        // status (D-2e-11).
+        // (NOT a `Request`-suffixed label — that quirk belongs to the two PITR
+        // requests, UpdateContinuousBackups and RestoreTableToPointInTime) and
+        // prints ALTER only in the other branch, so EXPLAIN carries NO trailing
+        // status.
         auto body = client.explain_request(request);
         if (!body.has_value()) {
             return fail(body.error());

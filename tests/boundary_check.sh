@@ -2,7 +2,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# boundary_check.sh — enforce the library/CLI boundary (tenet 3, §14 item 6).
+# boundary_check.sh — enforce the library/CLI boundary.
 #
 # The engine library (include/ddbsh/ + src/) and the SDK-free wire codec
 # (include/ddbsh/wire/ + wire/) must never touch a terminal, process globals, or
@@ -99,12 +99,12 @@ for f in "${FILES[@]}"; do
     done
 done
 
-# --- SDK-free engine-header boundary (D5) -----------------------------------
+# --- SDK-free engine-header boundary ----------------------------------------
 # The engine's PUBLIC headers under include/ddbsh/*.hpp must be SDK-free: no
 # `#include <aws/...>`. The AWS SDK is pulled only by the optional component's
 # headers under include/ddbsh/aws/*.hpp, which are the SDK-dependent zone. This
-# keeps the engine's public API compilable with only a C++23 toolchain (tenet 3
-# / D5). The aws/ subdirectory is EXCLUDED from this scan — it is allowed, by
+# keeps the engine's public API compilable with only a C++23 toolchain. The
+# aws/ subdirectory is EXCLUDED from this scan — it is allowed, by
 # design, to include <aws/...>. (Comments are not stripped here; the pattern
 # matches an actual #include line, and no engine header legitimately mentions
 # an `#include <aws/...>` in prose.)

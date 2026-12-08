@@ -1,14 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// select_exec_test.cpp — W5 SELECT execution + rendering unit tests.
+// select_exec_test.cpp — SELECT execution + rendering unit tests.
 //
 // Exercises the full non-EXPLAIN SELECT path offline via FakeDDBClient:
-//   * GetItem / Query / Scan dispatch (the planner's §8 decision drives which).
+//   * GetItem / Query / Scan dispatch (the planner's decision drives which).
 //   * Query/Scan pagination (the executor follows LastEvaluatedKey).
 //   * Consumed-capacity totalizing across pages and the display gating on the
 //     user's RETURN CONSUMED CAPACITY (a ratelimit alone shows nothing).
-//   * Byte-exact item rendering (arch §9): alpha-sorted attributes, the
+//   * Byte-exact item rendering: alpha-sorted attributes, the
 //     top-level `: ` vs nested `:` asymmetry, quote_if_required, TRUE/FALSE/
 //     NULL, lists/maps/empties, and the `SELECT (table, cu, rcu, wcu)` line.
 
@@ -178,7 +178,7 @@ TEST(SelectExec, RatelimitAloneDoesNotShowConsumedCapacity) {
     EXPECT_EQ(render(*out), "{a: 2}\n");
 }
 
-// ---- Value rendering specifics (arch §9) -----------------------------------
+// ---- Value rendering specifics ---------------------------------------------
 
 TEST(SelectExec, StringQuotingAndScalarTypes) {
     ddbsh::test::FakeDDBClient client;
@@ -244,7 +244,7 @@ TEST(SelectExec, MissingTablePropagatesError) {
     EXPECT_EQ(out.error().code, ddbsh::Errc::no_such_table);
 }
 
-// ---- Vector search (phase 4b) ----------------------------------------------
+// ---- Vector search ------------------------------------------------------------
 
 DescribeTableOut table_with_vector(const std::string& name, const std::string& idx,
                                    long long dims) {
@@ -272,7 +272,7 @@ TEST(SelectExec, SearchVectorsReturnsScoredRows) {
     auto out = session.run("select * from docs.embidx nearest 5 to [0.1, 0.2, 0.3];");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
     // Score as a trailing annotation outside the item braces; service order
-    // preserved (D-4b-6).
+    // preserved.
     EXPECT_EQ(render(*out), "{id: doc1} score 0.0123\n{id: doc2} score 0.25\n");
 
     ASSERT_EQ(client.search_vectors_requests().size(), 1u);
@@ -297,7 +297,7 @@ TEST(SelectExec, SearchVectorsFilterAndProjectionAliased) {
     const auto& req = client.search_vectors_requests()[0];
     EXPECT_EQ(req.topk, 10);
     // Projection aliased before filter (house convention): id and category
-    // take #aaaa1/#aaaa2, and the filter reuses #aaaa2 (names dedupe, arch §6).
+    // take #aaaa1/#aaaa2, and the filter reuses #aaaa2 (names dedupe).
     ASSERT_TRUE(req.projection_expression.has_value());
     EXPECT_EQ(*req.projection_expression, "#aaaa1, #aaaa2");
     ASSERT_TRUE(req.search_condition_expression.has_value());
@@ -310,11 +310,10 @@ TEST(SelectExec, SearchVectorsFilterAndProjectionAliased) {
     EXPECT_EQ(req.expression_attribute_values[0].second.s, "news");
 }
 
-// P13 T1: every SearchConditionExpression form the service documents for
-// vector-index inline filters (=, <>, !=, IN, <, <=, >, >=, BETWEEN,
-// attribute_exists, attribute_not_exists, AND, OR, NOT, parentheses) and a HASH
-// condition joined with AND. The planner passes the WHERE tree through
-// unvalidated; these pin the exact text and aliases it sends. The live goldens
+// The vector-index inline filter forms (=, <>, !=, IN, <, <=, >, >=, BETWEEN,
+// attribute_exists, attribute_not_exists, AND, OR, NOT, parentheses). The
+// planner passes the WHERE tree through unvalidated; these pin the exact text
+// and aliases it sends. The live goldens
 // (vector-filters family) pin what the service does with each.
 TEST(SelectExec, SearchVectorsConditionOperators) {
     struct Case {

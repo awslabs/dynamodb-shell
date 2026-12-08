@@ -1,11 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// reentrancy_test.cpp — proves N-threads / N-sessions reentrancy (D3, amendment 7).
+// reentrancy_test.cpp — proves N-threads / N-sessions reentrancy.
 //
 // Constructs many Sessions across many threads and runs overlapping statements
 // concurrently. Because the scanner is reentrant (%option reentrant) and the
-// parser is a per-parse object with no global state (P2a-02 §7), each Session
+// parser is a per-parse object with no global state, each Session
 // parses independently. A shared FakeDDBClient is used to prove the client
 // seam can be shared safely across sessions (the AWS SDK client is thread-safe;
 // the fake holds no mutable state).
@@ -31,7 +31,7 @@ TEST(Reentrancy, ManySessionsAcrossThreads) {
     ddbsh::test::FakeDDBClient shared_client;  // shared across all sessions
 
     // Derive the expected banner from the project version so this does not rot
-    // when the developer bumps the patch per merge (shared.md Versioning).
+    // when the patch version is bumped.
     const std::string expected = "ddbsh - version " + ddbsh::version() + "\n";
 
     std::vector<std::thread> threads;

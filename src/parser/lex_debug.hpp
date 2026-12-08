@@ -5,8 +5,8 @@
 //
 // PRIVATE engine header (not installed). It exposes a thin way to run the
 // reentrant scanner over a string and recover the exact token sequence, so the
-// §4 tokenizer quirks can be unit-tested directly without the full grammar.
-// This is a test/diagnostic seam only; it is NOT part of the public API and
+// tokenizer quirks (see lexer.l) can be unit-tested directly without the full
+// grammar. This is a test/diagnostic seam only; it is NOT part of the public API and
 // carries no terminal or SDK dependency.
 
 #ifndef DDBSH_SRC_PARSER_LEX_DEBUG_HPP

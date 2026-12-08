@@ -1,13 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// write_exec_test.cpp — W5 part 2 INSERT/REPLACE + DROP TABLE execution tests.
+// write_exec_test.cpp — INSERT/REPLACE + DROP TABLE execution tests.
 //
 // Exercises the non-EXPLAIN write/DDL paths offline via FakeDDBClient:
 //   * INSERT builds a conditional PutItem (attribute_not_exists(#pk)) per row,
 //     REPLACE builds an unconditional PutItem; one status token per row.
 //   * The INSERT condition aliases the partition key through a fresh SymbolTable
-//     per row, each seeded with the next per-statement alias prefix (arch §6);
+//     per row, each seeded with the next alias prefix;
 //     REPLACE consumes no prefix.
 //   * A failed PutItem (e.g. a conditional-check failure) propagates as an Error.
 //   * DROP TABLE issues DeleteTable and (unless NOWAIT) waits for the table to
@@ -197,10 +197,10 @@ TEST(WriteExec, DropTableDeleteFailurePropagatesError) {
     EXPECT_TRUE(client.waited_gone().empty());  // no wait after a failed delete
 }
 
-// ---- Vector attribute values (phase 4b, P4b-4) -----------------------------
+// ---- Vector attribute values -----------------------------------------------
 // A vector attribute is written as a bare numeric list [ n, n, ... ], which the
-// existing lee_rhs literal already parses to an L-of-N Value (D-4b-2). No
-// grammar change is required; this pins the round-trip.
+// existing list literal (insert_value, like lee_rhs) already parses to an L-of-N
+// Value. No grammar change is required; this pins the round-trip.
 
 TEST(WriteExec, InsertVectorAttributeRoundTripsToListOfNumbers) {
     ddbsh::test::FakeDDBClient client;

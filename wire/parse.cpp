@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// parse.cpp — AWS JSON 1.0 response parsing (the ddbsh-wire component, P6b).
+// parse.cpp — AWS JSON 1.0 response parsing (the ddbsh-wire component).
 //
 // The inverse of wire/codec.cpp's serialize(): turn a response body into the
 // engine's SDK-free *Out structs, field-identical to the AWS adapter's
@@ -22,12 +22,15 @@
 //     (so the UPDATE/DELETE executors count a ccf instead of aborting), every
 //     other exception to Errc::service_error, message verbatim.
 //
-// request_id is left nullopt on the wire path (D-P6b-2): the (operation, body)
+// request_id is left nullopt on the wire path: the (operation, body)
 // -> body Transport does not surface the x-amzn-RequestId header. This is
-// observable only in the composed transaction-failure message (P6c) and any
-// caller that prints request_id; no golden path exercises the wire client (the
-// goldens run against real DynamoDB via the SDK client), so fidelity is
-// unaffected.
+// observable in every composed failure message that carries a request id
+// ("Transaction failed.", "Update Table failed.", "Error updating TTL.",
+// "Setting PITR failed.") and in any caller that prints request_id. The
+// native goldens run through the SDK
+// client; the browser and Python goldens run through this wire client, and
+// the goldens that print the composed message match its request id with
+// `[A-Z0-9]*`, so an empty id still passes.
 
 #include <charconv>
 #include <cstddef>
@@ -61,10 +64,11 @@ std::unexpected<Error> malformed(const std::string& detail) {
 // implement the FP overloads yet. Use from_chars where the library's
 // feature-test macro reports the FP overloads (__cpp_lib_to_chars is defined
 // only once BOTH integer and FP to/from_chars exist), and otherwise fall back
-// to a classic-locale istringstream (also locale-independent). Both require the
-// entire token to be consumed (strict), so they are behaviorally identical
-// (tenet 4 / portable). Returns nullopt on a malformed/trailing/out-of-range
-// token.
+// to a classic-locale istringstream (also locale-independent). Both reject a
+// token with trailing characters and overflow; they can differ on underflow
+// (libstdc++'s from_chars accepts a subnormal such as 1e-320, which libc++'s
+// istringstream, as in the Emscripten build, rejects). Returns nullopt on a
+// malformed/trailing/out-of-range token.
 std::optional<double> parse_double_token(std::string_view tok) {
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
     double value = 0.0;
@@ -317,7 +321,7 @@ Error error_from_type_document(const JsonValue& root) {
 
     const Errc code = (name == "ConditionalCheckFailedException") ? Errc::conditional_check_failed
                                                                   : Errc::service_error;
-    // request_id is not available from the body alone (D-P6b-2): the wire
+    // request_id is not available from the body alone: the wire
     // Transport returns the body, not the x-amzn-RequestId header.
     return Error{code, std::move(message), name, std::nullopt};
 }
@@ -403,7 +407,7 @@ Result<std::optional<ValueMap>> parse_last_evaluated_key(const JsonValue& root) 
 }  // namespace
 
 std::optional<std::string> error_type_name(const std::string& body) {
-    // Classify a response body for the retry path (HT-1 §4.3) WITHOUT committing
+    // Classify a response body for the retry path WITHOUT committing
     // to a full parse: return the bare exception name iff `body` is a DynamoDB
     // `__type` error document, else nullopt. A success body or a malformed/
     // non-object body yields nullopt (treated as "not a retryable service
@@ -524,14 +528,14 @@ Result<DeleteItemOut> parse_delete_item(const std::string& body) {
 }
 
 // ============================================================================
-// P6c-b: control-plane / backup-restore / transaction / vector parsers.
+// Control-plane / backup-restore / transaction / vector parsers.
 //
 // Each is the field-for-field inverse of the AWS adapter's response assembly
 // (aws/aws_ddb_client.cpp). Report fields are read leniently — a missing or
 // wrong-typed member yields the struct default, exactly as the SDK returns a
 // default-constructed value for an unset field (the adapter reads them with
 // Get*() unconditionally). Enum-valued fields are read as the raw response NAME
-// string the SDK mapper would have produced (§11). Datetimes are epoch-seconds
+// string the SDK mapper would have produced. Datetimes are epoch-seconds
 // JSON numbers formatted via epoch_to_iso8601 to match ToGmtString(ISO_8601).
 // The helpers below reuse the first anonymous namespace's parse_response_object
 // / parse_item / malformed (internal linkage, visible for the rest of the TU).

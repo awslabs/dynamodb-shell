@@ -1,61 +1,56 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// app-core.mjs — the DOM-free logic behind the P6e browser UI (D-P6e-3).
+// app-core.mjs — the DOM-free logic behind the browser UI.
 //
 // Everything in this module is pure JavaScript with no dependency on the DOM,
 // the browser, `localStorage`, or the ddbsh WASM module, so it is unit-testable
 // under Node (see app-core.test.mjs). The thin DOM wiring that consumes it lives
-// in app.js and is covered by the human hand-test.
+// in app.js; it is tested by hand in a browser, and app-core.test.mjs checks
+// parts of its source (the completion-prompt and notice wiring).
 //
 // What lives here:
-//   - buildPrompt:            the shell prompt string (mirrors the CLI prompt).
+//   - buildPrompt:            the shell prompt string.
 //   - buildTranscriptEntries: a RunResult + echoed input -> ordered render blocks.
 //   - parseCredentials / validateCredentials / credentialStatus /
-//     maskAccessKeyId:        short-term credential handling (P9, D-P9-3).
+//     maskAccessKeyId:        short-term credential handling.
 //   - credentialEnvironmentProblem: whether this window may take credentials
 //                             at all (secure context, not framed, not opened
-//                             by another page's script; P10, G1).
+//                             by another page's script).
 //   - createCredentialNotice: holds checked credentials until the user
-//                             accepts the "experimental software" notice
-//                             (P14, B9).
+//                             accepts the "experimental software" notice.
 //   - fileToSubmission:       file text -> one submission (the `-f`/source path).
 //   - createHistory:          the command-history ring (push/cap/dedup/traverse/clear).
 //   - historyRemovedElsewhere: whether a `storage` event means another tab
-//                             deleted the saved history (P10).
+//                             deleted the saved history.
 //   - createRunGuard:         the one-submission-in-flight re-entrancy guard.
 //   - versionLabel:           the header's "version <v>" text, read from the
-//                             engine the page loaded (P10, D-P10-14).
+//                             engine the page loaded.
 //   - busyText / createBusyClock: the header's "running… <N>s" indicator and
-//                             its start/finish announcements (P10, D-P10-16),
-//                             plus its throttled / retrying states
-//                             (setRetrying; P12, D-P12-19).
+//                             its start/finish announcements, plus its
+//                             throttled / retrying states (setRetrying).
 //   - promptEntry / createTranscriptAppender / guardedEventSink /
-//     streamSubmission:       the streaming transcript (P12, D-P12-17): the
+//     streamSubmission:       the streaming transcript: the
 //                             prompt echo first, then each engine text event
 //                             appended as it arrives, then a completion
-//                             prompt (completionPromptText; B10, D-P15-1).
-//   - createTableModel:       the HTML result table's column growth (P12,
-//                             D-P12-25): rows events -> DOM-free plans.
+//                             prompt (completionPromptText).
+//   - createTableModel:       the HTML result table's column growth: rows
+//                             events -> DOM-free plans.
 //   - OUTPUT_CHOICES / JSON_FLAVOR_CHOICES / jsonFlavorApplies /
 //     outputOptions:          the Output and JSON dropdowns -> runStreaming
-//                             options (P12, D-P12-26).
+//                             options.
 //   - THROTTLING_ERROR_CODES / isThrottlingError: which DynamoDB errors count
-//                             as throttling (P12, D-P12-18).
-//
-// No engine logic crosses into JS (tenet 3): the faithful shell text is produced
-// by the engine's Renderer and arrives verbatim in RunResult.segments; this
-// module only arranges, prefixes, and bounds it for presentation.
+//                             as throttling.
 
 /**
  * Build the shell prompt string shown in front of each echoed input line.
  *
- * Mirrors the original ddbsh prompt (architecture reference §4, checklist #11):
- * the region, an optional `(*)` marker when the endpoint is overridden, then
- * `> `. The original reads input a line at a time and shows the same prompt for
- * every line, so there is no distinct continuation prompt; `continuation` is
- * accepted for symmetry with a future distinct-continuation prompt but currently
- * yields the same string, preserving fidelity.
+ * The region, an optional `(*)` marker when the endpoint is overridden, then
+ * `> `. The original ddbsh and the CLI put a space before the marker
+ * (`us-east-1 (*)> `); this prompt does not. The original reads input a line
+ * at a time and shows the same prompt for every line, so there is no distinct
+ * continuation prompt; `continuation` is accepted and yields the same
+ * string.
  *
  * @param {string} region            the active region (e.g. "us-east-1").
  * @param {boolean} endpointOverridden  true when an endpoint override is set.
@@ -77,15 +72,15 @@ export function buildPrompt(region, endpointOverridden, continuation = false) {
  *   1. a `prompt` block: every line of `input` prefixed with `prompt`
  *      (so a multi-line statement reads like it would in the CLI);
  *   2. the result text in EMISSION order: one `stdout` / `stderr` block per
- *      entry of RunResult.segments (P9, D-P9-02-11), so an error between two
- *      results appears between them, as it does in the CLI. A RunResult
- *      without `segments` falls back to a `stdout` block (RunResult.stdout)
- *      followed by a `stderr` block (RunResult.stderr).
+ *      run of adjacent same-stream entries of RunResult.segments, so an error
+ *      between two results appears between them, as it does in the CLI. A
+ *      RunResult without `segments` falls back to a `stdout` block
+ *      (RunResult.stdout) followed by a `stderr` block (RunResult.stderr).
  * Empty strings produce no block (a quiet success appends only the prompt echo;
  * a blank submission appends nothing).
  *
  * The block text is returned raw; the caller MUST insert it via `textContent`
- * (never innerHTML) so item data is never interpreted as HTML (D-P6e-6).
+ * (never innerHTML) so item data is never interpreted as HTML.
  *
  * @param {string} prompt    the prompt string from buildPrompt.
  * @param {string} input     the raw submission text (may be multi-line).
@@ -172,23 +167,23 @@ export function promptEntry(prompt, input) {
     return { text: echoed, kind: "prompt" };
 }
 
-// ---- streaming transcript (P12, D-P12-17) -----------------------------------
+// ---- streaming transcript ---------------------------------------------------
 
 /**
  * Create the appender that writes one submission's transcript as its output
- * arrives (P12, D-P12-17). It is DOM-free: the caller supplies operations on
+ * arrives. It is DOM-free: the caller supplies operations on
  * its own block type (a `<pre>` or `<table>` in the page, a plain object in
  * the tests):
  *
  *   - createBlock(kind): make and attach a new, empty block for "prompt",
  *     "stdout" or "stderr", and return it;
  *   - appendText(block, text): add `text` at the end of `block` (the page
- *     appends a Text node; it never sets innerHTML, D-P6e-6, and never uses
+ *     appends a Text node; it never sets innerHTML and never uses
  *     `textContent +=`, which copies the whole block on every event);
  *   - isAttached(block): false once the block has left the transcript (the
  *     Clear button empties the pane while a submission runs);
  *   - createTable() and applyTablePlan(table, plan): only for the `html`
- *     output (P12, D-P12-25). createTable makes and attaches an empty result
+ *     output. createTable makes and attaches an empty result
  *     table and returns it; applyTablePlan applies one createTableModel plan
  *     to it. Without them, rows events are ignored.
  *
@@ -210,7 +205,7 @@ export function promptEntry(prompt, input) {
  */
 export function createTranscriptAppender({ createBlock, appendText, isAttached, createTable, applyTablePlan }) {
     let current = null; // {kind, block, model?} of the block the next same-kind output joins.
-    let idle = null; // {block, text} of the completion prompt painted last (B10), until anything follows it.
+    let idle = null; // {block, text} of the completion prompt painted last, until anything follows it.
 
     function write(kind, text) {
         if (typeof text !== "string" || text.length === 0) {
@@ -265,7 +260,7 @@ export function createTranscriptAppender({ createBlock, appendText, isAttached, 
         },
 
         /**
-         * Paint the completion prompt that ends a submission (B10, D-P15-1):
+         * Paint the completion prompt that ends a submission:
          * a new "prompt" block holding exactly `text` (for example
          * "us-east-1> ", no newline). It always opens its own block, and the
          * next submission's echo joins it (see prompt). Empty text paints
@@ -301,10 +296,10 @@ export function createTranscriptAppender({ createBlock, appendText, isAttached, 
     };
 }
 
-// ---- result tables (P12, D-P12-25) -------------------------------------------
+// ---- result tables -----------------------------------------------------------
 
 /**
- * The column-growth model of one HTML result table (design §4.7). It turns
+ * The column-growth model of one HTML result table. It turns
  * each `rows` event from runStreaming's `html` output into a plan of DOM
  * changes, which the page applies with createElement and textContent only:
  *
@@ -354,7 +349,7 @@ export function createTableModel() {
     };
 }
 
-// ---- output selection (P12, D-P12-26) ----------------------------------------
+// ---- output selection --------------------------------------------------------
 
 /** The Output dropdown's choices: [value, label], in order. */
 export const OUTPUT_CHOICES = Object.freeze([
@@ -398,7 +393,7 @@ export function outputOptions(output, jsonFlavor) {
 }
 
 /**
- * Wrap a runStreaming event callback so it can never throw (P12, D-P12-17).
+ * Wrap a runStreaming event callback so it can never throw.
  * The callback runs while the engine is on the stack: a JavaScript exception
  * thrown into the WebAssembly frames unwinds them without running any C++
  * cleanup, and one thrown after an Asyncify resume leaves the run's promise
@@ -437,7 +432,7 @@ function errorMessage(e) {
 }
 
 /**
- * The completion prompt's text (B10, D-P15-1): what `nextPrompt` returns, or
+ * The completion prompt's text: what `nextPrompt` returns, or
  * `fallback` when it is missing, throws or returns no string. Never throws.
  *
  * @param {(() => string) | undefined} nextPrompt
@@ -458,18 +453,18 @@ export function completionPromptText(nextPrompt, fallback) {
 
 /**
  * Run one submission through the engine's streaming entry point and write its
- * transcript as the output arrives (P12, D-P12-17):
+ * transcript as the output arrives:
  *   1. the prompt echo, before the engine runs;
  *   2. each `text` event, appended through `appender` while the next request
  *      is in flight;
  *   3. an `internal error: …` block after the run when the event callback
  *      threw (guardedEventSink) or runStreaming itself failed;
- *   4. when `nextPrompt` is given, a completion prompt last, on every path
- *      (B10, D-P15-1). It is read after the run has ended, so it shows the
- *      region a CONNECT in the submission switched to; if `nextPrompt`
- *      throws, the echo's prompt is used.
+ *   4. when `nextPrompt` is given, a completion prompt last, on every path.
+ *      It is read after the run has ended, so it shows the region a
+ *      CONNECT in the submission switched to; if `nextPrompt` throws, the
+ *      echo's prompt is used.
  * The event callback touches only `appender` (the DOM in the page), never the
- * module or the session, which are busy on the stack (D-P6e-2).
+ * module or the session, which are busy on the stack.
  *
  * @param {{session: {runStreaming: Function}, prompt: string, text: string,
  *          appender: ReturnType<typeof createTranscriptAppender>,
@@ -501,7 +496,7 @@ export async function streamSubmission({ session, prompt, text, appender, option
     return result ? { ok: result.ok, status: result.status } : null;
 }
 
-// ---- throttling (P12, D-P12-18) ----------------------------------------------
+// ---- throttling --------------------------------------------------------------
 
 /**
  * The DynamoDB error codes the browser edition treats as throttling. The same
@@ -530,7 +525,7 @@ export function isThrottlingError(code) {
     return typeof code === "string" && THROTTLING_ERROR_CODES.includes(code);
 }
 
-// ---- short-term credentials (P9, D-P9-3 / D-P9-4) --------------------------
+// ---- short-term credentials ------------------------------------------------
 
 
 const LONG_TERM_KEY = /^AKIA/;
@@ -640,7 +635,7 @@ export function parseCredentials(text, nowMs = Date.now()) {
 }
 
 /**
- * Check a credential set against the browser edition's rules (D-P9-3): an
+ * Check a credential set against the browser edition's rules: an
  * `ASIA…` short-term access key id, a secret, a session token, and (when
  * given) an expiration in the future.
  *
@@ -707,7 +702,7 @@ export function credentialStatus(c, nowMs = Date.now()) {
 }
 
 /**
- * Decide whether this window may accept credentials at all (P10, G1). The
+ * Decide whether this window may accept credentials at all. The
  * page refuses them, before anything is pasted, when:
  *   - it is inside a frame (`window.top !== window.self`): the framing page may
  *     overlay or restyle it to capture what is typed (clickjacking). A host
@@ -743,7 +738,7 @@ export function credentialEnvironmentProblem({ secureContext, framed, opened } =
 
 /**
  * The "experimental software" notice between "Use credentials" and the
- * credentials taking effect (P14, B9; D-P14-2 / D-P14-3).
+ * credentials taking effect.
  *
  * Every submission that passes the existing checks (the window environment and
  * parseCredentials) is held here, in memory, and the notice is shown. Only
@@ -821,7 +816,7 @@ export function fileToSubmission(text) {
  *     newest (the live draft).
  *   - list(): a copy of the entries, oldest first (for persistence).
  *   - clear(): drops every entry and resets the recall cursor (the page's
- *     "Clear history" button; P10, D-P10-6).
+ *     "Clear history" button).
  *
  * The caller owns persistence (e.g. localStorage): seed via `entries` and write
  * `list()` back after each push (and remove the stored copy on clear()). This
@@ -901,7 +896,7 @@ export function createHistory({ limit = 500, entries = [] } = {}) {
 
 /**
  * Decide whether a `storage` event means another tab of this page deleted the
- * saved command history (P10): its "Clear history" button removed the key, or
+ * saved command history: its "Clear history" button removed the key, or
  * the origin's whole storage area was cleared (the event's `key` is null then).
  * The tab that receives such an event forgets its in-memory copy too; otherwise
  * its next command would write the deleted statements back. Browsers deliver
@@ -994,7 +989,7 @@ export function createHistoryRecall(history) {
 
 /**
  * Create a single-flight guard so only one submission runs at a time (Asyncify
- * re-entrancy safety, D-P6e-2). `begin()` returns false when a submission is
+ * re-entrancy safety). `begin()` returns false when a submission is
  * already in flight; the caller must pair a successful `begin()` with `end()`.
  */
 export function createRunGuard() {
@@ -1019,15 +1014,15 @@ export function createRunGuard() {
     };
 }
 
-// ---- page header (P10, D-P10-14 / D-P10-16) ---------------------------------
+// ---- page header ------------------------------------------------------------
 
 // The engine's version strings: CMake project(VERSION) allows only numeric
 // components, and ddbsh::version() prints two to four of them ("0.12.1").
 const ENGINE_VERSION = /^[0-9]+(\.[0-9]+){1,3}$/;
 
 /**
- * The version text for the header title, read from the engine the page loaded
- * (D-P10-14): "version 0.12.1", so the title reads "ddbsh (web) version
+ * The version text for the header title, read from the engine the page loaded,
+ * for example "version 0.12.1", so the title reads "ddbsh (web) version
  * 0.12.1". Returns "" (the title stays "ddbsh (web)") when the module has no
  * `version()` export, which happens when a new app.js meets an older
  * ddbsh.wasm during an upload, or when the export throws or returns something
@@ -1058,11 +1053,10 @@ export function elapsedSeconds(startMs, nowMs) {
 }
 
 /**
- * The busy indicator's visible text while a submission runs (D-P10-16):
- * "running… 0s", "running… 1s", … While the transport is retrying (P12,
- * D-P12-19) a suffix names why: "running… 12s · throttled, retrying" or
- * "running… 12s · retrying". The state is in the text, not only the color
- * (WCAG 1.4.1).
+ * The busy indicator's visible text while a submission runs:
+ * "running… 0s", "running… 1s", … While the transport is retrying, a suffix
+ * names why: "running… 12s · throttled, retrying" or "running… 12s · retrying".
+ * The state is in the text, not only the color (WCAG 1.4.1).
  *
  * @param {number} seconds  whole seconds elapsed.
  * @param {"running"|"throttled"|"retrying"} [state]
@@ -1080,8 +1074,8 @@ export function busyText(seconds, state = "running") {
 }
 
 /**
- * What a screen reader hears when the transport starts retrying (P12,
- * D-P12-19). Announced at most once per submission.
+ * What a screen reader hears when the transport starts retrying. Announced at
+ * most once per submission.
  *
  * @param {"throttled"|"retrying"} state
  * @returns {string}
@@ -1091,7 +1085,7 @@ export function busyRetryAnnouncement(state) {
 }
 
 /**
- * What a screen reader hears when a submission finishes (D-P10-16). The start
+ * What a screen reader hears when a submission finishes. The start
  * is announced as "command started"; the seconds are never announced as they
  * count.
  *
@@ -1103,10 +1097,9 @@ export function busyFinishedText(seconds) {
 }
 
 /**
- * Create the clock behind the header's busy indicator (D-P10-16; retry states
- * P12, D-P12-19). It is DOM-free: the caller supplies the clock, the frame
- * scheduler and two output callbacks, so the behavior is unit-testable with a
- * fake clock.
+ * Create the clock behind the header's busy indicator and its retry states.
+ * It is DOM-free: the caller supplies the clock, the frame scheduler and two
+ * output callbacks, so the behavior is unit-testable with a fake clock.
  *
  *   - start(): shows "running… 0s", announces "command started", then checks
  *     the elapsed time on every animation frame and re-renders when the whole
@@ -1122,15 +1115,11 @@ export function busyFinishedText(seconds) {
  *     nothing. The next start() begins in "running" with the retry
  *     announcement re-armed.
  *
- * The four states (D-P12-19): idle (hidden), running, throttled, retrying.
+ * The four states: idle (hidden), running, throttled, retrying.
  * render(text, state) receives the state as well as the text, so the page can
  * set a color and, for "throttled", a pulse; the text names the state too.
  *
- * Why animation frames rather than a one-second timer: in headless Chromium
- * 159 a setTimeout due at a whole second sometimes fired about a second late
- * while a CREATE TABLE waited on DynamoDB, with no long task on the main
- * thread, so the count skipped a second (P10 developer round). A frame
- * callback runs on every frame while the page is visible and costs one
+ * A frame callback runs on every frame while the page is visible and costs one
  * comparison; nothing is rendered between whole seconds. In a hidden tab no
  * frames run and nothing needs drawing; the first frame after the tab shows
  * again renders the true elapsed seconds.

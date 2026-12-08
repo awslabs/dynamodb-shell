@@ -62,7 +62,8 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
     const std::string base_rk = base_rk_list.empty() ? std::string() : base_rk_list[0];
     const Where* where = cmd.where.get();
 
-    // Write template FIRST (first alias prefix), per D-2c-10.
+    // Write template FIRST (first alias prefix), the order in which the
+    // original minted the prefixes.
     SymbolTable write_st(next_prefix());
     DeleteItemIn write_template = make_delete_request(cmd, base_pk, base_rk, write_st);
 
@@ -70,7 +71,7 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
 
     // A WITH RATELIMIT clause meters the read (enumeration) and write buckets
     // (delete.cpp do_query/do_scan + do_delete). Never constructed when
-    // explaining (no service call to meter).
+    // explaining.
     std::optional<RateLimiter> limiter;
     if (!explain && cmd.ratelimit.has_value()) {
         limiter.emplace(cmd.ratelimit->rcu, cmd.ratelimit->wcu);
@@ -134,18 +135,18 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
     BulkWriteOutcome acct{BulkWriteOutcome::Verb::del, 0, 0, 0, std::nullopt};
     const BulkWriteOutcome::Verb verb = BulkWriteOutcome::Verb::del;
 
-    // Timely output (P12, D-P12-11), as the original delete.cpp printed: under
+    // Timely output, as the original delete.cpp printed: under
     // EXPLAIN via SCAN the Scan block is emitted before the first read call and
     // each page's DeleteItem blocks right after that page; with RETURN VALUES
     // each returned item is emitted (a partial BulkWriteOutcome) right after
     // its delete succeeds, and the accounting line comes last. Output emitted
-    // before a later failure stays emitted (D-P12-14).
+    // before a later failure stays emitted.
 
     // EXPLAIN DELETE via QUERY: emit the Query block ONLY and do not run it
     // (delete.cpp do_query guards the loop behind !explaining()). This is the
-    // reproduced asymmetry (§8.3). A sort-key not-equal split (D-P15-8) runs
-    // two Queries, so EXPLAIN prints both Query blocks, lower leg first, and
-    // still no DeleteItem blocks.
+    // reproduced asymmetry. A not-equal on the sort key is split into two
+    // Queries (`<` and `>`), so EXPLAIN prints both Query blocks, lower leg
+    // first, and still no DeleteItem blocks.
     if (explain && read.api == WriteReadApi::query) {
         auto body = client.explain_request(read.query);
         if (!body.has_value()) {
@@ -249,8 +250,8 @@ Result<void> execute_delete(const DeleteCmd& cmd, IDDBClient& client,
                 break;
             }
             // The lower leg of a not-equal split is exhausted: enumerate the
-            // upper leg from its first page, metered like a next page (P15,
-            // D-P15-8). The counts and EXPLAIN blocks continue across legs.
+            // upper leg from its first page, metered like a next page. The
+            // counts continue across legs.
             read.query = std::move(*read.query_upper);
             read.query_upper.reset();
             last_key.reset();

@@ -3,9 +3,8 @@
 //
 // result.hpp — the library's Result<T> alias.
 //
-// D12 (ratified): the engine error model is std::expected<T, Error> (C++23).
-// No tl::expected fallback — the toolchain matrix ships std::expected
-// (gcc >= 12 / clang >= 16 / MSVC 19.3x). See coding-standards.md.
+// The engine error model is std::expected<T, Error> (C++23). There is no
+// tl::expected fallback: the supported toolchains ship std::expected.
 
 #ifndef DDBSH_RESULT_HPP
 #define DDBSH_RESULT_HPP

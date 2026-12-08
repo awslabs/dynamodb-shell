@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // cli_exit_code_test.cpp — the CLI isql-assembly driver (cli/repl.{hpp,cpp}),
-// exercised offline against a FakeDDBClient-backed Session. Closes the carried
-// "isql-assembly lacks a focused subprocess test" debt and pins the mixed-batch
-// exit-code semantics (2h-3).
+// exercised offline against a FakeDDBClient-backed Session. Pins the
+// mixed-batch exit-code semantics.
 //
-// Exit-code contract (matching the original run loop, arch §3): the process
+// Exit-code contract (matching the original run loop): the process
 // exit code is the LAST EXECUTED statement's run() status across the whole
 // source — a later success RESETS an earlier failure to 0. A PARSE error never
 // contributes (the oracle's `retval` is updated only by pCommand->run()). With
@@ -60,7 +59,7 @@ constexpr const char* kOk = "drop table if exists gone;";
 // ---- last-executed-statement semantics (no -e) -----------------------------
 
 TEST(CliExitCode, FailThenSucceedExitsZero) {
-    // A later success resets the earlier failure (the headline 2h-3 case).
+    // A later success resets the earlier failure.
     EXPECT_EQ(run(std::string(kFail) + "\n" + kOk + "\n", /*abort_on_error=*/false), 0);
 }
 
@@ -123,7 +122,7 @@ TEST(CliExitCode, FailInFirstBatchSucceedInSecondExitsZero) {
     EXPECT_EQ(run(source, /*abort_on_error=*/false), 0);
 }
 
-// ---- the sink overload (P9, D-P9-02-11: the browser runScript path) --------
+// ---- the sink overload (the browser runScript path) ------------------------
 // The sink/report_error overload drives the same loop the FD overload does; it
 // is what web/bindings.cpp runScript buffers into ordered segments. Pin that it
 // delivers result fragments and errors in emission order and returns the same

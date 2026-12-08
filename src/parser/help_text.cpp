@@ -1,11 +1,13 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// help_text.cpp — verbatim HELP usage strings (port of parser.y help_command).
+// help_text.cpp — HELP usage strings (port of parser.y help_command).
 //
 // Each string below is the exact concatenation of the original's printf
 // argument(s) for the corresponding HELP form, reproduced byte-for-byte so
-// `help ...;` output matches `ddbsh-old` (tenet 1, D-B). Do NOT reflow or
+// `help ...;` output matches the original ddbsh, except the create-table,
+// alter-table and select texts, which also document composite GSI keys and
+// vector search (tests/golden/families/help.txt). Do NOT reflow or
 // re-indent the string contents: the leading spaces and blank lines are part of
 // the observable output. See src/parser/help_text.hpp.
 

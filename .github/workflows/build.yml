@@ -74,7 +74,7 @@ jobs:
           path: |
                 build/ddbsh
 
-  # The browser edition (P9): built, packaged and checked offline by the
+  # The browser edition: built, packaged and checked offline by the
   # reusable web-bundle.yml, which the site publish (publish-site.yml) also
   # calls, so both build the bundle the same way. The live gates
   # (run-web-smoke, run-web-golden) need credentials and run outside CI.

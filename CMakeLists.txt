@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Top-level CMake for the ddbsh reimplementation (D14).
+# Top-level CMake for the ddbsh reimplementation.
 #
 # Targets from one build:
 #   ddbsh          — the engine library (SDK-free public API; no terminal)
@@ -22,13 +22,13 @@
 # links the engine and the AWS client with no hand-written include/lib wiring.
 #
 # The compiler is NOT hardcoded (choose via CMakePresets or -DCMAKE_CXX_COMPILER).
-# C++23 is required for std::expected (D12).
+# C++23 is required for std::expected.
 #
-# NOTE (2a reorg, P2a-01 D-Q3; 2i oracle retirement): the reimplementation owns
-# the whole tree (include/ src/ cli/ tests/). The original C++11 ddbsh engine —
-# the fidelity oracle and golden-regeneration source — was removed from the
-# working tree during phase 2i and is preserved only in git history under the
-# oracle-archive-v0.8.1 tag. Its golden contract was relocated to
+# NOTE: the reimplementation owns the whole tree.
+# The original C++11 ddbsh engine — the fidelity oracle — is not in the
+# working tree; it is preserved in git history under the v0.8.1 tag
+# (`git show v0.8.1:ddbsh/<path>`) and, as fixed after v0.8.1, at 7dba487,
+# the parent of 34ea30b, which removed it. Its golden contract lives in
 # tests/golden and remains the regression contract, exercised by
 # devtools/run-tests (the standalone tests/golden CMake project) against real
 # DynamoDB.
@@ -36,7 +36,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ddbsh
-        VERSION 0.12.9
+        VERSION 0.12.10
         DESCRIPTION "A DynamoDB interactive shell (reimplementation)"
         HOMEPAGE_URL "https://www.ddbsh.org/"
         LANGUAGES CXX)
@@ -69,7 +69,7 @@ option(DDBSH_WARNINGS_AS_ERRORS "Treat warnings as errors" ON)
 # embed_demo path); the CLI is skipped because it requires the client.
 option(DDBSH_BUILD_AWS "Build the optional AWS-backed client component and the CLI" ON)
 
-# The Emscripten/WASM web target (P6d). OFF by default so the normal Linux CI
+# The Emscripten/WASM web target. OFF by default so the normal Linux CI
 # matrix needs no Emscripten; turned ON only by the `wasm-release` preset (which
 # also sets DDBSH_BUILD_AWS=OFF and DDBSH_BUILD_TESTS=OFF). When ON, it requires
 # the Emscripten toolchain (configure via `emcmake cmake --preset wasm-release`);
@@ -77,7 +77,7 @@ option(DDBSH_BUILD_AWS "Build the optional AWS-backed client component and the C
 # misinvocation fails fast. See web/README.md.
 option(DDBSH_BUILD_WEB "Build the Emscripten/WASM web target" OFF)
 
-# The Python extension module `ddbsh._core` (P13 T3, python/). OFF by default;
+# The Python extension module `ddbsh._core` (python/). OFF by default;
 # the repo-root pyproject.toml turns it ON for scikit-build-core (with
 # DDBSH_BUILD_AWS=OFF, DDBSH_BUILD_TESTS=OFF, BUILD_SHARED_LIBS=OFF), so
 # `pip install .` builds the wheel. It needs Python >= 3.9 and nanobind at
@@ -102,7 +102,7 @@ else()
     endif()
 endif()
 
-# --- Coverage instrumentation (phase 2i, AI-2i-C) ---------------------------
+# --- Coverage instrumentation -----------------------------------------------
 # Opt-in line/branch coverage for a dedicated measurement build. OFF by default
 # so the normal build and the -Werror gate are unaffected. When ON, every one
 # of OUR targets (engine library, cli-core, cli, tests) is instrumented via the
@@ -122,7 +122,7 @@ if(DDBSH_COVERAGE)
     target_link_options(ddbsh_warnings INTERFACE --coverage)
 endif()
 
-# --- flex + bison (reentrant scanner + C++ lalr1.cc parser, D3) -------------
+# --- flex + bison (reentrant scanner + C++ lalr1.cc parser) -----------------
 find_package(BISON 3.7 REQUIRED)
 find_package(FLEX REQUIRED)
 
@@ -134,7 +134,7 @@ BISON_TARGET(ddbsh_parser
              "${GEN_DIR}/grammar.cpp"
              DEFINES_FILE "${GEN_DIR}/grammar.hpp")
 # On Windows the scanner must not include <unistd.h>: win_flex's --wincompat
-# makes the generated file use the MSVC runtime's <io.h> instead (D5). It is a
+# makes the generated file use the MSVC runtime's <io.h> instead. It is a
 # win_flex-only flag, so it is passed only when win_flex is the scanner
 # generator. TODO(portability): the Windows build is exercised only by the
 # Python wheel jobs (.github/workflows/python.yml).
@@ -195,7 +195,7 @@ configure_file(src/version_config.hpp.in
                "${CMAKE_CURRENT_BINARY_DIR}/generated/version_config.hpp" @ONLY)
 
 # PUBLIC include uses BUILD_INTERFACE / INSTALL_INTERFACE so the target is
-# installable + exportable (find_package(ddbsh), D6): build consumers see the
+# installable + exportable (find_package(ddbsh)): build consumers see the
 # source include/, installed consumers see <prefix>/include.
 target_include_directories(ddbsh
     PUBLIC  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -222,17 +222,18 @@ set_source_files_properties(
     "${GEN_DIR}/grammar.cpp" "${GEN_DIR}/lexer.cpp"
     PROPERTIES COMPILE_OPTIONS "${DDBSH_GENERATED_NO_WERROR}")
 
-# --- ddbsh-wire: SDK-free AWS JSON 1.0 codec (ddbsh::wire, P6 / D-P6-13) ------
+# --- ddbsh-wire: SDK-free AWS JSON 1.0 codec (ddbsh::wire) ------------------
 # The JSON-string transport counterpart to ddbsh-aws (the AWS SDK transport):
-# serialize(request) -> (operation, AWS-JSON-1.0 body), and — in a later P6
-# sub-phase — parse(response) over the engine's SDK-free request/response
-# structs. It is portable, SDK-free, and terminal-free, built on ALL platforms
-# so its host unit tests run in the normal CI matrix independent of the
+# serialize(request) -> (operation, AWS-JSON-1.0 body), and parse(response),
+# over the engine's SDK-free request/response structs. It is portable,
+# SDK-free, and terminal-free, built on ALL platforms so its host unit tests
+# run in the normal CI matrix independent of the
 # Emscripten target. The browser (Emscripten, DDBSH_BUILD_AWS=OFF) build links
-# this and NOT ddbsh-aws. It PUBLIC-links the engine purely for its SDK-free
-# public headers (the request structs); it uses no engine runtime symbols, and
-# it never pulls the AWS SDK (an engine_boundary_check-style invariant: nothing
-# under include/ddbsh/wire/ includes <aws/...>).
+# this and NOT ddbsh-aws. It PUBLIC-links the engine for its SDK-free public
+# headers (the request structs) and two of its functions (append_json_string,
+# is_throttling_error), and it never pulls the AWS SDK (an
+# engine_boundary_check-style invariant: nothing under include/ddbsh/wire/
+# includes <aws/...>).
 add_library(ddbsh-wire wire/codec.cpp wire/parse.cpp wire/json_reader.cpp wire/datetime.cpp wire/wire_client.cpp)
 add_library(ddbsh::wire ALIAS ddbsh-wire)
 # EXPORT_NAME `wire` so the INSTALLED imported target is `ddbsh::wire`, matching
@@ -256,10 +257,10 @@ target_link_libraries(ddbsh-wire
 # --- CLI driver core (terminal-free, engine-only) ----------------------------
 # The terminal-free CLI driver (isql batch assembly + execute/exit loop) lives
 # in its own static lib so it can be linked by BOTH the CLI binary and the
-# native unit tests (the tests drive it offline against a FakeDDBClient-backed
-# Session, closing the carried isql-assembly test gap, 2h-3). It depends only on
-# the engine library — no readline, no AWS SDK — so the library/CLI boundary and
-# the no-terminal-dependency invariant hold (tenet 3 / D6). It is built
+# native unit tests (the tests drive its isql batch assembly offline against a
+# FakeDDBClient-backed Session). It depends only on the engine library — no
+# readline, no AWS SDK — so the library/CLI boundary and the
+# no-terminal-dependency invariant hold. It is built
 # unconditionally (the unit tests link it even when DDBSH_BUILD_AWS is OFF).
 add_library(ddbsh-cli-core STATIC cli/repl.cpp)
 target_include_directories(ddbsh-cli-core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/cli")
@@ -267,7 +268,7 @@ target_link_libraries(ddbsh-cli-core PUBLIC ddbsh::ddbsh PRIVATE ddbsh_warnings)
 
 # --- Optional AWS-backed client component (ddbsh::aws) + the CLI --------------
 # ddbsh-aws is the single, shared AWS translation used by BOTH the CLI and
-# external embedders (D1/D2). It sits on top of the SDK-free engine and pulls
+# external embedders. It sits on top of the SDK-free engine and pulls
 # the AWS SDK; the CLI links it rather than carrying its own copy of the
 # adapter. Built only when DDBSH_BUILD_AWS is ON (the CLI needs the client, so
 # OFF also skips the CLI — an engine-only build/install needs no AWS SDK).
@@ -279,7 +280,7 @@ if(DDBSH_BUILD_AWS)
     # target (alias ddbsh::aws, file libddbsh-aws). PUBLIC-links the engine and
     # the AWS SDK because the public header include/ddbsh/aws/aws_ddb_client.hpp
     # inherits ddbsh::IDDBClient and includes <aws/dynamodb/DynamoDBClient.h> —
-    # a consumer compiling against it needs both on the usage interface (D1).
+    # a consumer compiling against it needs both on the usage interface.
     #
     # STATIC (not BUILD_SHARED_LIBS-following, a deliberate implementation
     # decision): the AWS SDK for C++ is distributed/built as STATIC archives in
@@ -314,7 +315,7 @@ if(DDBSH_BUILD_AWS)
 
     # Target name `ddbsh-cli` is distinct from the `ddbsh` library target; the
     # OUTPUT_NAME makes the installed executable `ddbsh` (the shipping binary
-    # name, human decision 2026-10-14). No file collision: the library file is
+    # name). No file collision: the library file is
     # `libddbsh.{so,a}`, the executable is `ddbsh`. The CLI links ddbsh::aws and
     # inherits the AWS SDK transitively (PUBLIC), so it no longer names the SDK
     # link libraries or the adapter source directly.
@@ -325,7 +326,7 @@ if(DDBSH_BUILD_AWS)
         PRIVATE ddbsh::ddbsh ddbsh::aws ddbsh-cli-core ddbsh_warnings readline)
 endif()
 
-# --- Emscripten/WASM web target (P6d) ----------------------------------------
+# --- Emscripten/WASM web target ---------------------------------------------
 # The browser build: engine + wire + cli-core linked into a WASM module with an
 # embind surface and the Asyncify transport. Opt-in (DDBSH_BUILD_WEB, default
 # OFF) and Emscripten-only. It needs the SDK-free libraries only — never
@@ -335,7 +336,7 @@ if(DDBSH_BUILD_WEB)
     add_subdirectory(web)
 endif()
 
-# --- Python extension module (P13 T3) ----------------------------------------
+# --- Python extension module ------------------------------------------------
 # The SDK-free engine + ddbsh-wire + cli-core behind nanobind, driven by a
 # Python transport (botocore SigV4 + raw HTTP). See python/CMakeLists.txt.
 if(DDBSH_BUILD_PYTHON)
@@ -413,12 +414,12 @@ if(DDBSH_BUILD_TESTS)
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/boundary_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
-    # --- ddbsh-wire EXPLAIN-vs-wire differential gate (P6a, P6-02 §9.1) ------
+    # --- ddbsh-wire EXPLAIN-vs-wire differential gate -----------------------
     # The SDK-free ddbsh::wire serializer becomes a production codec the live
-    # browser transport depends on, so every byte it emits must match the AWS
-    # SDK. This test asserts serialize(in).body == AwsDDBClient::explain_request
-    # (in) (the raw SDK SerializePayload bytes) for a corpus covering every
-    # field and AttributeValue type of the data-plane ops. It needs the SDK
+    # browser transport depends on. This test asserts
+    # serialize(in).body == AwsDDBClient::explain_request(in) (the raw SDK
+    # SerializePayload bytes) for most of a corpus covering every AttributeValue type
+    # and most fields of the data-plane ops. It needs the SDK
     # (ddbsh::aws), so it is built only with DDBSH_BUILD_AWS; it makes no network
     # call (serialization is offline). It provides its own main() to wrap the
     # whole process in one AwsApiGuard, so it links GTest::gtest (not
@@ -433,7 +434,7 @@ if(DDBSH_BUILD_TESTS)
         add_test(NAME ddbsh_wire_serialize_diff COMMAND ddbsh-wire-diff-tests)
         add_dependencies(ddbsh-tests ddbsh-wire-diff-tests)
 
-        # P8 (D-P8-1/5): the AWS-adapter profile `ca_bundle` reader
+        # The AWS-adapter profile `ca_bundle` reader
         # (ddbsh::aws::profile_ca_bundle) read offline against a temp AWS config
         # file. It needs the SDK (ddbsh::aws) and the SDK config cache, so it is
         # built only with DDBSH_BUILD_AWS. It provides its own main() to point
@@ -449,7 +450,7 @@ if(DDBSH_BUILD_TESTS)
         add_test(NAME ddbsh_aws_profile_ca_bundle COMMAND ddbsh-aws-profile-ca-bundle-tests)
         add_dependencies(ddbsh-tests ddbsh-aws-profile-ca-bundle-tests)
 
-        # P12 (D-P12-18, test 6): the AWS SDK retry decorator
+        # The AWS SDK retry decorator
         # (aws/retry_observer_strategy.*) against a fake inner strategy, and
         # AwsDDBClient wiring it in rebuild(), driven against a refused
         # loopback port with dummy credentials. Offline: nothing leaves the
@@ -465,21 +466,21 @@ if(DDBSH_BUILD_TESTS)
         add_dependencies(ddbsh-tests ddbsh-aws-retry-observer-tests)
     endif()
 
-    # D19 (P4d): the embedding API's own misuse messages must never appear in a
-    # golden .exp — the CLI does not drive those paths, so the 705/705 CLI
-    # fidelity contract stays intact. This gate makes that guarantee mechanical.
+    # The embedding API's own misuse messages must never appear in a golden
+    # .exp — the CLI does not drive those paths, so the CLI fidelity contract
+    # stays intact.
     add_test(NAME golden_absence_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden_absence_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
-    # P11 F1: the Node that devtools/vendor-aws-sdk-js and devtools/lib-web.sh
+    # The Node that devtools/vendor-aws-sdk-js and devtools/lib-web.sh
     # pick (web_select_node): a Node 20+ on PATH wins over emsdk's bundled
     # Node. Offline: stubs stand in for Node, npm and emcmake.
     add_test(NAME web_node_selection_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_node_selection_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
-    # OFFLINE embedding sample (D29): built in-tree against the SDK-free engine
+    # OFFLINE embedding sample: built in-tree against the SDK-free engine
     # and run as a default-on, credential-less CTest. It drives the embedding
     # API (ddbsh::Connection) over the in-memory ddbsh::testing::MemoryClient,
     # so it compiles + runs anywhere with no AWS SDK and no credentials,
@@ -495,8 +496,8 @@ if(DDBSH_BUILD_TESTS)
     # default-on CTest runs rather than reporting "Not Run".
     add_dependencies(ddbsh-tests ddbshlib_inmemory_sample)
 
-    # Phase-5 FEATURE sample (D9): a worked, heavily-commented tour of the P5
-    # embedding surface — prepared statements + re-exec, typed set/binary bind,
+    # FEATURE sample: a worked, heavily-commented tour of the embedding
+    # surface — prepared statements + re-exec, typed set/binary bind,
     # lazy streaming (small page size), and transactions — driven offline over
     # the in-memory ddbsh::testing::MemoryClient. Built in-tree against the
     # SDK-free engine and run as a default-on, credential-less CTest, exactly
@@ -509,7 +510,7 @@ if(DDBSH_BUILD_TESTS)
     add_test(NAME ddbshlib_features_sample COMMAND ddbshlib_features_sample)
     add_dependencies(ddbsh-tests ddbshlib_features_sample)
 
-    # LIVE embedding sample (D28): built in-tree against ddbsh::aws and run
+    # LIVE embedding sample: built in-tree against ddbsh::aws and run
     # against REAL DynamoDB (us-east-1) via the standard ~/.aws chain. OFF by
     # default because it needs credentials and SPENDS (it creates+drops a real
     # on-demand table). Requires DDBSH_BUILD_AWS. Enable with
@@ -524,10 +525,10 @@ if(DDBSH_BUILD_TESTS)
         target_link_libraries(ddbshlib_sample PRIVATE ddbsh::aws ddbsh_warnings)
         add_test(NAME ddbshlib_sample COMMAND ddbshlib_sample)
 
-        # Real-DynamoDB functional tests of the embedding API (acceptance
-        # criterion 1). A separate GoogleTest binary linking ddbsh::aws — it
-        # SPENDS (creates/drops a real table), so it is gated the same way as
-        # the live sample and is never part of the default offline suite.
+        # Real-DynamoDB functional tests of the embedding API. A separate
+        # GoogleTest binary linking ddbsh::aws — it SPENDS (creates/drops a
+        # real table), so it is gated the same way as the live sample and is
+        # never part of the default offline suite.
         add_executable(ddbsh-live-tests tests/connection_live_test.cpp)
         target_include_directories(ddbsh-live-tests
             PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -537,7 +538,7 @@ if(DDBSH_BUILD_TESTS)
     endif()
 endif()
 
-# --- Install + find_package(ddbsh) package (D6) ------------------------------
+# --- Install + find_package(ddbsh) package ----------------------------------
 # Ship a real CMake package so an external consumer links the engine (and,
 # optionally, the AWS client) via find_package(ddbsh) with no hand-written
 # include/lib wiring. Two export sets under lib/cmake/ddbsh:

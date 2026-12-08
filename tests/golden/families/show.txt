@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # show.txt — golden-parity family for CONNECT, SHOW CREATE TABLE, SHOW LIMITS,
-# and SHOW VERSION (phase 2i, AI-2i-B / AI-2i-D; consolidated into the single
-# golden tree in phase 2j, AI-2j-5).
+# SHOW VERSION and SHOW CONNECTION.
 #
-# All three were "native only" in the command-coverage matrix (design doc
-# 2026-10-21-P2i-01, AI-2i-A). Expected outputs recorded from the original
-# ddbsh (production `ddbsh-old` oracle, D-2i-2) where a byte-exact golden is
-# stable; SHOW LIMITS uses a structural regex (see below).
+# Expected outputs recorded from the original ddbsh (a build of the C++11
+# program) where a byte-exact golden is stable; SHOW VERSION, SHOW LIMITS and
+# SHOW CONNECTION (which the original lacks) use structural regexes (see
+# below).
 #
 #   iconnect   — CONNECT "<region>": reconnects the client and prints the
 #                CONNECT status token. Deterministic (no live resource).
@@ -20,35 +19,35 @@
 #                capacity maxima plus the account's provisioned totals. Those
 #                numbers are account-specific and can drift (e.g. a concurrent
 #                provisioned table changes the totals), so a byte-exact oracle
-#                golden is not stable. Per the design's normalization directive,
-#                SHOW LIMITS is covered with a PASS_REGULAR_EXPRESSION asserting
-#                the report STRUCTURE (the fixed labels and the numeric fields),
-#                independent of the specific limit values.
+#                golden is not stable. SHOW LIMITS is therefore covered with a
+#                PASS_REGULAR_EXPRESSION asserting the report STRUCTURE (the
+#                fixed labels and the numeric fields), independent of the
+#                specific limit values.
 #
 # WARNING: isct creates and drops a REAL DynamoDB table (ddbsh_sct) per run.
 #
 # SHOW VERSION is a DELIBERATE, EXPECTED divergence from the oracle: the oracle
 # prints its own version ("ddbsh - version 0.8.1") and the reimplementation
-# prints ITS version ("ddbsh - version 0.9.x"). A byte-exact golden recorded
-# from the oracle could never match by design (design doc D-2i-3, SHOW VERSION
-# resolution #3). SHOW VERSION is therefore covered version-agnostically: the
-# test asserts the OUTPUT FORMAT (the fixed "ddbsh - version " prefix followed
-# by a dotted numeric version) via a PASS_REGULAR_EXPRESSION, independent of the
-# specific version number (arch §10: the version string drops trailing .0
-# segments).
+# prints ITS own, later version. A byte-exact golden recorded from the oracle
+# could never match by design. SHOW VERSION is therefore covered
+# version-agnostically: the test asserts the OUTPUT FORMAT (the fixed
+# "ddbsh - version " prefix followed by a dotted numeric version) via a
+# PASS_REGULAR_EXPRESSION, independent of the specific version number (the
+# version string drops trailing zero patch and tweak segments).
 
 add_test(NAME ishow-version COMMAND ddbshtest -q -c "show version")
 set_property(TEST ishow-version PROPERTY PASS_REGULAR_EXPRESSION "ddbsh - version [0-9]+\\.[0-9]+(\\.[0-9]+)*")
 
-# SHOW CONNECTION (phase 6f, D-P6f-9) is an additive extension with no oracle
-# counterpart, and its output carries the running version plus the backend
-# binding, so — like SHOW VERSION and SHOW LIMITS — it is covered
+# SHOW CONNECTION is an additive extension with no oracle counterpart, and its
+# output carries the running version plus the backend binding, so — like SHOW
+# VERSION and SHOW LIMITS — it is covered
 # version-agnostically with a PASS_REGULAR_EXPRESSION asserting the report
 # STRUCTURE. Driven through the CLI (ddbshtest), the client is AwsDDBClient, so
 # the Backend line reports the direct AWS SDK binding. Region/Endpoint come from
 # the standard AWS resolution chain, so they are matched loosely. The Backend
 # pattern is DDBSH_GOLDEN_BACKEND_REGEX (tests/golden/CMakeLists.txt): the native
-# default, or the browser edition's descriptor under devtools/run-web-golden.
+# default, or the browser edition's descriptor under devtools/run-web-golden, or
+# the Python package's under devtools/run-python-golden.
 add_test(NAME ishow-connection COMMAND ddbshtest -q -c "show connection")
 set_property(TEST ishow-connection PROPERTY PASS_REGULAR_EXPRESSION
     "ddbsh - version [0-9]+\\.[0-9]+(\\.[0-9]+)*\nRegion: .*\nEndpoint: .*\n${DDBSH_GOLDEN_BACKEND_REGEX}")

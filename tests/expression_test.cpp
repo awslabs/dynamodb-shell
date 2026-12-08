@@ -1,12 +1,10 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// expression_test.cpp — unit tests for the SDK-free expression engine (W3
-// part 1): the deterministic alias prefix, the symbol table, the logical
-// expression tree's serialization, and the Where capability probes that drive
-// the GetItem/Query/Scan decision (arch §6, §8). These are fully offline and
-// deterministic — the richest fidelity signal before the SELECT grammar and
-// planner land (W3 part 2 / W4).
+// expression_test.cpp — unit tests for the SDK-free expression engine: the
+// deterministic alias prefix, the symbol table, the logical expression tree's
+// serialization, and the Where capability probes that drive the
+// GetItem/Query/Scan decision. These are fully offline and deterministic.
 
 #include <gtest/gtest.h>
 
@@ -43,7 +41,7 @@ Value str(const std::string& s) {
 
 }  // namespace
 
-// ---- prefix generator (arch §14 item 1) ------------------------------------
+// ---- prefix generator -------------------------------------------------------
 
 TEST(Prefix, MatchesOriginalBase52Sequence) {
     EXPECT_EQ(unique_prefix(0), "aaa");
@@ -136,17 +134,16 @@ TEST(BeginsWith, SerializesWithFunctionForm) {
     EXPECT_EQ(bw.serialize(&st), "begins_with(#aaaa1, :vaaa1)");
 }
 
-// ---- attribute_type: N/S/B type-token rendering (B22) ----------------------
+// ---- attribute_type: N/S/B type-token rendering ----------------------------
 
 // attribute_type(path, type) renders as attribute_type(#a, :v) where :v is a
 // STRING value carrying the DynamoDB scalar-type token "N"/"S"/"B" (the grammar
-// maps NUMBER/STRING/BINARY to these tokens; arch §6). This mirrors the
+// maps NUMBER/STRING/BINARY to these tokens). This mirrors the
 // original CLogicalAttributeType, which built the value via
 // `av.SetS(ScalarAttributeTypeMapper::GetNameForScalarAttributeType(...))`.
 // Golden isel-9..63 pin the N and S forms at the EXPLAIN level; the BINARY ("B")
 // branch is exercised by NO golden, so this case pins all three at the
-// expression level — including the EAV value content (type S, token text) — to
-// close the B22 verify-then-pin item.
+// expression level, including the EAV value content (type S, token text).
 TEST(AttributeType, RendersScalarTypeTokenAsStringValue) {
     for (const std::string& tok : {std::string("N"), std::string("S"), std::string("B")}) {
         SymbolTable st("aaa");
@@ -160,14 +157,14 @@ TEST(AttributeType, RendersScalarTypeTokenAsStringValue) {
     }
 }
 
-// ---- serialize_attribute: the null-symbol-table literal serialize path (B21) -
+// ---- serialize_attribute: the null-symbol-table literal serialize path -----
 
 // The ported LogicalExpression::serialize() accepts a null SymbolTable*, in
 // which case right-hand Values serialize LITERALLY via serialize_attribute()
 // (mirroring the original's AttributeValue::SerializeAttribute(), newlines
-// stripped — arch §6/§10). VERIFIED (by inspection of every planner/executor
+// stripped). VERIFIED (by inspection of every planner/executor
 // serializer call site — select_planner.cpp, write_common.hpp,
-// update_executor.cpp, delete_executor.cpp, transact_build.cpp): no in-scope
+// update_executor.cpp, delete_executor.cpp, transact_build.cpp): no
 // command execution path ever passes a null symbol table, so this branch is
 // unreachable in production. It is retained only for faithfulness of the ported
 // base class (whose serialize() signature accepts a null table). These cases
@@ -202,8 +199,9 @@ TEST(Where, FullKeyEqualityIsGetItem) {
     // pk = 1 AND rk = 2  ->  GetItem. The planner probes can_getitem() FIRST,
     // so plan_query() is never consulted for a full key; the original encoded
     // that ordering with assert(!can_getitem) inside can_query_table. We drop
-    // the assert (D12), so plan_query() also succeeds here — GetItem precedence
-    // is a planner-ordering contract, not mutual exclusion.
+    // the assert (the engine never asserts on a user path), so plan_query()
+    // also succeeds here — GetItem precedence is a planner-ordering contract,
+    // not mutual exclusion.
     auto tree = LogicalAnd::make_and(eq("pk", "=", num("1")), eq("rk", "=", num("2")));
     Where w(std::move(tree));
     EXPECT_TRUE(w.can_getitem({"pk"}, {"rk"}));
@@ -224,8 +222,9 @@ TEST(Where, HashEqualityPlusRangePredicateIsQueryNotGetItem) {
 }
 
 TEST(Where, RangeNotEqualOnKeySplitsIntoTwoQueries) {
-    // pk = 1 AND rk != 5  ->  two Queries, rk < 5 then rk > 5 (P15, D-P15-8
-    // Rule 2; v0.8.1 planned a Scan, because a not-equal is not key-legal).
+    // pk = 1 AND rk != 5  ->  two Queries, rk < 5 then rk > 5 (v0.8.1 planned
+    // a Scan for != and put <> into the key condition, which DynamoDB
+    // rejects).
     for (const char* op : {"!=", "<>"}) {
         SCOPED_TRACE(op);
         auto tree = LogicalAnd::make_and(eq("pk", "=", num("1")), eq("rk", op, num("5")));
@@ -246,7 +245,7 @@ TEST(Where, RangeNotEqualOnKeySplitsIntoTwoQueries) {
     }
 }
 
-// ---- `<>` and `!=` are one operator (P15, D-P15-8 Rule 1) ---------------------
+// ---- `<>` and `!=` are one operator -------------------------------------------
 
 TEST(NotEqual, MeaningIsIndependentOfSpelling) {
     LogicalComparison eq_op("a", "=", num("1"));
@@ -282,7 +281,7 @@ TEST(NotEqual, FiltersKeepTheTypedSpelling) {
 }
 
 TEST(NotEqual, LtGtOnSortKeyIsNotAKeyConditionUnsplit) {
-    // B6: v0.8.1 treated `rk <> 5` as query-safe and put it in the key
+    // v0.8.1 treated `rk <> 5` as query-safe and put it in the key
     // condition. Now it is safe only as the split attribute.
     auto tree = LogicalAnd::make_and(eq("pk", "=", num("1")), eq("rk", "<>", num("5")));
     const std::vector<std::string> pk{"pk"};
@@ -436,7 +435,7 @@ TEST(NotEqual, SplitKeepsNonKeyPredicatesInTheFilter) {
 
 TEST(NotEqual, ConditionCheckKeepsANotEqualKeyLeafInBothSpellings) {
     // UPDATE ... WHERE pk = 1 AND rk = 2 AND rk <> 2: the not-equal stays in
-    // the condition, as `rk != 2` always did (site 9).
+    // the condition, as `rk != 2` always did.
     {
         SymbolTable st("aaa");
         Where w(LogicalAnd::make_and(

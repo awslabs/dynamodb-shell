@@ -6,9 +6,9 @@
 // PRIVATE engine header (not installed). SDK-free port of the original
 // expressions/symbol_table.hpp (CSymbolTable). Generates `#a<prefix><n>`
 // attribute-name aliases and `:v<prefix><n>` value aliases, 1-based, where
-// `<prefix>` is the per-statement base-52 prefix (see prefix.hpp). The exact
-// alias scheme is a fidelity contract (arch §6, §14 item 1) — EXPLAIN output
-// is byte-compared against the original.
+// `<prefix>` is the base-52 prefix (see prefix.hpp). The exact
+// alias scheme is a fidelity contract — EXPLAIN output
+// is byte-compared against the golden files.
 //
 // Fidelity rules preserved from the original:
 //   * Attribute names DEDUPE by real name (a repeated attribute reuses its
@@ -21,7 +21,7 @@
 //     ExpressionAttributeValues. Both are std::map (ordered by token), so the
 //     Renderer emits them in the same sorted order the SDK's std::map did.
 //
-// D11: SDK-free — values are carried as ddbsh::Value, not Aws:: types.
+// SDK-free: values are carried as ddbsh::Value, not Aws:: types.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_SYMBOL_TABLE_HPP
 #define DDBSH_SRC_EXPRESSIONS_SYMBOL_TABLE_HPP
@@ -36,7 +36,7 @@ namespace ddbsh::engine {
 
 class SymbolTable {
 public:
-    /// @param prefix the per-statement base-52 prefix (from unique_prefix()).
+    /// @param prefix the base-52 prefix (from unique_prefix()).
     explicit SymbolTable(std::string prefix) : prefix_(std::move(prefix)) {}
 
     /// Add an attribute path, returning its token form. A dotted path is split

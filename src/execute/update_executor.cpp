@@ -110,7 +110,7 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
     const std::string base_rk = base_rk_list.empty() ? std::string() : base_rk_list[0];
     const Where* where = cmd.where.get();
 
-    // Write template FIRST (consumes the first alias prefix), per D-2c-10.
+    // Write template FIRST (consumes the first alias prefix), as in the original.
     SymbolTable write_st(next_prefix());
     UpdateItemIn write_template = make_update_request(cmd, base_pk, base_rk, write_st);
 
@@ -120,7 +120,7 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
 
     // A WITH RATELIMIT clause meters the read (enumeration) and write buckets
     // (update.cpp do_query/do_scan + do_update). Never constructed when
-    // explaining (EXPLAIN makes no service call, so there is nothing to meter).
+    // explaining.
     std::optional<RateLimiter> limiter;
     if (!explain && cmd.ratelimit.has_value()) {
         limiter.emplace(cmd.ratelimit->rcu, cmd.ratelimit->wcu);
@@ -182,7 +182,7 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
             where != nullptr ? where->plan_query(idx->pk, idx->rk, &idx->key_types) : std::nullopt;
     }
 
-    // Enumeration read SymbolTable from the NEXT prefix (D-2c-10).
+    // Enumeration read SymbolTable from the NEXT prefix.
     SymbolTable read_st(next_prefix());
     WriteReadPlan read = build_write_read(cmd.table, cmd.index, where, qplan, base_pk, base_rk,
                                           cmd.ratelimit.has_value(), read_st);
@@ -192,14 +192,15 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
     // Paginate the enumeration; for each returned item issue (or serialize) a
     // per-item UpdateItem. EXPLAIN UPDATE runs the read on BOTH query and scan
     // paths and emits the read block per page then the per-item write blocks
-    // (§8.2). Non-explain issues the writes and counts read/modified/ccf.
+    // (the original's behavior). Non-explain issues the writes and counts
+    // read/modified/ccf.
     //
-    // Timely output (P12, D-P12-11), as the original update.cpp printed: under
+    // Timely output, as the original update.cpp printed: under
     // EXPLAIN each page's read block is emitted before its read call and that
     // page's write blocks right after it; with RETURN VALUES each returned item
     // is emitted (a partial BulkWriteOutcome) right after its write succeeds,
     // and the accounting line comes last. Output emitted before a later
-    // failure stays emitted (D-P12-14).
+    // failure stays emitted.
     std::optional<ValueMap> start_key;
     for (;;) {
         std::vector<ItemRow> items;
@@ -289,8 +290,8 @@ Result<void> execute_update(const UpdateCmd& cmd, IDDBClient& client,
                 break;
             }
             // The lower leg of a not-equal split is exhausted: enumerate the
-            // upper leg from its first page, metered like a next page (P15,
-            // D-P15-8). The counts and EXPLAIN blocks continue across legs.
+            // upper leg from its first page, metered like a next page. The
+            // counts and EXPLAIN blocks continue across legs.
             read.query = std::move(*read.query_upper);
             read.query_upper.reset();
             last_key.reset();

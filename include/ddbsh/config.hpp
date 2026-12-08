@@ -3,8 +3,8 @@
 //
 // config.hpp — session configuration (SDK-free).
 //
-// Replaces the original CDDBSh singleton's process-global region/endpoint
-// (T1). Constructed by the embedder and handed to a Session; no globals.
+// Replaces the original CDDBSh singleton's process-global region/endpoint.
+// Constructed by the embedder and handed to a Session; no globals.
 
 #ifndef DDBSH_CONFIG_HPP
 #define DDBSH_CONFIG_HPP

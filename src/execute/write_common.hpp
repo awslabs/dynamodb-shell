@@ -8,18 +8,18 @@
 //   * the SymbolTable -> seam flatten helpers (names/values/key), identical to
 //     the ones the SELECT planner uses;
 //   * the bulk-enumeration read request builder (the Query/Scan that lists the
-//     base-table keys of the items to mutate), a faithful port of the original
+//     base-table keys of the items to mutate), a port of the original
 //     CSelectHelper::setup(table,index,where,ratelimit) + query_request /
 //     scan_request path (select_helper.cpp): the ProjectionExpression is the
 //     BASE-TABLE key (pk, and rk if present) so the per-item write can address
-//     the base table even when the read runs on an index (D-2c-9); the key
+//     the base table even when the read runs on an index; the key
 //     condition / filter is evaluated against the INDEX key schema when an index
 //     is targeted and the base-table schema otherwise; ConsistentRead is false;
-//     ReturnConsumedCapacity is TOTAL iff a ratelimit is present (D-2c-14).
+//     ReturnConsumedCapacity is TOTAL iff a ratelimit is present.
 //
 // The enumeration read's SymbolTable is minted from the read prefix, which the
-// executor obtains AFTER the write-request prefix (D-2c-10, the hard
-// byte-fidelity ordering pinned by iut-3 / iut-25).
+// executor obtains AFTER the write-request prefix (the hard byte-fidelity
+// ordering pinned by iut-3 / iut-25).
 
 #ifndef DDBSH_SRC_EXECUTE_WRITE_COMMON_HPP
 #define DDBSH_SRC_EXECUTE_WRITE_COMMON_HPP
@@ -63,7 +63,7 @@ enum class WriteReadApi { query, scan };
 struct WriteReadPlan {
     WriteReadApi api = WriteReadApi::scan;
     QueryIn query;
-    /// The upper leg of a not-equal split (P15, D-P15-8): enumerated after
+    /// The upper leg of a not-equal split: enumerated after
     /// `query` (the lower leg) is exhausted. Unset otherwise.
     std::optional<QueryIn> query_upper;
     ScanIn scan;
@@ -114,7 +114,7 @@ inline std::string project_base_keys(const std::string& base_pk, const std::stri
 /// evaluated against — the index schema when an index is targeted, base
 /// otherwise) selects Query; its absence selects Scan. `base_pk/base_rk` is the
 /// base-table key used for the projection so the per-item write can address the
-/// base table even when the read runs on an index (D-2c-9). `st` is the read
+/// base table even when the read runs on an index. `st` is the read
 /// SymbolTable (minted from the read prefix). The minting order — projection,
 /// then key condition, then filter — matches the original exactly
 /// (byte-fidelity, iut-3 / iut-25).

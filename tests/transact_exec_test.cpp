@@ -1,11 +1,11 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// transact_exec_test.cpp — 2d transaction tests (parse + execute, offline).
+// transact_exec_test.cpp — transaction tests (parse + execute, offline).
 //
 // Exercises the transaction family through the public Session API + the
 // FakeDDBClient:
-//   * the parse crux (D-2d-1): one parse_next() consumes a whole
+//   * the transaction parse: one parse_next() consumes a whole
 //     begin;...;(commit|rollback) and yields ONE TransactCmd; `begin; commit;`
 //     and a mixed read/write body are syntax errors; `begin; rollback;` is the
 //     empty transaction.
@@ -85,7 +85,7 @@ struct RecordingSink : ddbsh::OutcomeSink {
     void emit(const ExecOutcome& fragment) override { fragments.push_back(fragment); }
 };
 
-// ---- Parse crux (D-2d-1) ---------------------------------------------------
+// ---- Transaction parse ------------------------------------------------------
 
 TEST(TransactParse, OneParseConsumesWholeTransaction) {
     ddbsh::test::FakeDDBClient client;
@@ -102,7 +102,7 @@ TEST(TransactParse, OneParseConsumesWholeTransaction) {
 TEST(TransactParse, BatchHasExactlyOneStatement) {
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
-    // Three semicolons inside, but ONE statement out (the crux).
+    // Three semicolons inside, but ONE statement out.
     auto batch = session.parse_batch(
         "begin; select * from itxt1 where a = 1; select * from itxt1 where a = 2; commit;");
     EXPECT_FALSE(batch.error.has_value());
@@ -201,8 +201,8 @@ TEST(TransactRead, NonReducibleSelectAbortsWithDiagnostic) {
 }
 
 TEST(TransactRead, SortKeyNotEqualSelectAbortsInBothSpellings) {
-    // A not-equal on the sort key plans two Queries outside a transaction
-    // (P15, D-P15-8); it never reduces to a GetItem, so the read transaction
+    // A not-equal on the sort key plans two Queries outside a transaction;
+    // it never reduces to a GetItem, so the read transaction
     // still aborts with the existing diagnostic.
     for (const char* op : {"<>", "!="}) {
         SCOPED_TRACE(op);
@@ -221,7 +221,7 @@ TEST(TransactRead, SortKeyNotEqualSelectAbortsInBothSpellings) {
 }
 
 TEST(TransactRead, MissingResponseRendersBlankLineInRequestOrder) {
-    // Fidelity (reviewer must-fix 514bb00 / D-2d §7): the original's
+    // Fidelity: the original's
     // transact-read run() loop prints `show_item(item)` unconditionally for
     // every response, and show_item of an empty map is "", so a miss renders as
     // a blank line. A read transaction (unlike a SELECT) does NOT filter empty
@@ -276,7 +276,7 @@ TEST(TransactWrite, InsertAndConditionCheckCommit) {
     ASSERT_TRUE(std::holds_alternative<ddbsh::TransactUpdate>(items[1]));
 }
 
-// P13 T2 (D-P13-3, issue #20): CONTAINS with a TRUE / NULL operand in a write
+// Issue #20: CONTAINS with a TRUE / NULL operand in a write
 // transaction, on an Update condition and a ConditionCheck.
 TEST(TransactWrite, ContainsScalarOperandsInUpdateAndConditionCheck) {
     ddbsh::test::FakeDDBClient client;

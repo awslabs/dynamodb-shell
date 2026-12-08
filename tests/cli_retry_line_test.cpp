@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// cli_retry_line_test.cpp — the CLI's `--show-retries` line (P12, D-P12-20).
+// cli_retry_line_test.cpp — the CLI's `--show-retries` line.
 //
 // format_retry_line is CLI presentation policy (cli/repl.cpp); these tests pin
 // its exact text for each optional field, and RetryLineWriter's write to the

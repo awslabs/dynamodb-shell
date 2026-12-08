@@ -1,15 +1,13 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# help.txt — golden-parity family for the HELP command (phase 2i, AI-2i-B;
-# consolidated into the single golden tree in phase 2j, AI-2j-5). The original
-# ddbsh never golden-tested HELP; these goldens were RECORDED FROM THE ORIGINAL
-# ddbsh (`ddbshtest -R`, oracle build) and are reproduced byte-for-byte by the
-# reimplementation (D-2i-2: the oracle is the golden source). HELP output is
-# fully deterministic and version-independent (the usage strings carry no
-# version), so no sort (-s) is used.
+# help.txt — golden-parity family for the HELP command. The original
+# ddbsh never golden-tested HELP; except the three noted below, these goldens
+# were RECORDED FROM THE ORIGINAL ddbsh (`ddbshtest -R`, oracle build) and are
+# reproduced byte-for-byte by the reimplementation. HELP output is
+# fully deterministic, so no sort (-s) is used.
 #
-# One test per HELP command FORM (D-2i-3: each whole-command form is a distinct
+# One test per HELP command FORM (each whole-command form is a distinct
 # command and is covered separately). The grammar's help_command production has
 # 28 forms (general + 27 topics); all 28 are covered here.
 #
@@ -35,11 +33,12 @@ add_test(NAME ihelp-show-version COMMAND ddbshtest -q -T ${RD}/ihelp-show-versio
 add_test(NAME ihelp-show-create-table COMMAND ddbshtest -q -T ${RD}/ihelp-show-create-table.exp -c "help show create table")
 add_test(NAME ihelp-create COMMAND ddbshtest -q -T ${RD}/ihelp-create.exp -c "help create")
 # ihelp-create-table / ihelp-alter-table / ihelp-select DIVERGE from the retired
-# oracle's HELP text. create-table/alter-table document the phase-4a composite
-# (multi-part) GSI key syntax (P4a-02 item 1, human-ratified 2026-10-25), the
-# phase-4b-doc table_key_schema/index_key_schema split (D-P4a-doc-1 AI-1/AI-2),
-# and the phase-4b vector-index (VSI) CREATE/ALTER syntax; select documents the
-# phase-4b `NEAREST <n> TO [ ... ]` vector-search clause. All three postdate the
+# oracle's HELP text. create-table documents the composite (multi-part) GSI
+# key syntax with the separate table_key_schema (single HASH and optional
+# single RANGE: base table and LSI) and index_key_schema (composite: GSI)
+# names, alter-table documents index_key_schema, and both document the
+# vector-index (VSI) CREATE/ALTER syntax; select documents
+# the `NEAREST <n> TO [ ... ]` vector-search clause. All three postdate the
 # original ddbsh, which predates composite keys and vector search. The .exp
 # files were re-recorded from the reimplementation's updated HELP output; every
 # other HELP form remains byte-for-byte oracle parity.

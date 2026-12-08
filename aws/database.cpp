@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// database.cpp — ddbsh::aws::open implementation (P4d, D2/D3/D8).
+// database.cpp — ddbsh::aws::open implementation.
 //
 // Builds a Database: acquire the process-wide, reference-counted SDK-init
 // token (so the embedder never writes AwsApiGuard and multiple opens compose),

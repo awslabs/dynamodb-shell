@@ -6,7 +6,7 @@
 // PRIVATE engine header. SDK-free port of expressions/logical_between.hpp and
 // expressions/logical_begins_with.hpp. Both are range-key-legal: a
 // non-negated predicate on the range key belongs in the
-// KeyConditionExpression; anything else is a FilterExpression (arch §6, §8).
+// KeyConditionExpression; anything else is a FilterExpression.
 
 #ifndef DDBSH_SRC_EXPRESSIONS_LOGICAL_RANGE_PREDICATES_HPP
 #define DDBSH_SRC_EXPRESSIONS_LOGICAL_RANGE_PREDICATES_HPP

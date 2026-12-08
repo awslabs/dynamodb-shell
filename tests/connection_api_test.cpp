@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// connection_api_test.cpp — native unit tests for the embedding API (P4d).
+// connection_api_test.cpp — native unit tests for the embedding API.
 //
 // Drives the ddbsh::Connection / Results / Row / Cell / PreparedStatement
 // surface offline against a genuine ddbsh::testing::MemoryClient (no AWS, no
@@ -256,7 +256,7 @@ TEST(ConnectionApi, RenderMatchesCliBytes) {
 
     auto r = db.exec("select * from t where id = \"a\";");
     ASSERT_TRUE(r.has_value());
-    // Attributes alpha-sorted, top-level ": " spacing (arch §9).
+    // Attributes alpha-sorted, top-level ": " spacing.
     EXPECT_EQ(r->render(), "{id: a, title: hello}\n");
 }
 
@@ -285,8 +285,7 @@ TEST(ConnectionApi, ConditionalInsertFailsOnExisting) {
     ASSERT_TRUE(db.exec("create table t ( id string ) primary key ( id hash );").has_value());
     ASSERT_TRUE(db.exec("insert into t ( id ) values ( \"a\" );").has_value());
 
-    // A second INSERT of the same key must fail the attribute_not_exists guard;
-    // the engine surfaces the original's "The conditional request failed".
+    // A second INSERT of the same key must fail the attribute_not_exists guard.
     auto r = db.exec("insert into t ( id ) values ( \"a\" );");
     // INSERT is a single conditional write: the failure is the statement's Error.
     ASSERT_TRUE(r.has_value());  // exec itself succeeds; error rides on the result
@@ -370,7 +369,7 @@ TEST(ConnectionApi, OwningClientConstructor) {
     EXPECT_EQ(rows->size(), 0u);
 }
 
-// P12 (D-P12-18): Connection::set_retry_observer forwards to its client, keeps
+// Connection::set_retry_observer forwards to its client, keeps
 // working after reconnect(), and refuses a closed handle.
 class ObserverRecordingClient : public MemoryClient {
 public:

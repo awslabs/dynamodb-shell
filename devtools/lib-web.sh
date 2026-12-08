@@ -18,13 +18,13 @@
 #                        its packaging step (ddbsh-web-package), and set
 #                        WEB_OUT to the staged static bundle dir.
 #   web_offline_gates    run the offline web gates: against WEB_OUT, the glue
-#                        no-eval check (D-P9-02-9), app-core.test.mjs,
-#                        sdk-bridge.test.mjs, streaming.test.mjs (the built
-#                        ddbsh.wasm with stub hooks; P12) and package.test.mjs;
-#                        against the sources, the browser-storage gate
-#                        (D-P9-4) and the upload-command drift gate (deploy.sh
-#                        vs docs/HOSTING.md). Needs WEB_OUT and NODE_BIN. Every
-#                        caller runs the same set: run-web-smoke,
+#                        no-eval check, app-core.test.mjs, sdk-bridge.test.mjs,
+#                        streaming.test.mjs (the built ddbsh.wasm with stub
+#                        hooks) and package.test.mjs; against the sources, the
+#                        browser-storage gate and the upload-command drift
+#                        gate (deploy.sh vs docs/HOSTING.md). Needs WEB_OUT
+#                        and NODE_BIN. Every caller runs the same set:
+#                        run-web-smoke,
 #                        run-web-golden and CI (.github/workflows/
 #                        web-bundle.yml). Returns nonzero on any failure.
 #
@@ -91,7 +91,7 @@ web_node_version() {
 # Node 20+ does emsdk's newest bundled Node go first on PATH. The Node that
 # emsdk bundles depends on the emsdk checkout, not on the Emscripten version:
 # for 3.1.61, CI's setup-emsdk v16 brings Node 18.20.3 and a current emsdk
-# checkout brings Node 24. So emsdk's Node never shadows a newer one (P11 F1).
+# checkout brings Node 24. So emsdk's Node never shadows a newer one.
 # Returns 1, naming both candidates, when neither is Node 20+.
 web_select_node() {
     local emsdk_root="$1" path_node emsdk_node emsdk_bin
@@ -117,7 +117,7 @@ web_build_bundle() {
         (cd "$repo" && emcmake cmake --preset wasm-release) || return 1
     fi
     cmake --build "$WASM_BUILD" || return 1
-    # The packaging step (P10): dist/ddbsh-web-<version>/ + zip + SHA256SUMS,
+    # The packaging step: dist/ddbsh-web-<version>/ + zip + SHA256SUMS,
     # checked by package.test.mjs in web_offline_gates.
     cmake --build "$WASM_BUILD" --target ddbsh-web-package || return 1
     WEB_OUT="$WASM_BUILD/web"
@@ -140,7 +140,7 @@ web_offline_gates() {
         echo "error: web_offline_gates needs WEB_OUT and NODE_BIN" >&2
         return 1
     fi
-    echo "--- glue no-eval check (D-P9-02-9) ---"
+    echo "--- glue no-eval check ---"
     if grep -nE 'newFunc\(Function|new Function|[^A-Za-z_.]eval\(' "$WEB_OUT/ddbsh.js"; then
         echo "FAIL: ddbsh.js contains dynamic code; the page CSP (script-src 'self' 'wasm-unsafe-eval') would block it" >&2
         rc=1
@@ -156,10 +156,10 @@ web_offline_gates() {
     echo "--- package.test.mjs ---"
     (cd "$WEB_OUT" && "$NODE_BIN" package.test.mjs) || rc=1
 
-    # Credentials stay in the tab's memory (D-P9-4): sdk-bridge.mjs never
+    # Credentials stay in the tab's memory: sdk-bridge.mjs never
     # touches browser storage, and app.js uses it only for the command
     # history (read, write, and the "Clear history" removal).
-    echo "--- storage grep gate (D-P9-4) ---"
+    echo "--- storage grep gate ---"
     storage_re='localStorage|sessionStorage|indexedDB|document\.cookie'
     storage_ok=1
     bad="$(grep -nE "$storage_re" "$repo/web/sdk-bridge.mjs" || true)"
@@ -181,8 +181,8 @@ web_offline_gates() {
     fi
 
     # The upload commands exist twice by design: web/hosting/aws/deploy.sh
-    # runs them and docs/HOSTING.md shows them for copy-paste (P10). Each sets
-    # the Content-Type browsers need, so the two copies must not drift apart.
+    # runs them and docs/HOSTING.md shows them for copy-paste. The two
+    # copies must not drift apart.
     echo "--- upload-command drift gate (deploy.sh vs docs/HOSTING.md) ---"
     upload_re='^aws (s3 sync|cloudfront create-invalidation) '
     deploy_cmds="$(grep -E "$upload_re" "$repo/web/hosting/aws/deploy.sh" || true)"
@@ -280,10 +280,12 @@ web_caller_arn() {
 }
 
 # web_golden_lock <repo>
-# Hold an exclusive lock for the rest of the calling script so a native golden
-# run (devtools/run-tests) and a web golden run (devtools/run-web-golden) never
-# overlap: both create and drop the same ddbsh_test_* tables in one account.
-# Uses flock(1) when available (Linux); elsewhere prints a warning.
+# Hold an exclusive lock on <repo>/build-golden.lock for the rest of the
+# calling script so two golden runs (devtools/run-tests, run-web-golden,
+# run-python-golden) from this checkout do not overlap: they create and drop
+# the same fixed-name tables in one account. A run from another checkout
+# does not see this lock. Uses flock(1) when available (Linux); elsewhere
+# prints a warning.
 web_golden_lock() {
     local lock="$1/build-golden.lock"
     if command -v flock >/dev/null 2>&1; then

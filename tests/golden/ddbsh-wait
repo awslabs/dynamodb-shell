@@ -9,7 +9,7 @@
 # DynamoDB applies these changes asynchronously, so the original suite inserted
 # fixed `sleep`s between the mutation and the assertion. Fixed sleeps are racy
 # against real DynamoDB (the settle time is not bounded by a constant), which
-# produced the non-deterministic Bucket A `icd-create-table` / `ipt-pitr`
+# produced the non-deterministic `icd-create-table` / `ipt-pitr`
 # failures. This helper replaces those sleeps with a deterministic bounded poll:
 # it waits until the asserted control-plane state is actually reached, then
 # exits 0; on timeout it exits non-zero so CTest marks the step (and thus the
@@ -33,7 +33,7 @@
 #       neither, so the wait times out instead of passing on an error. The
 #       test-cleanup-last family uses it before it drops a table whose GSI may
 #       still be building: DynamoDB refuses DeleteTable while an index is
-#       being created (DEV-P11-17).
+#       being created.
 #
 #   ddbsh-wait pitr <table> <ENABLED|DISABLED>
 #       Wait until the table's PointInTimeRecoveryStatus equals the target.
@@ -42,7 +42,7 @@
 #       Wait until TableStatus == ACTIVE and the table's WarmThroughput.Status
 #       == ACTIVE, i.e. an ALTER ... SET WARM THROUGHPUT has finished.
 #       table-settled does not cover this: during the update the table can
-#       stay ACTIVE while its warm throughput is UPDATING (D-P10-19).
+#       stay ACTIVE while its warm throughput is UPDATING.
 #
 #   ddbsh-wait replica-active <table> <primary-region> <replica-region>
 #       Global-tables settling: poll DescribeTable in <primary-region> until the
@@ -76,8 +76,8 @@
 # Tunables (env): DDBSH_WAIT_CEILING (seconds, default 900 = 15m),
 #                 DDBSH_WAIT_CADENCE (seconds, default 5).
 #
-# TODO(portability): POSIX bash + AWS CLI; a Windows test-runner equivalent is
-# Step-2 infra (the golden suite is not run on Windows yet).
+# TODO(portability): POSIX bash + AWS CLI; a Windows test runner would need an
+# equivalent (the golden suite is not run on Windows yet).
 
 set -uo pipefail
 

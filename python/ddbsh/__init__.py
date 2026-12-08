@@ -82,7 +82,7 @@ apilevel = "2.0"
 threadsafety = 1
 paramstyle = "qmark"
 
-#: One retry the engine is about to make (P12): ``operation``, ``attempt``
+#: One retry the engine is about to make: ``operation``, ``attempt``
 #: (the first retry is 2), ``max_attempts``, ``error_code``, ``throttled`` and
 #: ``delay_ms`` (None when unknown).
 RetryEvent = _core.RetryEvent

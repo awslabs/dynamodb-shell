@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // streaming.test.mjs — offline Node tests for the browser edition's streaming
-// entry point, DdbshSession.runStreaming (P12, D-P12-17; design test 3).
+// entry point, DdbshSession.runStreaming.
 //
 // Runs the BUILT ddbsh.js/ddbsh.wasm with stub transport hooks on Module (no
 // SDK, no network, no AWS account): Module.ddbshSend answers each request from
@@ -326,7 +326,7 @@ console.log("streamSubmission");
     other.delete();
 }
 
-// ---- output formats (P12 S5, D-P12-17 / D-P12-25) ---------------------------------
+// ---- output formats ---------------------------------------------------------------
 
 // A table `t` (pk number HASH) whose Scan returns two pages; page 2 adds the
 // attribute `b`, and its second item has only the key. With `empty`, one empty page; with `failPageTwo`, page 2 is
@@ -508,8 +508,8 @@ console.log("runStreaming: html rows events");
 
 console.log("runStreaming / runScript: option errors");
 {
-    // runStreaming names html in its list (N-S5-2); a non-string value is an
-    // unknown value, named by its JavaScript type (N-S5-1).
+    // runStreaming names html in its list; a non-string value is an
+    // unknown value, named by its JavaScript type.
     const web = "(expected default, json, csv, table, html)\n";
     const cases = [
         [{ output: "xml" }, `unknown output format: xml ${web}`],

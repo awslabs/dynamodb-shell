@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// help_text.hpp — the HELP usage text, byte-for-byte faithful to the original.
+// help_text.hpp — the HELP usage text.
 //
 // PRIVATE engine header (not installed). The original ddbsh printed a fixed
 // usage string from each `help_command` grammar production during the parse
@@ -9,7 +9,8 @@
 // to a HelpCmd (src/parser/ast.hpp) carrying a HelpTopic, and execute() turns
 // the topic's text into a ReportOutcome the Renderer emits. The strings here
 // reproduce the original's printf output exactly so `help ...;` matches
-// `ddbsh-old` byte-for-byte (tenet 1, D-B).
+// the original ddbsh byte-for-byte, except HELP CREATE TABLE, HELP ALTER TABLE
+// and HELP SELECT, which also document composite GSI keys and vector search.
 
 #ifndef DDBSH_SRC_PARSER_HELP_TEXT_HPP
 #define DDBSH_SRC_PARSER_HELP_TEXT_HPP
@@ -22,9 +23,8 @@
 
 namespace ddbsh::engine {
 
-/// The verbatim usage text for a HELP topic — exactly the bytes the original
-/// printf emitted for that `help_command` production, including every embedded
-/// and trailing newline.
+/// The usage text for a HELP topic, including every embedded and trailing
+/// newline.
 std::string_view help_text(HelpTopic topic);
 
 /// Split a HELP usage string into the ReportOutcome lines the Renderer joins.

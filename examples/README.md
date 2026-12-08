@@ -16,7 +16,7 @@ show:
   incurs no cost. Links only the SDK-free engine (`ddbsh::ddbsh`). Built as a
   default-on, credential-less CTest.
 - **`ddbshlib_features_sample`** (in `ddbshlib_features_sample/`) — OFFLINE,
-  PHASE-5 FEATURES. A heavily-commented tour of prepared statements, typed
+  EMBEDDING FEATURES. A heavily-commented tour of prepared statements, typed
   set/binary bind, lazy streaming, and transactions, also over the in-memory
   client. Links only `ddbsh::ddbsh`. Built as a default-on, credential-less
   CTest.
@@ -58,11 +58,11 @@ cmake --build build-inmem
 As a CTest it is `ddbshlib_inmemory_sample`, built in-tree and run by default
 (no credentials, no cost).
 
-## `ddbshlib_features_sample` (offline, Phase-5 features)
+## `ddbshlib_features_sample` (offline, embedding features)
 
-A worked, heavily-commented tour of the Phase-5 embedding capabilities, also
-over the in-memory `ddbsh::testing::MemoryClient` (no AWS account, no cost). It
-is organized into four labeled sections:
+A worked, heavily-commented tour of the embedding features, also over the
+in-memory `ddbsh::testing::MemoryClient` (no AWS account, no cost). It is
+organized into four labeled sections:
 
 1. **Prepared / parameterized statements** — `Connection::prepare()` parses the
    SQL once; bind positional `?` parameters, `exec`/`query`, then **re-exec**
@@ -140,5 +140,4 @@ backend (a different SDK, a mock, a proxy), implement `ddbsh::IDDBClient`
 yourself and open a `ddbsh::Connection` over it — exactly as `MemoryClient`
 does for the offline sample and `ddbsh::aws::AwsDDBClient`
 (`aws/aws_ddb_client.cpp`) does for the AWS SDK. That translation lives in the
-`ddbsh::aws` component (not the engine), so the engine library stays SDK-free
-and terminal-free.
+`ddbsh::aws` component (not the engine), so the engine library stays SDK-free.

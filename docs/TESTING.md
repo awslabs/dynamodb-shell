@@ -11,8 +11,8 @@ two parts, and a failure in either fails the run:
 - **The golden suite** drives the shipping `ddbsh` binary through the harness
   in `tests/golden/` against real DynamoDB, and compares its output with the
   `.exp` files there. Every command family runs, global tables included. The
-  `.exp` files are the fidelity contract inherited from the original C++11
-  ddbsh, whose engine is in git history under the `v0.8.1` tag.
+  `.exp` files are the fidelity contract, most of them inherited from the
+  original C++11 ddbsh, whose engine is in git history under the `v0.8.1` tag.
 - **The native unit tests** (GoogleTest, offline, with `FakeDDBClient` and
   `MemoryClient`) build with the project (`ddbsh-tests`) and are the
   deterministic, backend-free signal.
@@ -24,7 +24,7 @@ chain (`~/.aws`, `AWS_PROFILE`, `AWS_REGION`; the default region is
 any test runs, the script echoes the target (endpoint, access key id and caller
 ARN). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
 id only by its first and last four characters. The script's artifacts are
-`discussions/test-<suite>-<hash>.{log,txt}`, named by the commit.
+`test-results/test-<suite>-<hash>.{log,txt}`, named by the commit.
 
 ## Running the native unit tests directly
 
@@ -52,7 +52,7 @@ the details for maintainers.
 - **Where the golden suite runs.** In two dedicated AWS accounts, which GitHub
   signs in to through OIDC with no stored credentials: one for the whole suite
   (us-east-1, plus us-east-2 and us-west-1 for the global-tables family) and one
-  for the cross-account family. Local runs never use these accounts.
+  for the cross-account family.
 - **Pull requests from forks.** GitHub gives them no OIDC token, so the golden
   suite cannot run. Instead, the job "Golden suite (real DynamoDB): fork pull
   request" fails with an explanation. A maintainer can run the suite after
@@ -78,7 +78,7 @@ the live parts talk to real DynamoDB.
   the page, against real DynamoDB, and diffs against the same `.exp` files as
   the native CLI. The only expectation that differs is the `ishow-connection`
   `Backend:` pattern (`DDBSH_GOLDEN_BACKEND_REGEX`). Artifacts:
-  `discussions/test-webgolden-<hash>.{log,txt}`.
+  `test-results/test-webgolden-<hash>.{log,txt}`.
 - **`devtools/run-tests --web-smoke`** (or `devtools/run-web-smoke`) builds and
   packages the bundle and runs the offline gates, which CI and `--web-golden`
   run too: the glue has no `eval`/`new Function`; `app-core.test.mjs`;
@@ -92,7 +92,7 @@ the live parts talk to real DynamoDB.
   same upload commands. Then it runs a short live smoke through the page's
   `DdbshSession.run` and `runStreaming` paths on one `ddbsh_web_smoke_<pid>`
   table. Artifact:
-  `discussions/test-websmoke-<hash>.log`.
+  `test-results/test-websmoke-<hash>.log`.
 - **`devtools/check-web-hosting <stack> [label]`** checks a deployed
   [hosting](HOSTING.md) stack from outside: every published file over HTTPS
   (status, content type, `Cache-Control`, the eight security headers, sha256
@@ -102,7 +102,7 @@ the live parts talk to real DynamoDB.
   site's address and needs no credentials; `--bucket-domain <name>` adds the
   anonymous S3 refusals, and `--wait <seconds>` first waits until the site
   serves the packaged bundle.
-  Artifact: `discussions/test-<label>-<hash>.log` (label default `s3host`, or
+  Artifact: `test-results/test-<label>-<hash>.log` (label default `s3host`, or
   `anonymous`).
 
 `run-web-golden` and `run-web-smoke` mint short-term credentials with
@@ -134,7 +134,7 @@ runs, against real DynamoDB:
 It needs a Python 3.9 or later with its C headers (`DDBSH_PYTHON`, default
 `python3`; on Amazon Linux install `python3.11-devel`), and network access to
 PyPI for the build requirements. Credentials come from the standard AWS chain,
-as for the native suite. Artifacts: `discussions/test-python-<hash>.{log,txt}`.
+as for the native suite. Artifacts: `test-results/test-python-<hash>.{log,txt}`.
 
 In CI, `python.yml` runs the offline suite against every wheel it builds (25
 wheels on five platforms), and the `real-dynamodb` job of `test.yml` runs the
@@ -142,6 +142,8 @@ live suite after the golden suite ([CI](CI.md#the-python-packages)). The
 golden suite through `python -m ddbsh` runs only here.
 
 The native, web and Python golden suites create and drop the same
-`ddbsh_test_*` tables, so they must not run at the same time. Each takes a
-shared lock (`build-golden.lock`, via `flock` where available) and refuses to
-start while another runs.
+fixed-name tables, so they must not run at the same time. Within one
+checkout each takes the same exclusive lock (`build-golden.lock` at the
+repository root, via `flock -n`) and refuses to start while another holds it;
+a run from another checkout is not guarded, and where `flock` is missing the
+scripts only print a warning.

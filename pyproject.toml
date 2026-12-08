@@ -1,9 +1,9 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# The `ddbsh` Python package (P13 T3): `pip install .` from the repo root
+# The `ddbsh` Python package: `pip install .` from the repo root
 # builds the extension module python/src/bindings.cpp with CMake
-# (scikit-build-core, D-P13-8) and packages python/ddbsh/. The file lives at
+# (scikit-build-core) and packages python/ddbsh/. The file lives at
 # the repo root, not in python/, because the wheel and the sdist are built
 # from the whole C++ tree (the engine, ddbsh-wire, cli/repl.cpp, the grammar).
 # See docs/PYTHON.md.
@@ -32,8 +32,8 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Database :: Front-Ends",
 ]
-# The one runtime dependency (D-P13-6): credentials, region, endpoint and CA
-# trust come from boto3/botocore, and botocore signs each request (D-P13-5).
+# The one runtime dependency: credentials, and by default the endpoint and CA
+# trust, come from boto3/botocore, and botocore signs each request.
 dependencies = ["boto3>=1.26"]
 
 [project.optional-dependencies]
@@ -55,7 +55,7 @@ wheel.packages = ["python/ddbsh"]
 install.components = ["python"]
 sdist.exclude = [
     "build*",
-    "discussions",
+    "test-results",
     ".github",
     "web/vendor/aws-sdk/node_modules",
 ]
@@ -75,7 +75,7 @@ regex = 'project\(ddbsh\s+VERSION\s+(?P<value>[0-9]+\.[0-9]+\.[0-9]+)'
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]
 
-# The wheels (T3(b), D-P13-8): .github/workflows/python.yml runs
+# The wheels: .github/workflows/python.yml runs
 # cibuildwheel with this configuration on every pull request, and
 # .github/workflows/pypi.yml publishes what it builds. docs/PYTHON.md lists the
 # platforms; docs/CI.md describes the workflows.
@@ -109,8 +109,8 @@ before-all = "brew install bison"
 environment = { PATH = "$(brew --prefix bison)/bin:$PATH", MACOSX_DEPLOYMENT_TARGET = "13.3" }
 
 [tool.cibuildwheel.windows]
-# win_flex and win_bison (D5).
+# win_flex and win_bison.
 before-all = "choco install -y --no-progress winflexbison3"
 # TODO(portability): the engine's first MSVC build. /W4 warnings do not fail
-# the wheel until the Windows build is cleaned up (Step 3).
+# the wheel until the Windows build is cleaned up.
 config-settings = { "cmake.define.DDBSH_WARNINGS_AS_ERRORS" = "OFF" }

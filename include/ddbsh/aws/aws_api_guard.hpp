@@ -4,14 +4,14 @@
 // aws_api_guard.hpp — RAII wrapper for Aws::InitAPI / Aws::ShutdownAPI (the
 // ddbsh-aws component, alias ddbsh::aws).
 //
-// SDK BOUNDARY (D5): this header REQUIRES the AWS SDK for C++ — it includes
+// SDK BOUNDARY: this header REQUIRES the AWS SDK for C++ — it includes
 // <aws/core/Aws.h>. Like aws_ddb_client.hpp it lives under include/ddbsh/aws/,
 // the SDK-dependent zone, distinct from the SDK-free engine headers under
 // include/ddbsh/*.hpp. The AWS SDK lifecycle and all Aws:: types stay out of
 // the engine library; an embedder that supplies a non-AWS IDDBClient neither
 // links nor initializes the SDK.
 //
-// Ownership/ordering contract (D4): construct EXACTLY ONE AwsApiGuard — once,
+// Ownership/ordering contract: construct EXACTLY ONE AwsApiGuard — once,
 // typically at the top of main() — whose lifetime STRICTLY ENCLOSES every
 // AwsDDBClient (and any other AWS SDK use). Shipping it here makes ddbsh::aws a
 // complete, self-contained way to stand up the AWS path: an embedder does not

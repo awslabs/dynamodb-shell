@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// update_delete_exec_test.cpp — 2c UPDATE/UPSERT + DELETE + streaming tests.
+// update_delete_exec_test.cpp — UPDATE/UPSERT + DELETE + streaming tests.
 //
 // Exercises the mutating-command paths offline via FakeDDBClient:
 //   * UPDATE/UPSERT/DELETE single-conditional-write (full base-table key):
@@ -9,16 +9,16 @@
 //     (0 read, 1 modified, 0 ccf). UPDATE prepends attribute_exists(pk);
 //     UPSERT does not.
 //   * Bulk Query/Scan enumeration -> per-item write; read/modified accounting.
-//   * ConditionalCheckFailed is a ccf counter increment (DATA), not an error
-//     (D-2c-7/-8); any other service error aborts without the accounting line.
+//   * ConditionalCheckFailed is a ccf counter increment (DATA), not an error;
+//     any other service error aborts without the accounting line.
 //   * The write-request alias prefix is minted BEFORE the enumeration read's
-//     prefix (D-2c-10): write tokens use "aaa", the read uses "baa".
-//   * The enumeration projects only the base-table key(s) (D-2c-9).
+//     prefix: write tokens use "aaa", the read uses "baa".
+//   * The enumeration projects only the base-table key(s).
 //   * EXPLAIN: single -> one write block; UPDATE bulk -> read block + per-item
-//     write blocks; DELETE query -> Query block ONLY (no DeleteItem), DELETE
-//     scan -> Scan block + per-item DeleteItem (the §8.3 asymmetry).
+//     write blocks; DELETE query -> Query block(s) ONLY (no DeleteItem),
+//     DELETE scan -> Scan block + per-item DeleteItem (the v0.8.1 asymmetry).
 //   * Streaming: multi-row INSERT emits one WriteOutcome per written row before
-//     a mid-batch failure's Error (AI-4 / D-2c-12); the buffering execute folds
+//     a mid-batch failure's Error; the buffering execute folds
 //     >1 fragment into a MultiOutcome.
 
 #include <optional>
@@ -267,7 +267,7 @@ TEST(DeleteExec, SingleFullKeyDeleteItem) {
     EXPECT_EQ(client.delete_item_requests()[0].key[0].second.s, "0");
 }
 
-// P13 T2 (D-P13-3, issue #20): a CONTAINS condition with a NULL, number or
+// Issue #20: a CONTAINS condition with a NULL, number or
 // boolean operand rides the single-item UPDATE / UPSERT / DELETE condition with
 // its own AttributeValue type.
 const Value* value_of(const ddbsh::ValueMap& values, const std::string& token) {
@@ -365,7 +365,7 @@ TEST(DeleteExec, ConditionalCheckFailedCountsAsCcf) {
     EXPECT_EQ(render(*out), "DELETE (0 read, 0 modified, 1 ccf)\n");
 }
 
-// ---- DELETE: EXPLAIN asymmetry (§8.3) --------------------------------------
+// ---- DELETE: EXPLAIN asymmetry ---------------------------------------------
 
 TEST(DeleteExplain, QueryPathEmitsQueryBlockOnlyAndDoesNotRun) {
     ddbsh::test::FakeDDBClient client;
@@ -389,7 +389,7 @@ TEST(DeleteExplain, ScanPathEmitsScanThenPerItemDeleteBlocks) {
     ddbsh::Session session = make_session(client);
 
     // rk = 6 => Scan path. EXPLAIN DELETE via scan RUNS the scan and emits a
-    // DeleteItem block per returned item (§8.3).
+    // DeleteItem block per returned item.
     auto out = session.run("explain delete from idt2 where rk = 6;");
     ASSERT_TRUE(out.has_value()) << (out.has_value() ? "" : out.error().message);
     EXPECT_EQ(client.read_calls(), 1);
@@ -400,7 +400,7 @@ TEST(DeleteExplain, ScanPathEmitsScanThenPerItemDeleteBlocks) {
     EXPECT_EQ(explain.blocks[2].api_name, "DeleteItem");
 }
 
-// ---- Streaming sink + MultiOutcome (2c-1) ----------------------------------
+// ---- Streaming sink + MultiOutcome -----------------------------------------
 
 TEST(StreamingInsert, EmitsOneFragmentPerRow) {
     ddbsh::test::FakeDDBClient client;
@@ -452,7 +452,7 @@ TEST(StreamingInsert, BufferingExecuteFoldsMultiRowIntoMultiOutcome) {
     EXPECT_EQ(render(*out), "INSERT\nINSERT\n");
 }
 
-// ---- Vector attribute values (phase 4b, P4b-4) -----------------------------
+// ---- Vector attribute values -----------------------------------------------
 
 TEST(UpdateExec, SetVectorAttributeRoundTripsToListOfNumbers) {
     ddbsh::test::FakeDDBClient client;
@@ -472,7 +472,7 @@ TEST(UpdateExec, SetVectorAttributeRoundTripsToListOfNumbers) {
     EXPECT_EQ(v.list[1].s, "0.1");
 }
 
-// ---- Bulk write routed through a composite GSI (phase 4b backlog, G2) ------
+// ---- Bulk write routed through a composite GSI -----------------------------
 
 DescribeTableOut table_with_composite_gsi(const std::string& name) {
     DescribeTableOut t;
@@ -519,9 +519,9 @@ TEST(DeleteExec, BulkDeleteThroughCompositeGsiEnumeratesViaIndex) {
     EXPECT_EQ(client.delete_item_requests()[0].key[0].first, "id");
 }
 
-// ---- B4: a trailing token after a complete statement runs nothing ----------
+// ---- a trailing token after a complete statement runs nothing --------------
 //
-// Before B4 the grammar ended a statement on ANY lookahead, so the valid prefix
+// Previously the grammar ended a statement on ANY lookahead, so the valid prefix
 // ran: `delete from t wehre pk = 1` deleted every item, and
 // `delete from t where pk = 1 adn rk = 0` deleted the whole partition. Each
 // case below has items the bad prefix would have read and written; the parse

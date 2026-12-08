@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# test.yml — the test suites in CI (D-P11-15, D-P11-21 to D-P11-27).
+# test.yml — the test suites in CI.
 #
 # Every pull request, every push to main, and manual runs:
 #   aws-sdk        builds the pinned AWS SDK for C++ once per SDK version,
@@ -40,7 +40,7 @@ env:
   # Nothing on the runner probes instance metadata for credentials.
   AWS_EC2_METADATA_DISABLED: "true"
   CMAKE_BUILD_PARALLEL_LEVEL: "4"
-  # The pinned AWS SDK for C++ (D-P11-23). To update it, change both lines;
+  # The pinned AWS SDK for C++. To update it, change both lines;
   # the cache key follows the version.
   AWS_SDK_CPP_VERSION: "1.11.916"
   AWS_SDK_CPP_COMMIT: "5ca639b2aafd08a0156c8354628281c1ddb49400"
@@ -219,7 +219,7 @@ jobs:
     environment: ci
     # One run at a time: the suite's table names are fixed, so two runs in one
     # account would delete each other's tables. A running job is never
-    # cancelled; a newer pending job replaces an older pending one (D-P11-26).
+    # cancelled; a newer pending job replaces an older pending one.
     concurrency:
       group: real-dynamodb
       cancel-in-progress: false
@@ -237,7 +237,7 @@ jobs:
       DDBSH_SKIP_NATIVE: "1"
       # Any signed-in GitHub user can download the artifacts and read the job
       # summary, so run-tests' target echo shows the session's access key id
-      # only as ASIA…<last 4>; the caller ARN stays whole (DEV-P11-12).
+      # only as ASIA…<last 4>; the caller ARN stays whole.
       DDBSH_REDACT_KEY_ID: "1"
 
     steps:
@@ -269,7 +269,7 @@ jobs:
           fi
           echo "DDBSH_SDK_LIB=$(dirname "$core")" >> "$GITHUB_ENV"
 
-      # Build before any credential exists on the runner (D-P11-28).
+      # Build before any credential exists on the runner.
       - name: Build ddbsh and configure the golden suite
         run: devtools/run-tests --build-only
 
@@ -289,7 +289,7 @@ jobs:
       # Credentials reach the runner only as the [default] profile, never as
       # environment variables: credentials in the environment take precedence
       # over the cross-acct profile in ddbsh, and the cross-account family
-      # would run in the main account (D-P11-24). The account is fixed here,
+      # would run in the main account. The account is fixed here,
       # so a changed variable cannot point the suite at another account.
       - name: Credentials for the CI main account
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
@@ -326,16 +326,16 @@ jobs:
           } >> "$HOME/.aws/config"
 
       # Fails closed unless both profiles, and ddbsh itself, resolve to the CI
-      # roles (D-P11-25).
+      # roles.
       - name: Check the target
         id: target
         run: |
-          mkdir -p discussions
+          mkdir -p test-results
           hash="$(git rev-parse --short HEAD)"
           devtools/check-ci-target \
             "arn:aws:sts::291751120739:assumed-role/ddbsh-ci-tests/" \
             "arn:aws:sts::457765142880:assumed-role/ddbsh-ci-cross/" \
-            build-engine/ddbsh 2>&1 | tee "discussions/test-citarget-$hash.log"
+            build-engine/ddbsh 2>&1 | tee "test-results/test-citarget-$hash.log"
 
       - name: Golden suite
         timeout-minutes: 90
@@ -348,7 +348,7 @@ jobs:
         timeout-minutes: 20
         run: |
           hash="$(git rev-parse --short HEAD)"
-          log="$GITHUB_WORKSPACE/discussions/test-cipython-$hash.log"
+          log="$GITHUB_WORKSPACE/test-results/test-cipython-$hash.log"
           cd "$RUNNER_TEMP"
           "$DDBSH_PY" -m pytest -p no:cacheprovider -q "$GITHUB_WORKSPACE/python/livetests" 2>&1 | tee "$log"
 
@@ -357,28 +357,28 @@ jobs:
       # drops are destructive, so a failed target check skips it too. Before
       # its drop, test-cleanup-last can wait up to 15 minutes (ddbsh-wait's
       # ceiling) for an index to finish building, so the limit stays above
-      # that (DEV-P11-17).
+      # that.
       - name: Clean up the suite's tables
         if: always() && steps.target.outcome == 'success'
         timeout-minutes: 20
         run: |
           hash="$(git rev-parse --short HEAD)"
           ctest --test-dir build-golden -R '^test-cleanup' --output-on-failure --no-tests=error 2>&1 |
-            tee "discussions/test-cicleanup-$hash.log"
+            tee "test-results/test-cicleanup-$hash.log"
 
       - name: Upload the test artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: real-dynamodb-${{ github.run_id }}-${{ github.run_attempt }}
-          path: discussions/test-*
+          path: test-results/test-*
           if-no-files-found: warn
           retention-days: 14
 
       - name: Job summary
         if: always()
         run: |
-          for f in discussions/test-all-*.txt; do
+          for f in test-results/test-all-*.txt; do
             [ -e "$f" ] || continue
             { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done

@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// return_values_ratelimit_test.cpp — 2g RETURN VALUES + WITH RATELIMIT +
+// return_values_ratelimit_test.cpp — RETURN VALUES + WITH RATELIMIT +
 // RETURN CONSUMED CAPACITY tests.
 //
 // Three concerns, all offline:

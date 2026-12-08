@@ -1,45 +1,44 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// bindings.cpp — the embind surface for the browser edition (P6d; P9).
+// bindings.cpp — the embind surface for the browser edition.
 //
 // Exposes a single `DdbshSession` class to JavaScript. It owns the whole
 // SDK-free engine stack — a JsSdkTransport (the AWS SDK for JavaScript bridge,
 // web/js_sdk_transport.hpp), a WireClient over it, and a ddbsh::Session — and
 // runs input through the SAME terminal-free driver the CLI uses
-// (cli/repl.hpp), buffering the rendered bytes into a RunResult instead of
-// writing to file descriptors. No engine logic lives in JS (tenet 3): JS owns
-// only module instantiation, the credentials, and the SDK bridge hooks.
+// (cli/repl.hpp), buffering the rendered bytes into a RunResult (run,
+// runScript) instead of writing to file descriptors. No engine logic lives in
+// JS: JS owns module instantiation, the credentials, and the SDK bridge hooks.
 //
-// Three entry points (D-P9-02-11; P12, D-P12-17):
+// Three entry points:
 //   run(text)                       one submission through run_batch (no
 //                                   terminator lines, no stop-on-quit across
 //                                   submissions), buffered.
 //   runStreaming(text, options, onEvent)
-//                                   the UI path (P12): the same run_batch
+//                                   the UI path: the same run_batch
 //                                   submission as run(), but each rendered
 //                                   piece of output goes to onEvent as soon as
 //                                   the engine emits it, so the page can paint
 //                                   it while the next request is in flight.
 //                                   `options` is runScript's, plus the
 //                                   web-only output "html", which sends rows
-//                                   as structured events (D-P12-25).
+//                                   as structured events.
 //   runScript(text, abortOnError, options)
 //                                   the CLI `-c` / `-f` path: run_source over
-//                                   the text, exactly as the CLI drives it
+//                                   the text, as the CLI drives it
 //                                   (terminator lines, `set output`,
 //                                   stop-on-quit, -e). `options` is
 //                                   {output, jsonFlavor}, the CLI's --output
-//                                   and --json-flavor (P12). The golden gate
+//                                   and --json-flavor. The golden gate
 //                                   (web/ddbsh-node.mjs) uses it.
 // run and runScript return RunResult.segments: the rendered stdout/stderr text
 // in emission order, so a consumer that merges the streams (the golden
-// runner's 2>&1) sees the same interleaving as the CLI. runStreaming delivers
-// the same text, in the same order, as events instead.
+// runner's 2>&1) sees the same interleaving as the CLI.
 //
 // One free function: version() returns ddbsh::version() (CMake
 // project(VERSION), the string SHOW VERSION prints), which the page shows in
-// its header (P10, D-P10-14).
+// its header.
 //
 // WASM-only: this TU is compiled solely for the Emscripten web target.
 
@@ -103,11 +102,11 @@ struct RunResult {
 };
 
 // The browser edition's WireClient. Two differences from the base class:
-//   * retries belong to the JS SDK (D-P9-02-3): the base WireClient retry
+//   * retries belong to the JS SDK: the base WireClient retry
 //     budget is cut to a single attempt, so sustained throttling costs the
 //     SDK's 11 attempts, not 11 x 11;
-//   * a CONNECT the bridge rejected (D-P9-02-6) is remembered so the sink can
-//     tell the user why (the engine itself ignores connect() failures, F12).
+//   * a CONNECT the bridge rejected is remembered so the sink can
+//     tell the user why (the engine itself ignores connect() failures).
 class WebWireClient : public ddbsh::wire::WireClient {
 public:
     explicit WebWireClient(ddbsh::wire::Transport& t) : WireClient(t) { max_retry_attempts_ = 1; }
@@ -153,10 +152,10 @@ private:
     RunResult& result_;
 };
 
-// One output selection read from a JS `options` object ({output, jsonFlavor},
-// P12 D-P12-26). `html` is set for the web-only "html" id (D-P12-25), which
-// only runStreaming accepts; `format` then carries just the JSON flavor (the
-// flavor of nested values in the cells).
+// One output selection read from a JS `options` object ({output, jsonFlavor}).
+// `html` is set for the web-only "html" id, which only runStreaming accepts;
+// `format` then carries just the JSON flavor (the flavor of nested values in
+// the cells).
 struct WebFormat {
     ddbsh::render::FormatOptions format;
     bool html = false;
@@ -178,7 +177,7 @@ bool iequals_ascii(std::string_view a, std::string_view b) {
 
 // The text that names an option value in an unknown-value message. A string
 // is named as itself. Any other value (a number, an object, ...) is an
-// unknown value too (P12 N-S5-1), named by its JavaScript type in angle
+// unknown value too, named by its JavaScript type in angle
 // brackets, for example `<number>`. The type is read with `typeof`, which
 // cannot throw; converting the value itself (String(v)) could run a throwing
 // toString while the engine is on the stack.
@@ -190,9 +189,8 @@ std::string option_value_name(const emscripten::val& value) {
 }
 
 // runStreaming's message for an unknown output id. It lists `html`, which
-// only runStreaming accepts (P12 N-S5-2). runScript keeps the CLI's message
-// (unknown_output_format_message), which the shim parity and the
-// ifmt-bad-output golden pin.
+// only runStreaming accepts. runScript keeps the CLI's message
+// (unknown_output_format_message).
 std::string unknown_web_output_format_message(std::string_view id) {
     return "unknown output format: " + std::string(id) +
            " (expected default, json, csv, table, html)\n";
@@ -238,7 +236,7 @@ std::string read_format_options(const emscripten::val& options, WebFormat& out, 
     return {};
 }
 
-// runStreaming's JavaScript callback (P12, D-P12-17). It runs synchronously
+// runStreaming's JavaScript callback. It runs synchronously
 // inside emit(), while the engine is on the stack; it must not throw (the page
 // passes app-core's guardedEventSink) and must not call back into the module
 // or the session.
@@ -287,7 +285,7 @@ private:
     const EventChannel& channel_;
 };
 
-// runStreaming in the web-only `html` format (P12, D-P12-25, design §4.7).
+// runStreaming in the web-only `html` format.
 // The library emits no HTML: this sink sends the rows of each result set as
 // structured events and the page builds the table from them with
 // createElement/textContent. It is a ResultSetSink, so its result sets open
@@ -420,15 +418,14 @@ public:
         return result;
     }
 
-    // The streaming UI path (P12, D-P12-17): run() with each piece of output
-    // delivered to `on_event` as it is emitted, a failing statement's error as
+    // The streaming UI path: run() with each piece of output delivered to
+    // `on_event` as it is emitted, a failing statement's error as
     // a stderr event after that statement's output (and after the `end` of its
     // result set), and a trailing parse error last. `options` is
     // {output, jsonFlavor} as in runScript, plus the web-only output "html"
-    // (D-P12-25; see HtmlEventSink). In `default`, `json`, `csv` and `table`
-    // the text events concatenate to the bytes runScript returns for the same
-    // text and options. Returns {ok, status} with empty text fields and no
-    // segments, so nothing is delivered twice. A non-function `on_event` runs
+    // (see HtmlEventSink). Returns
+    // {ok, status} with empty text fields and no segments, so nothing is
+    // delivered twice. A non-function `on_event` runs
     // nothing and returns status 1 with the reason in `stderr`; an unknown
     // option value (a non-string value included) runs nothing and returns
     // status 1 with its message as a stderr event. For `output`, that message
@@ -471,8 +468,8 @@ public:
     }
 
     // The CLI `-c` / `-f` path (run_source): status is the CLI's exit code.
-    // `options` ({output, jsonFlavor}) is the CLI's --output / --json-flavor
-    // (P12, D-P12-26); `set output` lines in the text change it as in the CLI.
+    // `options` ({output, jsonFlavor}) is the CLI's --output / --json-flavor;
+    // `set output` lines in the text change it as in the CLI.
     // An unknown value (a non-string value included) runs nothing and returns
     // status 1 with the CLI's message in stderr.
     RunResult run_script(const std::string& text, bool abort_on_error, emscripten::val options) {
@@ -496,7 +493,7 @@ public:
         return result;
     }
 
-    // Prompt hints for the UI; CONNECT updates these live (B10 / D-2j-2a).
+    // Prompt hints for the UI; CONNECT updates these live.
     std::string region() const { return session_.connection_hint().region; }
     bool endpoint_overridden() const { return session_.connection_hint().endpoint_overridden; }
 

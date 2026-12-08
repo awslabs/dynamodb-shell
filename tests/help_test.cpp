@@ -1,18 +1,20 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// help_test.cpp — HELP parsing + rendering unit tests (no backend, D-B).
+// help_test.cpp — HELP parsing + rendering unit tests (no backend).
 //
-// HELP contacts no API (arch §7): the original printed a fixed usage string
-// from the parser; the reimplementation parses to a HelpCmd and emits the same
-// bytes from execute() as a ReportOutcome. These tests pin:
+// HELP contacts no API: the original printed a fixed usage string
+// from the parser; the reimplementation parses to a HelpCmd and emits the usage
+// text from execute() as a ReportOutcome. These tests pin:
 //   * every HELP form parses to StatementKind::help with the right HelpTopic,
 //   * the general HELP output is byte-exact (the full listing), and
 //   * a single-line topic (HELP COMMIT) and a blank-line-bearing topic
 //     (HELP SHOW VERSION) round-trip verbatim — covering the help_lines split
 //     at both the no-trailing-blank and embedded-blank boundaries.
-// The remaining 28 forms are proven byte-for-byte against the `ddbsh-old`
-// oracle by the golden/parity path; here we assert the engine-side contract.
+// Every HELP form also has a golden (28 in tests/golden/families/help.txt);
+// all but HELP CREATE TABLE, ALTER TABLE and SELECT match the original
+// byte-for-byte (help.txt says why those three diverge). Here we assert the
+// engine-side contract.
 
 #include <string>
 
@@ -87,7 +89,7 @@ TEST(Help, ParsesToHelpKindWithTopic) {
 }
 
 TEST(Help, IsCaseInsensitive) {
-    // arch §4: keywords are matched case-insensitively.
+    // Keywords are matched case-insensitively.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     auto result = session.parse("HELP SHOW CREATE TABLE;");

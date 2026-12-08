@@ -1,19 +1,20 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// select_stream_test.cpp — D-P5-1 (phase 5b) lazy/streaming SELECT tests.
+// select_stream_test.cpp — lazy/streaming SELECT tests.
 //
 // Exercises the streaming SELECT path (Session::execute(stmt, sink)) offline
 // via FakeDDBClient's canned multi-page reads:
-//   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded memory
-//     — the whole result is never buffered in the engine);
-//   * empty pages are drained (capacity totalized, no spurious fragment);
+//   * one SelectOutcome fragment is emitted PER NON-EMPTY PAGE (bounded
+//     memory);
+//   * empty pages are drained (an all-empty result emits one empty fragment
+//     carrying the column hint);
 //   * consumed capacity is totalized across pages and emitted as a FINAL
 //     capacity-only fragment, only when the user asked (RETURN CONSUMED
 //     CAPACITY);
 //   * the concatenation of the streamed fragments renders BYTE-IDENTICALLY to
 //     the single buffered SelectOutcome the buffering overload produces — the
-//     705/705 golden fidelity contract (D-P5-A7).
+//     golden fidelity contract.
 // The embedding-side lazy next_row()/paging is covered by memory_client_test
 // (PagedScanMatchesUnpagedBytes / PagedQueryCrossesBoundaries), which now drive
 // the same cursor through ddbsh::Connection.
@@ -149,7 +150,7 @@ TEST(SelectStream, EmptyResultEmitsOneEmptyFragment) {
     ASSERT_TRUE(session.execute(*stmt, sink).has_value());
 
     // One empty fragment carrying the column hint, so a formatted output opens
-    // an (empty) result set (P12); it renders nothing in the default format.
+    // an (empty) result set; it renders nothing in the default format.
     EXPECT_EQ(client.read_calls(), 1);
     ASSERT_EQ(sink.parts.size(), 1u);
     const auto* select = std::get_if<ddbsh::SelectOutcome>(&sink.parts.front());

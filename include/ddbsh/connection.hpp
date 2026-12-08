@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// connection.hpp — the embedding API (P4d, D1/D2).
+// connection.hpp — the embedding API.
 //
 // A simple, ODBC / Sybase-DB-Library-style C++ client surface: open a
 // Connection over an injected IDDBClient, submit a statement with exec(), walk
@@ -10,7 +10,7 @@
 // application uses; the engine SPI (Session / ExecOutcome / OutcomeSink /
 // Renderer) remains the internal/injection interface the CLI and tests drive.
 //
-// SDK-FREE (D11 / D-P4d-13): this header is part of the engine library's
+// SDK-FREE: this header is part of the engine library's
 // SDK-free public surface — no AWS SDK type appears here. The AWS-backed,
 // region/credential-resolving convenience (ddbsh::aws::open -> Database) lives
 // in the opt-in component header include/ddbsh/aws/database.hpp. A Connection
@@ -19,7 +19,7 @@
 // unit-testable (the engine_boundary_check asserts this header pulls no
 // <aws/...>).
 //
-// Fetch model (D-P5-1): a row-returning SELECT (GetItem/Query/Scan) pages
+// Fetch model: a row-returning SELECT (GetItem/Query/Scan) pages
 // LAZILY — next_row() pulls the next page only when the current one is
 // exhausted, so a large Scan is bounded to one page in memory, never fully
 // resident. consumed_capacity() for such a set is a post-fetch figure, valid
@@ -69,12 +69,12 @@ enum class WriteVerb { update, upsert, del };
 /// the attribute is ABSENT (missing()), PRESENT and of type NUL (is_null()),
 /// or PRESENT with a value (the typed accessors).
 ///
-/// Lifetime (D16): a Cell is a non-owning view into the current row's Value and
-/// is valid until the row advances (Results::next_row()) or the owning
-/// Row/Results is destroyed. The copy-returning accessors (as_string/as_int/…)
-/// return std::optional copies that outlive advancement; the view accessors
-/// (as_list/as_map/as_string_set/value()) point into the current row and share
-/// its lifetime.
+/// Lifetime: a Cell is a non-owning view into the current row's Value and
+/// is valid until the row advances (Results::next_row() or next_result()) or
+/// the owning Row/Results is destroyed. The copy-returning accessors
+/// (as_string/as_int/…) return std::optional copies that outlive advancement;
+/// the view accessors (as_list/as_map/as_string_set/value()) point into the
+/// current row and share its lifetime.
 class Cell {
 public:
     Cell() = default;
@@ -121,7 +121,7 @@ private:
 /// type} into std::nullopt (lossy by design — the common case wants "the value
 /// or nothing" in one line that never throws). An embedder that must
 /// distinguish the three states drops to cell(): missing() vs is_null() vs a
-/// typed accessor returning nullopt with type() naming the actual type (D20).
+/// typed accessor returning nullopt with type() naming the actual type.
 class Row {
 public:
     Row() = default;
@@ -182,8 +182,8 @@ private:
 /// and is readable via error().
 ///
 /// Results is move-only and borrows its Connection's engine state; it is valid
-/// until the next exec() on the same Connection or until the Connection is
-/// destroyed (D16).
+/// until the next exec(), reconnect() or close() on the same Connection, or
+/// until the Connection is destroyed.
 class Results {
 public:
     Results();
@@ -245,16 +245,16 @@ public:
 
     /// Byte-exact ddbsh stderr diagnostic lines carried by the current result
     /// set (a transaction's non-reducible-SELECT message, a combined-ALTER
-    /// note). DATA on a success outcome — it does NOT set error() (D17). Empty
+    /// note). DATA on a success outcome — it does NOT set error(). Empty
     /// for every other result set.
     const std::vector<std::string>& diagnostics() const;
 
     /// The error that stopped the batch (a per-statement execution failure or a
     /// trailing parse error), or nullopt on a clean end. A conditional-check
-    /// failure on a bulk write is DATA (see ccf()), not an error (D17).
+    /// failure on a bulk write is DATA (see ccf()), not an error.
     std::optional<Error> error() const;
 
-    // ---- exact-ddbsh-bytes path (D10) ---------------------------------------
+    // ---- exact-ddbsh-bytes path ---------------------------------------------
     /// The byte-exact CLI stdout bytes for the current result set.
     std::string render() const;
     /// The byte-exact CLI stdout bytes for every result set of the batch,
@@ -268,18 +268,18 @@ private:
     explicit Results(std::unique_ptr<Impl> impl);
 };
 
-/// A prepared statement produced by Connection::prepare(sql) (D-P5-2, Approach
-/// H). It reads like ODBC / Sybase DB-Library: prepare once (the SQL is parsed
+/// A prepared statement produced by Connection::prepare(sql). It
+/// reads like ODBC / Sybase DB-Library: prepare once (the SQL is parsed
 /// a SINGLE time into an owned AST), bind each positional `?` parameter, exec,
 /// then re-bind and re-exec WITHOUT re-parsing. Parameters are positional `?`
 /// markers, 1-based by order of appearance — the ODBC-canonical marker; named
 /// `:name` markers are intentionally NOT offered (the no-space `{key:value}`
-/// map form makes a `:ident` marker ambiguous in this grammar — AI-H1 audit).
+/// map form makes a `:ident` marker ambiguous in this grammar).
 ///
 /// Binding is TYPED (not textual substitution): a bound Value flows straight
 /// into the request through the engine's normal planner/serializer, so any
 /// Value type binds — including sets (SS/NS/BS) and binary (B) via
-/// Value::string_set / number_set / binary_set / binary_value (D-P5-3), which
+/// Value::string_set / number_set / binary_set / binary_value, which
 /// have no ddbsh literal syntax and so cannot be expressed any other way. This
 /// is the injection-safe path: an embedder building a statement from untrusted
 /// input SHOULD bind rather than concatenate.
@@ -323,9 +323,9 @@ private:
 };
 
 /// The embedding handle: open over an injected IDDBClient, submit statements,
-/// walk results. Move-only; closure is RAII (D16). A single Connection is NOT
+/// walk results. Move-only; closure is RAII. A single Connection is NOT
 /// thread-safe for concurrent use (it holds the engine's per-session alias
-/// counter and schema cache); the contract is N threads / N connections.
+/// counter); the contract is N threads / N connections.
 /// Multiple Connections coexist safely.
 class Connection {
 public:
@@ -349,8 +349,8 @@ public:
     /// parsed) is returned here directly.
     Result<Results> exec(std::string_view sql);
 
-    /// Prepare a SINGLE statement for repeated execution with bound parameters
-    /// (D-P5-2). The SQL is parsed once; bind the returned handle's `?`
+    /// Prepare a SINGLE statement for repeated execution with bound parameters.
+    /// The SQL is parsed once; bind the returned handle's `?`
     /// parameters, then exec/query it, re-binding and re-executing without
     /// re-parsing. A parse error is returned here. (ODBC SQLPrepare /
     /// DB-Library dbcmd+dbsqlexec shape.)
@@ -367,7 +367,7 @@ public:
     Result<RowSet> query(std::string_view sql);
     Result<RowSet> query(const PreparedStatement& stmt);
 
-    // ---- connection options (D9) --------------------------------------------
+    // ---- connection options -------------------------------------------------
     /// Re-point the handle at a new region/endpoint (and, for an AWS client,
     /// re-resolve credentials — the cross-account path). The programmatic form
     /// of the CONNECT statement.
@@ -379,7 +379,7 @@ public:
     bool endpoint_overridden() const;
 
     /// Register the observer the client's transport notifies before each retry
-    /// (P12, D-P12-18; see retry_event.hpp). Forwards to the client, so it is
+    /// (see retry_event.hpp). Forwards to the client, so it is
     /// the way to reach an owned client such as the one ddbsh::aws::open
     /// builds. The pointer is borrowed: keep the observer alive until it is
     /// cleared or the Connection is closed. `nullptr` clears it. The

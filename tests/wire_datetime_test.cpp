@@ -1,9 +1,9 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_datetime_test.cpp — the ddbsh-wire epoch<->ISO-8601 datetime codec
-// (P6c). Pins epoch_to_iso8601 / iso8601_to_epoch against known instants, the
-// leap-year / end-of-month / fractional-second edges, the +/-HH:MM offset
+// wire_datetime_test.cpp — the ddbsh-wire epoch<->ISO-8601 datetime codec.
+// Pins epoch_to_iso8601 / iso8601_to_epoch against known instants, the
+// leap-year / end-of-month / fractional-second edges, the +HH:MM offset
 // handling, and the unparseable-string path. The RestoreDateTime double and
 // the DESCRIBE/backup report timestamps both ride on these; the differential
 // gate transitively re-checks the serialize direction against the SDK.
@@ -91,7 +91,7 @@ TEST(WireDatetime, RejectsDateOnly) {
 }
 
 TEST(WireDatetime, RejectsNonUtcOffset) {
-    // Deliberate divergence (D-P6c-10): the SDK's ISO_8601DateParser ACCEPTS a
+    // Deliberate divergence: the SDK's ISO_8601DateParser ACCEPTS a
     // trailing +/-HH:MM offset (WasParseSuccessful() is true; "+00:00" is even
     // treated as UTC), but the wire codec accepts only the 'Z' form. Safe
     // because T_TIMESTAMP can never lex an offset, so this is unreachable via

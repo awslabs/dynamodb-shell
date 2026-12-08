@@ -6,14 +6,14 @@
 // Three writers share one shape: a result set opens on its first RowsPart,
 // takes rows as they arrive, and closes on the next TextPart or at the end of
 // the statement (the rule ResultSetSink implements once, below).
-//   * JSON (D-P12-22): `[` + one element per line, indented two spaces; each
+//   * JSON: `[` + one element per line, indented two spaces; each
 //     element is written as soon as its row arrives (the `,` that separates it
 //     from the next goes out with the next); `]` at the close. An empty set is
 //     `[]`.
-//   * CSV (D-P12-23): a header when the set opens with known columns, then a
+//   * CSV: a header when the set opens with known columns, then a
 //     line per row. When later rows add attributes, a new header with every
 //     column (the old ones in the same positions) goes out first.
-//   * Table (D-P12-24): rows are held until an API page ends (RowsPart::
+//   * Table: rows are held until an API page ends (RowsPart::
 //     group_end), then printed as one box; the close prints what is left. A
 //     set that printed no box but has columns prints a header-only box.
 

@@ -1,14 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// describe_exec_test.cpp — W5 part 2c-ii DESCRIBE execution tests.
+// describe_exec_test.cpp — DESCRIBE execution tests.
 //
 // Exercises the non-EXPLAIN DESCRIBE report offline via FakeDDBClient, pinning
-// the multi-section layout byte-for-byte against the original describe.cpp
-// printf sequence (arch §7): basic info (incl. the double-space "Attributes:"
-// quirk), billing/throughput, warm throughput, PITR (DescribeContinuousBackups),
-// per-GSI/LSI detail (incl. the LSI "all on one line" quirk and the On Demand
-// "mirrors table" branch), stream, table class, SSE, and replica auto-scaling.
+// the multi-section layout, including basic info (incl. the double-space
+// "Attributes:" quirk), billing/throughput, warm throughput, PITR
+// (DescribeContinuousBackups), per-GSI/LSI detail (incl. the LSI "all on one
+// line" quirk and the On Demand "mirrors table" branch), stream, table class,
+// SSE, and replica auto-scaling.
 // Best-effort sections (PITR, auto-scaling) are skipped on failure. The
 // create-drop and pitr golden families also run DESCRIBE against real
 // DynamoDB, but they match fragments of the report with regular expressions;
@@ -287,7 +287,7 @@ TEST(Describe, MissingTableIsError) {
     EXPECT_EQ(out.error().code, Errc::no_such_table);
 }
 
-// ---- Composite GSI read-back (phase 4b backlog, G3) ------------------------
+// ---- Composite GSI read-back --------------------------------------------------
 
 TEST(Describe, CompositeGsiKeySchemaReadBack) {
     ddbsh::test::FakeDDBClient client;
@@ -309,7 +309,7 @@ TEST(Describe, CompositeGsiKeySchemaReadBack) {
         << render(*out);
 }
 
-// ---- Vector index (phase 4b, D-4b-10) --------------------------------------
+// ---- Vector index -------------------------------------------------------------
 
 TEST(Describe, VectorIndexSection) {
     ddbsh::test::FakeDDBClient client;

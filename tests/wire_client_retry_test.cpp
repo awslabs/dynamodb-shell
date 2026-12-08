@@ -1,14 +1,14 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// wire_client_retry_test.cpp — WireClient retryable-error resilience (HT-1).
+// wire_client_retry_test.cpp — WireClient retryable-error resilience.
 //
-// The authoritative regression guard for the HT-1 fix: a retryable DynamoDB
-// service error (a `__type` document whose exception name is transient) is
+// The authoritative regression guard for wire-path retries: a retryable
+// DynamoDB service error (a `__type` document whose exception name is transient) is
 // retried with bounded exponential backoff + full jitter, below the IDDBClient
-// seam, reproducing the resilience the SDK-backed CLI got for free from its
-// DefaultRetryStrategy. Real DynamoDB cannot be made to throttle on demand, so
-// these offline tests — not the real-DDB burst smoke — are the real guard.
+// seam, reproducing the resilience the SDK-backed CLI got for free from the
+// SDK's default retry strategy. Real DynamoDB cannot be made to throttle on
+// demand, so these offline tests are the real guard.
 //
 // A TestWireClient subclass overrides backoff_sleep (no-op: no real sleep in
 // CI), jitter_unit (deterministic timing), and lowers the attempt cap so
@@ -89,7 +89,7 @@ ddbsh::UpdateItemIn update_t() {
     return in;
 }
 
-// ---- §6.1 retry behavior ---------------------------------------------------
+// ---- retry behavior ---------------------------------------------------------
 
 TEST(WireClientRetry, RetriesThrottleThenSucceeds) {
     CannedTransport transport;
@@ -114,8 +114,8 @@ TEST(WireClientRetry, RetryExhaustionReturnsMappedError) {
 
     auto out = client.describe_table(describe_t());
     ASSERT_FALSE(out.has_value());
-    // On exhaustion the LAST throttle body is parsed to the exact byte-identical
-    // error the one-shot path would have produced (not a synthesized error).
+    // On exhaustion the LAST throttle body is parsed to the error a single
+    // attempt would have produced (not a synthesized error).
     EXPECT_EQ(out.error().code, Errc::service_error);
     EXPECT_EQ(out.error().message, "Rate exceeded");
     ASSERT_TRUE(out.error().service_error_name.has_value());
@@ -160,7 +160,7 @@ TEST(WireClientRetry, TransportFailureNotRetried) {
     TestWireClient client(transport);
 
     // An opaque transport-level failure has no `__type` to classify, so it is
-    // terminal (D-HT1-3): a single attempt, the error surfaced unchanged.
+    // terminal: a single attempt, the error surfaced unchanged.
     auto out = client.describe_table(describe_t());
     ASSERT_FALSE(out.has_value());
     EXPECT_EQ(out.error().code, Errc::service_error);
@@ -195,7 +195,7 @@ TEST(WireClientRetry, BackoffIsBoundedAndGrowsToCap) {
     }
 }
 
-// ---- §6.1(7) error_type_name codec helper ----------------------------------
+// ---- error_type_name codec helper -----------------------------------------
 
 TEST(WireErrorTypeName, ExtractsBareNameFromTypeDocument) {
     auto name = ddbsh::wire::error_type_name(kThrottleBody);
@@ -220,7 +220,7 @@ TEST(WireErrorTypeName, MalformedBodyReturnsNullopt) {
     EXPECT_FALSE(ddbsh::wire::error_type_name(R"({"__type":42})").has_value());  // not a string
 }
 
-// ---- P12 test 6: the retry event (D-P12-18) --------------------------------
+// ---- the retry event -------------------------------------------------------
 
 // Records every RetryEvent it receives.
 class RecordingObserver : public ddbsh::RetryObserver {
@@ -341,7 +341,7 @@ TEST(WireClientRetryEvent, ClearingAndSwappingTheObserver) {
 
 // A WireClient whose first backoff sleep clears the observer from another
 // thread (joined before the sleep returns), as an embedder's UI thread might
-// while a request on the engine thread is retrying (S6-R2). The slot is atomic
+// while a request on the engine thread is retrying. The slot is atomic
 // and send_retrying loads it once per retry, so the clear is seen by the next
 // retry and raises no event there.
 class ClearDuringBackoffClient : public TestWireClient {
@@ -377,8 +377,8 @@ TEST(WireClientRetryEvent, ClearingFromAnotherThreadMidRequestStopsLaterEvents) 
     EXPECT_EQ(transport.calls().size(), 3u);
 }
 
-// Making the slot atomic must not change WireClient's copy semantics (D-P12-10:
-// no breaking API change): it stays copy-constructible, and a copy carries the
+// Making the slot atomic must not change WireClient's copy semantics (no
+// breaking API change): it stays copy-constructible, and a copy carries the
 // registration, as it did when the slot was a plain pointer.
 static_assert(std::is_copy_constructible_v<WireClient>);
 

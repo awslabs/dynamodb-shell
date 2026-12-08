@@ -2,17 +2,18 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# devtools/run-extenddb-native-smoke — the P7 config-2 integration smoke:
-# the NATIVE ddbsh binary against a REAL local ExtendDB server (SQLite, HTTPS),
-# exercising the human-ratified --ca-bundle / AWS_CA_BUNDLE TLS-trust path (D1).
+# devtools/run-extenddb-native-smoke — the integration smoke for configuration
+# 2 (docs/configurations/02-native-extenddb.md): the NATIVE ddbsh binary
+# against a REAL local ExtendDB server (SQLite, HTTPS), exercising the
+# --ca-bundle / AWS_CA_BUNDLE TLS-trust path.
 #
 # THIS script proves config 2 end-to-end: the shipped `ddbsh` executable, an
 # endpoint override, an ExtendDB-issued SigV4 key in a dedicated AWS profile,
 # and the self-signed TLS cert supplied via --ca-bundle.
 #
-# It is an INTEGRATION SMOKE, not a golden test: ExtendDB is a web-backend
-# integration target and is never added to the real-DDB golden oracle (the P6f
-# decision). The golden suite stays real-DynamoDB-only (devtools/run-tests).
+# It is an INTEGRATION SMOKE, not a golden test: ExtendDB is never added to
+# the real-DDB golden oracle. The
+# golden suite stays real-DynamoDB-only (devtools/run-tests).
 #
 # What it does:
 #   1. build the native release ddbsh (cmake --preset linux-release),
@@ -27,19 +28,18 @@
 #      it with DDBSH_ENDPOINT_OVERRIDE + AWS_PROFILE + --ca-bundle, and ASSERT
 #      the expected status tokens / items appear (CREATE / INSERT / SELECT item /
 #      GetItem / UPDATE / DELETE / EXPLAIN GetItem plan / COMMIT / DROP),
-#   6. re-run one command with AWS_CA_BUNDLE (instead of --ca-bundle) to prove
+#   6. re-run with AWS_CA_BUNDLE (instead of --ca-bundle) to prove
 #      the env path, once with NEITHER to prove it fails closed on the
 #      self-signed cert, and once with the CA bundle set ONLY via the profile's
-#      `ca_bundle` config key (no flag, no env) to prove the P8 profile path,
+#      `ca_bundle` config key (no flag, no env) to prove the profile path,
 #   7. capture everything into
-#      discussions/test-extenddb-native-<HEAD-short>.log.
+#      test-results/test-extenddb-native-<HEAD-short>.log.
 #
 # No credential ever touches a real AWS account. Everything is local and
 # loopback.
 #
-# Env: DDBSH_EXTENDDB_BIN (default ~/source/extenddb-pristine/target/release/extenddb,
-#        then ~/source/extenddb-READ-ONLY/target/release/extenddb),
-#      DDBSH_EXTENDDB_PORT (default 18444, distinct from the web smoke's 18443),
+# Env: DDBSH_EXTENDDB_BIN (default: `extenddb` on PATH),
+#      DDBSH_EXTENDDB_PORT (default 18444),
 #      DDBSH_REGION / AWS_REGION (default us-east-1),
 #      DDBSH_NATIVE_BIN (default build-preset/linux-release/ddbsh).
 
@@ -47,9 +47,9 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
-LOG_FILE="$DISCUSSIONS_DIR/test-extenddb-native-${HASH}.log"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
+LOG_FILE="$RESULTS_DIR/test-extenddb-native-${HASH}.log"
 
 EXTENDDB_PORT="${DDBSH_EXTENDDB_PORT:-18444}"
 REGION="${DDBSH_REGION:-${AWS_REGION:-us-east-1}}"
@@ -79,10 +79,7 @@ echo "  native ddbsh: $NATIVE_BIN ($("$NATIVE_BIN" -c 'quit;' 2>/dev/null | head
 echo "=== native ExtendDB smoke: ExtendDB target ===" | tee -a "$LOG_FILE"
 EXTENDDB_BIN="${DDBSH_EXTENDDB_BIN:-}"
 if [ -z "$EXTENDDB_BIN" ]; then
-    for cand in "$HOME/source/extenddb-pristine/target/release/extenddb" \
-                "$HOME/source/extenddb-READ-ONLY/target/release/extenddb"; do
-        if [ -x "$cand" ]; then EXTENDDB_BIN="$cand"; break; fi
-    done
+    EXTENDDB_BIN="$(command -v extenddb || true)"
 fi
 if [ -z "$EXTENDDB_BIN" ] || [ ! -x "$EXTENDDB_BIN" ]; then
     echo "error: ExtendDB binary not found (set DDBSH_EXTENDDB_BIN; build it with 'cargo build --release --no-default-features --features sqlite' in a checkout). This is an infrastructure failure, not a skip." | tee -a "$LOG_FILE" >&2
@@ -298,11 +295,11 @@ else
     FAILS=$((FAILS + 1))
 fi
 
-# --- Profile ca_bundle path (P8): no flag, no env — trust via the profile ----
+# --- Profile ca_bundle path: no flag, no env — trust via the profile ---------
 # Write `ca_bundle` into the isolated AWS CONFIG file under the dedicated
 # profile (exactly what `aws configure set ca_bundle --profile <p>` does), then
 # run with NEITHER --ca-bundle NOR AWS_CA_BUNDLE and assert the handshake
-# succeeds purely from the profile key (D-P8-1..3). The real ~/.aws is never
+# succeeds purely from the profile key. The real ~/.aws is never
 # touched (AWS_CONFIG_FILE points at the temp file).
 echo "=== native ExtendDB smoke: profile ca_bundle path ===" | tee -a "$LOG_FILE"
 cat >>"$AWS_CFG_FILE" <<EOF

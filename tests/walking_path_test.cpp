@@ -4,8 +4,8 @@
 // walking_path_test.cpp — proves the end-to-end engine seam with no AWS account.
 //
 // text -> Session::parse -> Statement -> Session::execute (via FakeDDBClient)
-// -> ExecOutcome -> Renderer -> bytes. This is the §14 walking skeleton's
-// fidelity signal: it needs no backend and runs fast.
+// -> ExecOutcome -> Renderer -> bytes. This is a backend-free fidelity
+// signal: it needs no backend and runs fast.
 
 #include <string>
 
@@ -24,8 +24,7 @@ ddbsh::Session make_session(ddbsh::test::FakeDDBClient& client) {
 }
 
 TEST(WalkingPath, VersionIsSemantic) {
-    // D15: the reimplementation version starts at 0.9.1; bumped per merge. The
-    // exact value lives in CMake project(VERSION ...); assert it is present and
+    // The exact value lives in CMake project(VERSION ...); assert it is present and
     // dotted rather than hard-coding a literal that rots on every patch bump.
     const std::string v = ddbsh::version();
     EXPECT_FALSE(v.empty());
@@ -38,7 +37,7 @@ TEST(WalkingPath, ShowVersionRendersBanner) {
     ddbsh::render::Renderer renderer;
 
     // Derive the expected banner from the project version so this does not rot
-    // when the developer bumps the patch per merge (shared.md Versioning).
+    // when the patch version is bumped.
     const std::string expected = "ddbsh - version " + ddbsh::version() + "\n";
     auto outcome = session.run("show version;");
     ASSERT_TRUE(outcome.has_value()) << outcome.error().message;
@@ -46,7 +45,7 @@ TEST(WalkingPath, ShowVersionRendersBanner) {
 }
 
 TEST(WalkingPath, ShowVersionIsCaseInsensitive) {
-    // arch §4: keywords are case-insensitive.
+    // Keywords are case-insensitive.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
     ddbsh::render::Renderer renderer;
@@ -78,7 +77,7 @@ TEST(WalkingPath, EmptyInputRendersNothing) {
 }
 
 TEST(WalkingPath, GarbageInputIsAParseError) {
-    // The failure path is a Result error, never an exception or exit (D12).
+    // The failure path is a Result error, never an exception or exit.
     ddbsh::test::FakeDDBClient client;
     ddbsh::Session session = make_session(client);
 

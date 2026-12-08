@@ -1,16 +1,14 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# contains.txt — golden family for CONTAINS with a scalar operand (P13 T2,
-# D-P13-3, issue #20).
+# contains.txt — golden family for CONTAINS with a scalar operand (issue #20).
 #
 # v0.8.1 accepted only a string as the second argument of CONTAINS, so
-# `contains(l, NULL)` was a syntax error. D-P13-3 widens the operand to any
-# scalar literal: string (unchanged), number, TRUE/FALSE and NULL. These
-# goldens cover every place a WHERE is accepted: SELECT (Query filter and
-# Scan), UPDATE and UPSERT (single-item condition and bulk), DELETE (single and
-# bulk) and a write transaction (Update and ConditionCheck), plus the EXPLAIN
-# shape of each.
+# `contains(l, NULL)` was a syntax error. ddbsh now accepts any scalar literal
+# as the operand: string (unchanged), number, TRUE/FALSE and NULL. These
+# goldens cover SELECT (Query filter and Scan), UPDATE and UPSERT (single-item
+# condition and bulk), DELETE (single and bulk) and a write transaction (Update
+# and ConditionCheck), plus the EXPLAIN shape of most of them.
 #
 # An operand whose type cannot be in the path (`contains(s, NULL)` on a string
 # attribute, `contains(s, 5)`, `contains(ns, "5")` on a number set) is not an
@@ -24,7 +22,7 @@
 # projected, so no golden depends on how the default format renders a set.
 #
 # AUTHORED goldens (the operand set postdates v0.8.1), recorded against real
-# DynamoDB (632195519165, us-east-1) and checked by eye against the seed.
+# DynamoDB in us-east-1 and checked by eye against the seed.
 #
 # WARNING: creates and drops a REAL DynamoDB table (ddbsh_contains) per run.
 

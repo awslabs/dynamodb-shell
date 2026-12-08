@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/serve-web — build the browser edition (if needed) and serve the
-# static bundle on THIS machine for hand-testing (P9).
+# static bundle on THIS machine for hand-testing.
 #
 # The bundle (build-preset/wasm-release/web/) is plain static files: index.html,
 # the JS modules, ddbsh.wasm and the vendored AWS SDK bundle. WASM + ES modules
@@ -11,7 +11,7 @@
 # http.server sends `application/wasm` for .wasm (Python >= 3.8), and no
 # cross-origin-isolation headers are needed (Asyncify, no threads).
 #
-# Binding: loopback ONLY (127.0.0.1), not configurable (D-P9-02-12). The page
+# Binding: loopback ONLY (127.0.0.1), not configurable. The page
 # accepts credentials only in a secure context, and http://localhost is one;
 # plain HTTP on a LAN address is not (and is where the page refuses
 # credentials). To use the page from another machine, tunnel:

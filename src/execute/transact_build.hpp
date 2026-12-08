@@ -5,15 +5,14 @@
 //
 // PRIVATE engine header (not installed). SDK-free ports of the original's
 // txget() / txwrite() methods (select_helper.cpp, insert/update/delete.cpp),
-// factored as free builders so the single-item executors and the transaction
-// executor share ONE copy of the request assembly (no duplicated expression
-// building — design-smell gate). Each builder:
-//   * resolves the base-table key schema via the injected client (arch §10);
+// factored as free builders so the transaction write builders reuse the
+// single-item executors' request builders. Each builder:
+//   * resolves the base-table key schema via the injected client;
 //   * mints exactly one alias prefix per SymbolTable it needs, in the order the
-//     original did (one per inner item, parse order — D-2d-11); and
+//     original did (in parse order); and
 //   * returns the batch sub-item, OR an Error.
 //
-// The "abort" sentinel (D-2d-4/-6): a SELECT that cannot reduce to a GetItem
+// The "abort" sentinel: a SELECT that cannot reduce to a GetItem
 // (read) or an UPDATE/DELETE without a full key (write) is NOT a hard failure —
 // it aborts the transaction pre-flight. These builders signal that by returning
 // `fail(Errc::not_reducible_to_getitem, <message>)`, where `<message>` is the
@@ -37,15 +36,15 @@
 namespace ddbsh::engine {
 
 /// The byte-exact diagnostic the original logged when a transaction SELECT
-/// cannot be reduced to a GetItem (select_helper.cpp txget). Captured DATA
-/// (D-2d-6): the CLI writes it to stderr; itxt-2 pins it.
+/// cannot be reduced to a GetItem (select_helper.cpp txget). Captured DATA:
+/// the CLI writes it to stderr; itxt-2 pins it.
 inline constexpr const char* kSelectNotReducibleMessage =
     "The SELECT cannot be used in a transaction (it cannot be reduced to a GetItem() request).";
 
 /// The byte-exact diagnostic for a bare SELECT (no EXISTS/NOT EXISTS) in a
 /// write transaction (select_helper.cpp txwrite). Unreachable via the grammar
 /// (a bare SELECT in a write body is a syntax error) — reproduced for
-/// completeness; no path/golden reaches it (D-2d-6).
+/// completeness; no path/golden reaches it.
 inline constexpr const char* kSelectNoExistsMessage =
     "A SELECT command without an EXISTS or NOT EXISTS cannot be used in a write transaction.";
 

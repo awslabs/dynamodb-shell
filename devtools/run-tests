@@ -4,40 +4,36 @@
 #
 # devtools/run-tests — code-repo test entry point.
 #
-# Runs the CTest golden suite against REAL DynamoDB (us-east-1) using the
-# standard AWS resolution chain (~/.aws credentials/config, AWS_PROFILE,
-# AWS_REGION). No endpoint override is used; DynamoDB Local and extenddb are not
-# used (human decisions 2026-08-17/22).
+# Runs the CTest golden suite against REAL DynamoDB (us-east-1 by default)
+# using the standard AWS resolution chain (~/.aws credentials/config,
+# AWS_PROFILE, AWS_REGION). It sets no endpoint override and checks none.
 #
-# Step-2 exit gate (2h-1, 2026-10-19): the golden family route is COMPLETE.
-# Every family runs against the NEW engine (the shipping `ddbsh` binary driven
-# through the external harness in tests/golden/). The 2b two-sub-run scaffold
-# (routed families on the new engine, the complement on the original C++11
-# engine) is retired: there is one engine build, one golden registration (all
-# families, including the real multi-region global-tables family un-deferred in
-# phase 2j), and the gate exit propagates. The old C++11 engine was removed from
-# the working tree during the phase-2i oracle retirement (preserved in git
-# history under the oracle-archive-v0.8.1 tag); the golden contract it came with
-# was relocated out of oracle/ and consolidated into a single command-family
-# tree at tests/golden/ (families/ manifests, results/ goldens, data/ .sql
-# seeds, ddbsh-wait) and is the sole surviving artifact.
+# Every golden family runs against the shipping `ddbsh` binary, driven through
+# the external harness in tests/golden/ (families/ manifests, results/
+# goldens, data/ .sql seeds, ddbsh-wait). There is one build of the shipping
+# binary (build-engine/) and one golden registration (all families, including
+# the real multi-region global-tables family), and the gate exit propagates.
+# The original C++11 program is the upstream tag v0.8.1
+# (`git show v0.8.1:ddbsh/<path>`).
 #
 # The native GoogleTest suite (offline, FakeDDBClient) runs alongside as the
 # deterministic backend-free fidelity signal; a native failure fails the gate.
 #
-# The test target (endpoint + access key id) is echoed and verified before any
-# test runs. Two artifacts are written into this repo's discussions/ directory,
-# named by the current HEAD short hash so they are tracked in version control
-# and copied back by the orchestration repo's devtools/run-tests:
+# The test target (endpoint + access key id) is echoed before any test runs.
+# Two golden artifacts are written into this repo's test-results/ directory
+# (not tracked by git), named by the current HEAD short hash:
 #
-#   discussions/test-<suite>-<HEAD-short>.log   full ctest output (both sub-runs)
-#   discussions/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
+#   test-results/test-<suite>-<HEAD-short>.log   full golden ctest output
+#   test-results/test-<suite>-<HEAD-short>.txt   summary (target + combined counts)
+#
+# The native suite writes its ctest output to
+# test-results/test-native-<HEAD-short>.log.
 #
 # Usage:
 #   devtools/run-tests                     # full suite (label: all)
 #   devtools/run-tests -R isel             # ctest regex filter (label derived)
 #   devtools/run-tests --suite select -R isel
-#   devtools/run-tests --full-engine       # route EVERY family to the new engine
+#   devtools/run-tests --full-engine       # the full suite as a measurement (tests exit 0)
 #   devtools/run-tests --web-golden        # the golden suite through the
 #                                          # browser edition (devtools/run-web-golden)
 #   devtools/run-tests --web-smoke         # the browser edition's quick gates
@@ -53,29 +49,29 @@
 #                                          # full run does, then exit 0: no AWS
 #                                          # call, no target echo, no artifact
 #                                          # (CI builds before any credential
-#                                          # exists on the runner, D-P11-28)
+#                                          # exists on the runner)
 #   devtools/run-tests --help              # print this usage and exit; builds,
 #                                          # runs and writes nothing (also -h)
 #   AWS_PROFILE=p AWS_REGION=us-east-1 devtools/run-tests
 #
 # Modes:
-#   default        every family runs on the new engine (including the real
-#                  multi-region global-tables family as of phase 2j); the gate
-#                  exit propagates (a golden or native failure fails the run).
-#                  This is the phase gate.
-#   --full-engine  same registration (all families on the new engine), but a
-#                  MEASUREMENT: the exit code is forced to 0 so the parity
-#                  figure is read from the printed counts / artifact rather than
-#                  the gate. Retained from the 2a exposure mode (D-2a-3) for
-#                  measurement runs; since 2h-1 it registers the same families as
-#                  the default gate and differs only in exit semantics.
+#   default        every family runs on the shipping ddbsh (including the real
+#                  multi-region global-tables family); the gate exit
+#                  propagates (a golden or native failure fails the run).
+#                  This is the gate.
+#   --full-engine  same registration (all families on the shipping ddbsh), but a
+#                  MEASUREMENT: the tests' exit code is forced to 0 so the
+#                  parity figure is read from the printed counts / artifact rather than
+#                  the gate. It registers the same families as the default
+#                  gate and differs only in exit semantics and its suite
+#                  label (`full-engine`).
 #
 # Env overrides: DDBSH_ENGINE_BUILD_DIR, DDBSH_GOLDEN_BUILD_DIR, DDBSH_SDK_PREFIX,
 # DDBSH_SDK_LIB, CC/CXX.
 #
 # DDBSH_REDACT_KEY_ID=1 shows the access key id in the golden run's target echo
 # only by its first and last four characters (ASIA…WXYZ). CI sets it, because
-# anyone signed in to GitHub can read its artifacts (DEV-P11-12). Unset, empty
+# anyone signed in to GitHub can read its artifacts. Unset, empty
 # or 0 shows the whole id, as local runs do; any other value is refused. The web
 # gates (--web-golden, --web-smoke) always show the minted id whole.
 #
@@ -94,10 +90,9 @@ usage() {
 }
 
 # --- Argument parsing -------------------------------------------------------
-# Optional --suite <label>; --full-engine selects the exposure mode; all other
-# args pass through to ctest. -h / --help print the usage and exit 0 before
-# anything is built, echoed or written: passed through to ctest, `--help` ran no
-# test but still wrote this HEAD's summary artifact over the real one (P10 N21).
+# Optional --suite <label>; --full-engine forces the tests' exit code to 0.
+# -h / --help print the usage and exit 0 before anything is built, echoed or
+# written.
 SUITE=""
 FULL_ENGINE=0
 # --live-sample (opt-in): additionally build + run the LIVE embedding tests —
@@ -107,26 +102,27 @@ FULL_ENGINE=0
 # (creates+drops a real table) and
 # needs credentials, so the default gate never builds or runs it. When set, it
 # configures the native build with -DDDBSH_TEST_LIVE_SAMPLE=ON so the sample is
-# registered and runs alongside the native suite (D8).
+# registered and runs alongside the native suite.
 LIVE_SAMPLE=0
-# --web-golden: run the browser edition's fidelity gate instead (P9,
-# D-P9-02-4): the whole golden suite through ddbsh.wasm + the AWS SDK for
-# JavaScript, via devtools/run-web-golden. Remaining args go to ctest. Its
-# artifacts are discussions/test-webgolden-<hash>.{log,txt}.
+# --web-golden: run the browser edition's fidelity gate instead: the whole
+# golden suite through ddbsh.wasm + the AWS SDK for JavaScript, via
+# devtools/run-web-golden. Remaining args go to ctest. Its
+# artifacts are test-results/test-webgolden-<hash>.{log,txt}.
 WEB_GOLDEN=0
-# --web-smoke: run the browser edition's quick gates instead (P9 §4.5): wasm
+# --web-smoke: run the browser edition's quick gates instead: wasm
 # build, offline web gates, storage grep gate and the live UI-path smoke, via
 # devtools/run-web-smoke. Takes no further args. Its artifact is
-# discussions/test-websmoke-<hash>.log.
+# test-results/test-websmoke-<hash>.log.
 WEB_SMOKE=0
-# --python: run the Python package's gates instead (P13 T3): build the wheel
+# --python: run the Python package's gates instead: build the wheel
 # into a virtualenv, run the offline and live pytest suites, and the whole
 # golden suite through `python -m ddbsh`, via devtools/run-python-golden.
 # Remaining args go to ctest. Its artifacts are
-# discussions/test-python-<hash>.{log,txt}.
+# test-results/test-python-<hash>.{log,txt}.
 PYTHON_GATE=0
-# --build-only (D-P11-28): build the CLI and configure the golden project, then
-# stop before the target echo. Takes no further args.
+# --build-only: build the CLI and configure the golden project, then stop
+# before the target echo, so CI can build before any credential exists on the
+# runner. Takes no further args.
 BUILD_ONLY=0
 CTEST_ARGS=()
 while [ $# -gt 0 ]; do
@@ -170,7 +166,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# DDBSH_REDACT_KEY_ID (DEV-P11-12): 1 shortens the access key id in the target
+# DDBSH_REDACT_KEY_ID: 1 shortens the access key id in the target
 # echo; unset, empty or 0 shows it whole. Checked before anything is built, and
 # any other value is refused, so a typo cannot show the whole id where it was
 # meant to be hidden.
@@ -207,14 +203,15 @@ if [ "$WEB_GOLDEN" -eq 1 ]; then
     exec "$REPO_DIR/devtools/run-web-golden" ${CTEST_ARGS[@]+"${CTEST_ARGS[@]}"}
 fi
 
-# The native and web golden suites share the ddbsh_test_* tables in one
-# account; hold the shared lock so they never overlap (devtools/lib-web.sh).
+# The native and web golden suites share the same fixed-name tables in one
+# account; take the exclusive lock they all use so two runs from this
+# checkout do not overlap (where flock(1) is available; devtools/lib-web.sh).
 # shellcheck source=devtools/lib-web.sh
 . "$REPO_DIR/devtools/lib-web.sh"
 web_golden_lock "$REPO_DIR"
 
 # Derive a suite label if not given: use the -R regex if present, else "all"
-# ("full-engine" in exposure mode).
+# ("full-engine" under --full-engine).
 if [ -z "$SUITE" ]; then
     for ((i = 0; i < ${#CTEST_ARGS[@]}; i++)); do
         if [ "${CTEST_ARGS[$i]}" = "-R" ]; then
@@ -232,29 +229,26 @@ SUITE="$(printf '%s' "$SUITE" | tr -c 'A-Za-z0-9._-' '-')"
 # --- Repo / build resolution ------------------------------------------------
 HASH="$(cd "$REPO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 # The golden contract (family .txt files, results/*.exp goldens, .sql seeds,
-# ddbsh-wait) was relocated out of oracle/ during the phase-2i oracle retirement
-# (the old C++11 engine it came with was removed; see the oracle-archive-v0.8.1
-# git tag) and consolidated into a single command-family tree at
-# tests/golden/ during phase 2j (AI-2j-5). It is consumed by the golden harness
-# via -DGOLDEN_DIR below.
+# ddbsh-wait) is the command-family tree at tests/golden/. It is consumed by
+# the golden harness via -DGOLDEN_DIR below.
 GOLDEN_DIR_PATH="$REPO_DIR/tests/golden"
-DISCUSSIONS_DIR="$REPO_DIR/discussions"
-mkdir -p "$DISCUSSIONS_DIR"
+RESULTS_DIR="$REPO_DIR/test-results"
+mkdir -p "$RESULTS_DIR"
 
-LOG_FILE="$DISCUSSIONS_DIR/test-${SUITE}-${HASH}.log"
-SUMMARY_FILE="$DISCUSSIONS_DIR/test-${SUITE}-${HASH}.txt"
+LOG_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.log"
+SUMMARY_FILE="$RESULTS_DIR/test-${SUITE}-${HASH}.txt"
 
-# AWS SDK install prefix (where AWSSDKConfig.cmake / the libs live). The oracle
-# CMake resolves the SDK via find_package(AWSSDK), so first-time configure must
+# AWS SDK install prefix (where AWSSDKConfig.cmake / the libs live). CMake
+# resolves the SDK via find_package(AWSSDK), so first-time configure must
 # be told the prefix; overridable via DDBSH_SDK_PREFIX.
 DDBSH_SDK_PREFIX="${DDBSH_SDK_PREFIX:-$HOME/.local/aws-sdk-cpp}"
-# Compiler: the prebuilt AWS SDK was compiled with gcc14; the new engine must
+# Compiler: the prebuilt AWS SDK was compiled with gcc14; ddbsh must
 # link against it with the same toolchain (default cc/c++ = gcc 11 fails to
-# resolve __cxa_call_terminate against the gcc14-built CRT static libs).
+# resolve __cxa_call_terminate against the gcc14-built CRT libs).
 # Overridable via CC/CXX for other environments.
 DDBSH_CC="${CC:-gcc14-gcc}"
 DDBSH_CXX="${CXX:-gcc14-g++}"
-# AWS SDK shared libraries (mirrors devtools/ddbsh-aws in the orchestration repo).
+# AWS SDK shared libraries.
 export LD_LIBRARY_PATH="${DDBSH_SDK_LIB:-$DDBSH_SDK_PREFIX/lib64}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 # Prefer the regional STS endpoint (the legacy global endpoint is disabled on
 # some accounts; cross-account AssumeRole tests need this).
@@ -263,19 +257,18 @@ export AWS_STS_REGIONAL_ENDPOINTS="${AWS_STS_REGIONAL_ENDPOINTS:-regional}"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 export AWS_REGION="$REGION"
 
-# --- Golden suite wiring (2h-1 exit gate) -----------------------------------
-# The route is complete: every family runs on the new engine (the shipping
-# `ddbsh` binary driven through the external harness in tests/golden/). There is
-# no oracle sub-run and no routed/complement split. As of phase 2j the
-# global-tables family (real multi-region: primary us-east-2, replica us-west-1)
-# is included too (AI-2j-2), gated by region-aware ddbsh-wait settling polls.
+# --- Golden suite wiring -----------------------------------------------------
+# Every family runs on the shipping `ddbsh` binary (driven
+# through the external harness in tests/golden/). The global-tables family
+# (real multi-region: primary us-east-2, replica us-west-1) is included too,
+# gated by region-aware ddbsh-wait settling polls.
 ENGINE_SRC="$REPO_DIR"
 ENGINE_BUILD="${DDBSH_ENGINE_BUILD_DIR:-$REPO_DIR/build-engine}"
 GOLDEN_SRC="$REPO_DIR/tests/golden"
 GOLDEN_BUILD="${DDBSH_GOLDEN_BUILD_DIR:-$REPO_DIR/build-golden}"
 DDBSH_SDK_LIB="${DDBSH_SDK_LIB:-$DDBSH_SDK_PREFIX/lib64}"
 
-# --- Build: new engine (runs every family via the golden harness) -----------
+# --- Build: the shipping ddbsh (runs every family via the golden harness) ---
 if [ ! -f "$ENGINE_BUILD/CMakeCache.txt" ]; then
     echo "=== Configuring new-engine build (no CMakeCache at $ENGINE_BUILD) ==="
     cmake -S "$ENGINE_SRC" -B "$ENGINE_BUILD" \
@@ -294,7 +287,7 @@ if [ ! -x "$ENGINE_BIN" ]; then
     exit 1
 fi
 
-# --- Configure: golden parity project (drives the relocated golden suite) ---
+# --- Configure: golden parity project (drives the golden suite) ------------
 echo "=== Configuring golden-parity project (all families -> new engine) ==="
 cmake -S "$GOLDEN_SRC" -B "$GOLDEN_BUILD" \
     -DDDBSH_SHELL_BIN="$ENGINE_BIN" \
@@ -342,8 +335,8 @@ if [ "$ACCESS_KEY_ID" = "(unresolved)" ]; then
 fi
 
 # --- Run --------------------------------------------------------------------
-# A single golden run: every family on the new engine via the harness
-# (including the global-tables family as of phase 2j). CTEST_ARGS (e.g. -R isel)
+# A single golden run: every family on the shipping ddbsh via the harness
+# (including the global-tables family). CTEST_ARGS (e.g. -R isel)
 # filter the registered set. The pass/fail is the suite result (unless
 # --full-engine forces RC=0 as a measurement).
 ENGINE_LOG="${LOG_FILE%.log}-engine.log"
@@ -370,21 +363,20 @@ counts() {
 }
 read -r e_pass e_out < <(counts "$ENGINE_LOG")
 
-# --- Native unit tests (AI-2d-B): offline GoogleTest suite ------------------
+# --- Native unit tests: offline GoogleTest suite ----------------------------
 # The native suite (GoogleTest, FakeDDBClient) is the deterministic, backend-
 # free fidelity signal (EXPLAIN alias numbering, request-shape assertions,
-# reentrancy). Before 2d it produced NO tracked artifact, which let the
-# f232b74 version-rot slip past artifact-based review (2c principal process
-# gap). It now builds + runs on every gate invocation and writes a HEAD-matched
-# artifact alongside the golden one, and a native failure propagates to the
-# gate exit code. It is offline (no AWS), so it runs regardless of the backend
-# target. Set DDBSH_SKIP_NATIVE=1 to skip (e.g. a golden-only -R filter run).
+# reentrancy). It builds + runs on every default and --full-engine
+# invocation and writes a
+# HEAD-matched artifact alongside the golden one, and a native failure
+# propagates to the gate exit code. Set DDBSH_SKIP_NATIVE=1 to skip (e.g. a
+# golden-only -R filter run).
 NATIVE_PASS=0
 NATIVE_OUT=0
 RC_NATIVE=0
 if [ "${DDBSH_SKIP_NATIVE:-0}" -eq 0 ]; then
     NATIVE_BUILD="${DDBSH_NATIVE_BUILD_DIR:-$REPO_DIR/build-unit}"
-    NATIVE_LOG="$DISCUSSIONS_DIR/test-native-${HASH}.log"
+    NATIVE_LOG="$RESULTS_DIR/test-native-${HASH}.log"
     echo "=== Configuring + building native unit tests ($HASH) ===" | tee -a "$SUMMARY_FILE"
     NATIVE_CFG=(-DCMAKE_BUILD_TYPE=Debug
                 -DCMAKE_PREFIX_PATH="$DDBSH_SDK_PREFIX"
@@ -416,26 +408,25 @@ if [ "${DDBSH_SKIP_NATIVE:-0}" -eq 0 ]; then
     echo "  $NATIVE_LOG"
 fi
 
-# Promote the golden log to the canonical artifact (single run; no oracle side).
+# Promote the golden log to the canonical artifact.
 mv -f "$ENGINE_LOG" "$LOG_FILE"
 
 RC=0
-# ctest exit code 8 was historically treated here as "no tests were found" and
-# benign. EMPIRICAL CORRECTION (AI-2c-B, 2026-10-18): `ctest -R <no-match>`
-# returns 0, not 8 — exit 8 actually means a test FAILED. The old benign(8)
-# therefore MASKED real failures in the gate's exit code. Fixed: only 0 is
-# success, so a real failure propagates to the process exit code (the printed
-# counts below remain the human-readable source of truth either way).
+# Only ctest exit 0 is success. On ctest 3.22, `ctest -R <no-match>` returns
+# 0 and exit 8 means a test FAILED, so treating 8 as benign would mask real
+# failures; a failure propagates to the process exit code (the printed counts
+# below remain the human-readable source of truth either way).
 benign() { [ "$1" -eq 0 ]; }
 benign "$RC_ENGINE" || RC=$RC_ENGINE
-# A native unit-test failure is a gate failure (AI-2d-B): the native suite is
+# A native unit-test failure is a gate failure: the native suite is
 # the deterministic fidelity signal, so a regression there must not pass the
 # gate even if the golden families are green.
 benign "$RC_NATIVE" || RC=$RC_NATIVE
-# Full-engine is a MEASUREMENT, not a gate: it always exits 0 explicitly (the
-# parity figure is read from the printed counts / artifact, not the exit code).
-# Since 2h-1 it registers the same families as the default gate; the only
-# difference is this forced-zero exit.
+# Full-engine is a MEASUREMENT, not a gate: the tests' exit code is forced to
+# 0 (the parity figure is read from the printed counts / artifact, not the exit
+# code).
+# It registers the same families as the default gate; it differs only in
+# this forced-zero exit and its suite label.
 [ "$FULL_ENGINE" -eq 1 ] && RC=0
 
 {

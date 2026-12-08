@@ -4,8 +4,9 @@
 // logical_or.hpp — the OR disjunction node.
 //
 // PRIVATE engine header. SDK-free port of expressions/logical_or.hpp
-// (CLogicalOr), carrying forward the Step-1 cleanup that is now the oracle's
-// behavior (see expressions/logical_or.hpp in the oracle-archive-v0.8.1 tag):
+// (CLogicalOr), carrying forward a fix that is the oracle's behavior (see
+// ddbsh/expressions/logical_or.hpp in commit d89947e, which applies fixes on
+// top of v0.8.1):
 //   * An OR never contributes to a KeyConditionExpression (a KCE is a single
 //     anded chain), so the ENTIRE OR subtree is emitted into the
 //     FilterExpression — including key-attribute comparisons that the pristine
@@ -14,9 +15,7 @@
 //     sort key: a Query cannot carry a key attribute in its FilterExpression,
 //     so such a predicate forces a Scan.
 //
-// This is the B-CLASS carry-forward divergence noted in the Phase-2b scope
-// (and arch §12): a PK `=` under a top-level OR plans as a Scan here (and in
-// the oracle), not the pristine original's behavior. The oracle `.exp`
+// This deliberately diverges from the pristine original. The oracle `.exp`
 // goldens already reflect this fixed behavior, so porting it keeps golden
 // parity. Children owned by unique_ptr (RAII; no manual double-free guard).
 

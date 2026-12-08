@@ -1,7 +1,7 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// js_sdk_transport.hpp — the browser edition's wire Transport (P9, D-P9-02-2).
+// js_sdk_transport.hpp — the browser edition's wire Transport.
 //
 // JsSdkTransport hands each serialized AWS-JSON-1.0 request to the page's
 // AWS SDK for JavaScript v3 bridge (web/sdk-bridge.mjs) through three JS hooks
@@ -43,12 +43,12 @@ public:
 
     /// Re-target the JS SDK client (CONNECT). A non-empty reason from
     /// Module.ddbshConnect is returned as Errc::service_error with that reason;
-    /// the bridge has already failed closed (D-P9-02-6). Session ignores the
-    /// result (CONNECT is best-effort, F12); web/bindings.cpp's WebWireClient
+    /// the bridge has already failed closed. Session ignores the result
+    /// (CONNECT is best-effort); web/bindings.cpp's WebWireClient
     /// surfaces it to the user as a `browser:` line.
     Result<void> on_connect(const std::string& region, const std::string& endpoint) override;
 
-    /// SHOW CONNECTION backend line from Module.ddbshDescriptor (§5.4), e.g.
+    /// SHOW CONNECTION backend line from Module.ddbshDescriptor, e.g.
     /// "wire/aws-sdk-js 3.1174.0 -> https://dynamodb.us-east-1.amazonaws.com
     /// (default); credentials ASIA…WXYZ expires 2026-11-20T23:03:00.000Z".
     std::string descriptor() const override;

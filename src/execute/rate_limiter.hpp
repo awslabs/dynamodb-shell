@@ -2,29 +2,28 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // rate_limiter.hpp — a client-side token-bucket rate limiter (port of the
-// original dynamodb/ratelimit.hpp CRateLimit, arch §10).
+// original dynamodb/ratelimit.hpp CRateLimit).
 //
 // PRIVATE engine header (not installed). Two independent token buckets (read,
-// write), rates measured in capacity units per second. Semantics are IDENTICAL
-// to the original (D-2g-6):
+// write), rates measured in capacity units per second. Semantics follow the
+// original for non-negative rates:
 //   * tokens start at 0, last-refresh time = construction time;
 //   * consume_reads/consume_writes subtract the TOTAL CapacityUnits of a
 //     response (NOT the read/write split — matching CRateLimit::consume_*,
 //     which subtract GetCapacityUnits());
 //   * refresh() adds elapsed*rate to each bucket, capped AT the rate (so a
-//     bucket holds at most ~1s of credit — arch §10);
+//     bucket holds at most ~1s of credit);
 //   * readlimit()/writelimit() refresh, then return immediately when the rate
 //     is 0 (limiting disabled, also avoids divide-by-zero) or the bucket is
 //     non-negative; otherwise sleep for deficit/rate seconds and re-refresh in
 //     a loop until the bucket is non-negative.
 //
-// Output is UNCHANGED by the limiter — it only sleeps (arch §10). This class is
+// This class is
 // a deliberate PORTABILITY improvement over the original's gettimeofday/usleep:
 // it uses std::chrono + std::this_thread::sleep_for (cross-platform), with the
 // clock and sleep INJECTABLE so the native unit test exercises the bucket math
 // and the sleep DECISION (how long it would sleep) with zero real wall-clock
-// delay. This changes no observable behavior (D-2g-6), so it is not a fidelity
-// divergence (tenet 2).
+// delay.
 
 #ifndef DDBSH_SRC_EXECUTE_RATE_LIMITER_HPP
 #define DDBSH_SRC_EXECUTE_RATE_LIMITER_HPP
@@ -54,7 +53,7 @@ public:
 
     /// Subtract a response's TOTAL CapacityUnits from the read bucket. A missing
     /// capacity (nullopt, or no CapacityUnits) contributes 0 (no throttle) — the
-    /// engine never asserts on service data (D12).
+    /// engine never asserts on service data.
     void consume_reads(const std::optional<ConsumedCapacity>& cc);
     /// Subtract a response's TOTAL CapacityUnits from the write bucket.
     void consume_writes(const std::optional<ConsumedCapacity>& cc);

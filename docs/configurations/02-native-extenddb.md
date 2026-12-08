@@ -63,7 +63,7 @@ ddbsh then behaves exactly as it does against AWS — the `(*)` suffix on the pr
 indicates the non-standard endpoint:
 
 ```
-ddbsh - version 0.12.9
+ddbsh - version 0.12.10
 us-east-1 (*)>
 ```
 
@@ -83,8 +83,8 @@ SDK client's `caFile` verbatim — use an **absolute path** (no `~` expansion).
 Whatever source supplies it, the trust setting is preserved across a `CONNECT` to
 another region/endpoint.
 
-The profile `ca_bundle` is read from the **same profile the credentials resolve
-from**: the explicit profile if one is set, else `AWS_PROFILE`, else
+The profile `ca_bundle` is read from the explicit profile if one is set, else
+`AWS_PROFILE`, else
 `AWS_DEFAULT_PROFILE`, else `default`. Set and verify it with the AWS CLI (it is
 written under `[profile <profile_name>]` in `~/.aws/config`, not the credentials
 file):
@@ -103,7 +103,7 @@ and no `AWS_CA_BUNDLE`: with `AWS_PROFILE=extenddb` and that profile carrying
 ```
 # ~/.aws/config
 [profile extenddb]
-ca_bundle = /home/you/.extenddb/tls/cert.pem
+ca_bundle = /path/to/.extenddb/tls/cert.pem
 ```
 
 `ddbsh` trusts ExtendDB's cert purely from the profile key.

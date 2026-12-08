@@ -1,35 +1,31 @@
 // Copyright 2026 ddbsh reimplementation contributors.
 // SPDX-License-Identifier: Apache-2.0
 //
-// timely_output_test.cpp — P12 slice S1: every command's output reaches the
-// sink as soon as the API response that completes it arrives (D-P12-1,
-// D-P12-11..16).
+// timely_output_test.cpp — each command listed below emits its output to the
+// sink as soon as the API response that completes it arrives.
 //
 // A RecordingClient (a FakeDDBClient that logs each API call) and a LogSink
 // (logs each emitted fragment, rendered, and each end_statement) share one
-// event log, so each test asserts the exact interleaving of calls and emits:
-// fragment k is in the log before API call k+1. Covered, per the P12 timing
-// inventory (§1 of the P12 design):
-//   T1  SHOW TABLES — one row per fragment, between the per-table describes,
-//       ListTables read page by page (D-P12-12);
-//   T2  SHOW BACKUPS — one fragment per ListBackups page;
-//   T3  SHOW LIMITS — the header right after DescribeLimits;
-//   T4  DESCRIBE — one fragment per response group;
-//   T5  SELECT WITH RATELIMIT — page k emitted before the sleep (D-P12-13);
-//   T7  bulk UPDATE/DELETE with RETURN VALUES — each item right after its
-//       write, the accounting line last;
-//   T9  bulk EXPLAIN UPDATE/DELETE — the read block before its read call;
-//   T10 multi-row INSERT — unchanged, one status per row;
-//   T11 a not-equal on the sort key: both Query legs stream, are metered and
-//       enumerate in order, and leg 2 never starts if the caller stops (P15).
-// Plus: end_statement() exactly once per execute, on success and on failure
-// (D-P12-16); partial output on a later failure (D-P12-14); the buffering
-// Session::execute(stmt) keeps each command's single-outcome shape and the
-// streamed bytes equal the buffered bytes (D-P12-15); Session::run(text, sink)
-// streams a parsed text as execute(statement, sink) does and returns a parse
-// error without touching the sink (S6-R3); the CLI's
-// FileRenderingSink has each fragment's bytes in its file before the next API
-// call (it flushes, not only emits).
+// event log. Covered:
+//   SHOW TABLES — one row per fragment, between the per-table describes,
+//       ListTables read page by page;
+//   SHOW BACKUPS — one fragment per ListBackups page;
+//   SHOW LIMITS — the header right after DescribeLimits;
+//   DESCRIBE — one fragment per response group;
+//   SELECT WITH RATELIMIT — page k emitted before the sleep;
+//   bulk UPDATE/DELETE with RETURN VALUES — each item right after its write,
+//       the accounting line last;
+//   bulk EXPLAIN UPDATE/DELETE — the read block before its read call;
+//   multi-row INSERT — one status per row;
+//   a not-equal on the sort key: both Query legs stream, are metered and
+//       enumerate in order, and leg 2 never starts if the caller stops.
+// Plus: end_statement() exactly once per execute, on success and on failure;
+// partial output on a later failure; the buffering Session::execute(stmt)
+// keeps each command's single-outcome shape and the streamed bytes equal the
+// buffered bytes; Session::run(text, sink) streams a parsed text as
+// execute(statement, sink) does and returns a parse error without touching
+// the sink; the CLI's FileRenderingSink has each fragment's bytes in its file
+// before the next API call (it flushes, not only emits).
 
 #include <chrono>
 #include <cstdio>
@@ -233,7 +229,7 @@ void seed_three_tables(RecordingClient& client) {
     }
 }
 
-// ---- T1: SHOW TABLES --------------------------------------------------------
+// ---- SHOW TABLES ------------------------------------------------------------
 
 TEST(TimelyOutput, ShowTablesEmitsEachRowBeforeTheNextTablesCalls) {
     Log log;
@@ -274,7 +270,7 @@ TEST(TimelyOutput, ShowTablesLikeSkipsUnmatchedNamesAcrossPages) {
 
     // The LIKE drops page 1's last name; the brief form makes no describe call.
     // Page 1's end is still marked, by an empty fragment that renders nothing
-    // ("emit:") but ends the text table's box (P12, D-P12-24).
+    // ("emit:") but ends the text table's box.
     ASSERT_TRUE(stream(session, "show tables brief like \"[ac]\";", sink).has_value());
 
     const Log expected{"call:ListTables", "emit:a|", "emit:", "call:ListTables", "emit:c|", "end"};
@@ -282,7 +278,7 @@ TEST(TimelyOutput, ShowTablesLikeSkipsUnmatchedNamesAcrossPages) {
 }
 
 TEST(TimelyOutput, ShowTablesFailureOnALaterPageKeepsTheEarlierRows) {
-    // D-P12-14: rows already emitted stay emitted; the Error follows them.
+    // Rows already emitted stay emitted; the Error follows them.
     Log log;
     RecordingClient client(log);
     seed_three_tables(client);
@@ -310,11 +306,11 @@ TEST(TimelyOutput, ShowTablesOverNoTablesEmitsOneEmptyPageEnd) {
     LogSink sink(log);
 
     // One empty fragment marks the empty page's end: nothing in the default
-    // format, an empty result set in the others (P12).
+    // format, an empty result set in the others.
     ASSERT_TRUE(stream(session, "show tables;", sink).has_value());
     EXPECT_EQ(log, (Log{"call:ListTables", "emit:", "end"}));
 
-    // Buffered: still the one (empty) ReportOutcome, as before P12.
+    // Buffered: still the one (empty) ReportOutcome.
     auto buffered = session.run("show tables;");
     ASSERT_TRUE(buffered.has_value());
     const auto* report = std::get_if<ReportOutcome>(&*buffered);
@@ -322,7 +318,7 @@ TEST(TimelyOutput, ShowTablesOverNoTablesEmitsOneEmptyPageEnd) {
     EXPECT_TRUE(report->lines.empty());
 }
 
-// ---- T2: SHOW BACKUPS -------------------------------------------------------
+// ---- SHOW BACKUPS -----------------------------------------------------------
 
 BackupSummaryRow backup(const std::string& name) {
     return BackupSummaryRow{
@@ -369,7 +365,7 @@ TEST(TimelyOutput, ShowBackupsFailureOnPageTwoKeepsPageOne) {
     EXPECT_EQ(log, expected);
 }
 
-// ---- T3: SHOW LIMITS --------------------------------------------------------
+// ---- SHOW LIMITS ------------------------------------------------------------
 
 const char* const kLimitsHeader =
     "emit:Region: us-east-1|Account Max (RCU, WCU): 80000, 80000|"
@@ -415,7 +411,7 @@ TEST(TimelyOutput, ShowLimitsListTablesFailureKeepsTheHeader) {
     EXPECT_EQ(log, (Log{"call:DescribeLimits", kLimitsHeader, "call:ListTables", "end"}));
 }
 
-// ---- T4: DESCRIBE -----------------------------------------------------------
+// ---- DESCRIBE ---------------------------------------------------------------
 
 TEST(TimelyOutput, DescribeEmitsOneFragmentPerResponseGroup) {
     Log log;
@@ -467,13 +463,13 @@ TEST(TimelyOutput, DescribeOfAMissingTableEmitsNothing) {
     auto result = stream(session, "describe nope;", sink);
     ASSERT_FALSE(result.has_value());
     EXPECT_TRUE(sink.parts.empty());
-    EXPECT_EQ(sink.ends, 1);  // end_statement runs on failure too (D-P12-16)
+    EXPECT_EQ(sink.ends, 1);  // end_statement runs on failure too
 }
 
-// ---- T5: SELECT WITH RATELIMIT ----------------------------------------------
+// ---- SELECT WITH RATELIMIT --------------------------------------------------
 
 TEST(TimelyOutput, RatelimitedSelectReturnsEachPageBeforeItsSleep) {
-    // D-P12-13: the cursor returns page k, and only the next next_page() call
+    // The cursor returns page k, and only the next next_page() call
     // sleeps before fetching page k+1. A fake clock advances by each sleep.
     Log log;
     RecordingClient client(log);
@@ -524,7 +520,7 @@ TEST(TimelyOutput, RatelimitedSelectReturnsEachPageBeforeItsSleep) {
     EXPECT_EQ(log, expected);
 }
 
-// ---- T7: bulk UPDATE / DELETE with RETURN VALUES ----------------------------
+// ---- bulk UPDATE / DELETE with RETURN VALUES --------------------------------
 
 void seed_two_pages(RecordingClient& client) {
     client.set_table(table("t"));
@@ -604,7 +600,7 @@ TEST(TimelyOutput, BulkDeleteEmitsEachReturnedItemRightAfterItsDelete) {
 }
 
 TEST(TimelyOutput, BulkUpdateFailureKeepsTheItemsAlreadyReturned) {
-    // D-P12-14: the second write fails (not a ccf); the first item stays.
+    // The second write fails (not a ccf); the first item stays.
     Log log;
     RecordingClient client(log);
     seed_two_pages(client);
@@ -624,7 +620,7 @@ TEST(TimelyOutput, BulkUpdateFailureKeepsTheItemsAlreadyReturned) {
 }
 
 TEST(TimelyOutput, BulkDeleteFailureKeepsTheItemsAlreadyReturned) {
-    // D-P12-14: the second DeleteItem fails (not a ccf); the first returned
+    // The second DeleteItem fails (not a ccf); the first returned
     // item stays emitted, the Error follows, and no accounting line is
     // emitted (the original gated it on !retval, delete.cpp).
     Log log;
@@ -666,7 +662,7 @@ TEST(TimelyOutput, BulkUpdateWithoutReturnValuesEmitsOnlyTheAccountingLine) {
     EXPECT_EQ(render(sink.parts[0]), "UPDATE (3 read, 3 modified, 0 ccf)\n");
 }
 
-// ---- T9: bulk EXPLAIN UPDATE / DELETE ---------------------------------------
+// ---- bulk EXPLAIN UPDATE / DELETE -------------------------------------------
 
 TEST(TimelyOutput, ExplainBulkUpdateEmitsEachReadBlockBeforeItsReadCall) {
     Log log;
@@ -729,7 +725,7 @@ TEST(TimelyOutput, ExplainBulkDeleteEmitsTheScanBlockBeforeTheScan) {
     EXPECT_EQ(render(*buffered), render_all(sink.parts));
 }
 
-// D-P12-14, path 5: a bulk EXPLAIN whose read fails on page 2 keeps the
+// A bulk EXPLAIN whose read fails on page 2 keeps the
 // blocks already emitted (page 1's read block and its write blocks, then
 // page 2's read block when the executor emits one per page), and the Error
 // follows them.
@@ -789,8 +785,8 @@ TEST(TimelyOutput, ExplainBulkUpdateQueryFailureOnPageTwoKeepsTheEarlierBlocks) 
     };
     EXPECT_EQ(log, expected);
 
-    // The buffering overload discards the partial output (P12 N5: the same
-    // rerun as the Scan and DELETE siblings).
+    // The buffering overload discards the partial output (the same rerun as
+    // the Scan and DELETE siblings).
     auto buffered = session.run("explain update t set x = 9 where pk = 1 and x = 0;");
     ASSERT_FALSE(buffered.has_value());
     EXPECT_EQ(buffered.error().message, "Query failed");
@@ -825,7 +821,7 @@ TEST(TimelyOutput, ExplainBulkDeleteScanFailureOnPageTwoKeepsTheEarlierBlocks) {
     EXPECT_EQ(buffered.error().message, "Scan failed");
 }
 
-// ---- T10: multi-row INSERT (unchanged) --------------------------------------
+// ---- multi-row INSERT ------------------------------------------------------
 
 TEST(TimelyOutput, MultiRowInsertEmitsEachRowBeforeTheNextPut) {
     Log log;
@@ -840,7 +836,7 @@ TEST(TimelyOutput, MultiRowInsertEmitsEachRowBeforeTheNextPut) {
     EXPECT_EQ(log, expected);
 }
 
-// ---- T11: a not-equal on the sort key reads two Queries (P15, D-P15-8) -------
+// ---- a not-equal on the sort key reads two Queries ---------------------------
 //
 // `pk = 1 and sk <> 5` plans `sk < 5` then `sk > 5`. Both legs stream through
 // the same loop: each page is emitted before the next request, the leg change
@@ -1042,7 +1038,7 @@ TEST(TimelyOutput, SplitSelectCapacityIsOneLineSummedAcrossLegs) {
 TEST(TimelyOutput, SplitBulkUpdateEnumeratesBothLegsAndSumsTheCounts) {
     Log log;
     RecordingClient client(log);
-    seed_split(client, "baa");  // the read prefix follows the write prefix (D-2c-10)
+    seed_split(client, "baa");  // the read prefix follows the write prefix
     ddbsh::Session session = make_session(client);
     LogSink sink(log);
     ASSERT_TRUE(stream(session, "update t set u = 1 where pk = 1 and sk <> 5;", sink).has_value());
@@ -1061,7 +1057,7 @@ TEST(TimelyOutput, SplitBulkUpdateEnumeratesBothLegsAndSumsTheCounts) {
         "end",
     };
     EXPECT_EQ(log, expected);
-    // The per-item condition keeps the not-equal (site 9) on every write.
+    // The per-item condition keeps the not-equal on every write.
     ASSERT_FALSE(client.update_requests().empty());
     EXPECT_EQ(client.update_requests().front().condition_expression,
               std::optional<std::string>("attribute_exists(#aaaa2) AND #aaaa3 <> :vaaa2"));
@@ -1106,8 +1102,8 @@ TEST(TimelyOutput, SplitExplainBulkUpdatePrintsEachLegsBlocksInOrder) {
 
 TEST(TimelyOutput, SplitExplainBulkDeletePrintsBothQueryBlocksAndRunsNothing) {
     // EXPLAIN DELETE via QUERY prints the Query blocks only and runs nothing
-    // (the v0.8.1 asymmetry, §8.3). A sort-key not-equal split runs two
-    // Queries, so both blocks print: lower leg, then upper leg (D-P15-8).
+    // (the v0.8.1 asymmetry). A sort-key not-equal split plans two Queries,
+    // so both blocks print: lower leg, then upper leg.
     Log log;
     RecordingClient client(log);
     client.set_table(table("t", TableKeySchema{{"pk"}, {"sk"}}));
@@ -1135,7 +1131,7 @@ TEST(TimelyOutput, SplitExplainBulkDeletePrintsBothQueryBlocksAndRunsNothing) {
     EXPECT_EQ(upper->key_condition_expression, "#abaa1 = :vbaa1 AND #abaa2 > :vbaa2");
 }
 
-// ---- Buffered shapes (D-P12-15) ---------------------------------------------
+// ---- Buffered shapes ---------------------------------------------------------
 
 TEST(TimelyOutput, BufferedReportsKeepTheirSingleOutcomeShape) {
     Log log;
@@ -1162,7 +1158,7 @@ TEST(TimelyOutput, BufferedReportsKeepTheirSingleOutcomeShape) {
     EXPECT_EQ(std::get<ReportOutcome>(*limits).lines.size(), 6u);
 }
 
-// ---- end_statement (D-P12-16) -----------------------------------------------
+// ---- end_statement -----------------------------------------------------------
 
 TEST(TimelyOutput, EndStatementRunsOncePerExecuteAfterTheLastEmit) {
     Log log;
@@ -1179,7 +1175,7 @@ TEST(TimelyOutput, EndStatementRunsOncePerExecuteAfterTheLastEmit) {
     }
 }
 
-// ---- Session::run(text, sink) (S6-R3) ---------------------------------------
+// ---- Session::run(text, sink) -----------------------------------------------
 
 TEST(TimelyOutput, RunWithSinkStreamsAParsedTextAsExecuteDoes) {
     // A text that parses behaves exactly as execute(statement, sink): the same
@@ -1270,7 +1266,7 @@ TEST(TimelyOutput, CliSinkHasEachRowInItsFileBeforeTheNextDescribe) {
     std::fclose(err);
 }
 
-// The same through a formatted output (P12 S4): in JSON each row's element is
+// The same through a formatted output: in JSON each row's element is
 // in the file before the next table's calls, and the closing bracket goes out
 // at the end of the statement.
 TEST(TimelyOutput, CliSinkInJsonHasEachElementInItsFileBeforeTheNextDescribe) {

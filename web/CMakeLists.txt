@@ -1,7 +1,7 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# web/CMakeLists.txt — the Emscripten/WASM browser edition (P6d; P9).
+# web/CMakeLists.txt — the Emscripten/WASM browser edition.
 #
 # Builds ONE WebAssembly module, `ddbsh-wasm` (OUTPUT_NAME ddbsh ->
 # ddbsh.js/ddbsh.wasm), that runs the SDK-free engine — lexer, parser,
@@ -9,7 +9,7 @@
 # terminal-free CLI driver (ddbsh-cli-core) — over JsSdkTransport, which hands
 # each serialized request to the page's vendored AWS SDK for JavaScript v3
 # bridge (web/sdk-bridge.mjs). The SDK signs (SigV4) and sends it straight to
-# Amazon DynamoDB; there is no server-side component (P9, D-P9-1).
+# Amazon DynamoDB; there is no server-side component.
 #
 # The module links NO AWS SDK for C++, NO readline, NO CLI binary. It handles
 # no credentials itself: the user's short-term credentials stay in the JS
@@ -32,8 +32,8 @@ endif()
 #   -sEXPORT_NAME        the factory name the page and the Node shim import
 #   -sALLOW_MEMORY_GROWTH the engine's working set is input-dependent
 #   -sDYNAMIC_EXECUTION=0 no eval / new Function in the emitted glue, so the page
-#                        runs under `script-src 'self' 'wasm-unsafe-eval'`
-#                        (D-P9-02-9, F10); run-web-smoke and CI grep the glue
+#                        runs under `script-src 'self' 'wasm-unsafe-eval'`;
+#                        run-web-smoke and CI grep the glue
 #   -sEXPORTED_RUNTIME_METHODS  the UTF8 helpers the Asyncify bridge's JS uses
 # Pinned to the emsdk documented in web/README.md; revisit flags on an emsdk bump.
 set(DDBSH_WEB_LINK_OPTIONS
@@ -70,9 +70,9 @@ target_link_options(ddbsh-wasm PRIVATE ${DDBSH_WEB_LINK_OPTIONS})
 #                         bad input to check that it refuses each case)
 #   package.json          marks the dir as ES modules for Node
 # One copy rule per file, each depending on its source, so an edit to any of
-# them is re-staged by the next build. (Before P10 this was a POST_BUILD step
-# of ddbsh-wasm, which ran only when the module relinked; an edited page or
-# test file stayed stale in the build folder.)
+# them is re-staged by the next build. (A POST_BUILD step of ddbsh-wasm would
+# run only when the module relinked, leaving an edited page or test file stale
+# in the build folder.)
 set(DDBSH_WEB_STAGED_FILES
     index.html app.js app-core.mjs sdk-bridge.mjs styles.css
     ddbsh-node.mjs live-smoke.mjs
@@ -97,7 +97,7 @@ endforeach()
 add_custom_target(ddbsh-web-stage ALL DEPENDS ${ddbsh_web_staged_outputs})
 add_dependencies(ddbsh-web-stage ddbsh-wasm)
 
-# The packaging step (P10, D-P10-7): copy exactly the files in bundle-files.txt
+# The packaging step: copy exactly the files in bundle-files.txt
 # into build-preset/wasm-release/dist/ddbsh-web-<version>/, plus a zip of that
 # folder and SHA256SUMS (see package.cmake). Not part of ALL; run it with
 #   cmake --build build-preset/wasm-release --target ddbsh-web-package
