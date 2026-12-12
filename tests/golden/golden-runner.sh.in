@@ -6,8 +6,8 @@
 #
 # This is REPLACEABLE TEST-RUNNER TOOLING, not compiled C++ and not part of the
 # engine or the CLI. It reproduces the original `ddbshtest` harness CLI surface
-# (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j) by driving the SHIPPING `ddbsh`
-# binary as a subprocess with legitimate production flags, then doing the
+# (-c / -f / -T / -R / -s / -q / -e / -d, plus -o / -j / -x) by driving the
+# SHIPPING `ddbsh` binary as a subprocess with legitimate production flags, then doing the
 # capture -> (optional LC_ALL=C sort) -> diff against the golden `.exp` itself.
 # This lets the original golden family files and golden results (the
 # ddbsh/tests/*.txt manifests and ddbsh/tests/results/*.exp in v0.8.1, now
@@ -38,6 +38,11 @@
 #     had no format option; these exist only for the reimplementation's opt-in
 #     output formats, and no value is checked here (the shell rejects an
 #     unknown one, which the formats family itself tests).
+#   * -x <status>: the shell must exit with <status> (0-255). When it exits
+#     with another status, the runner prints only "golden-runner: exit status
+#     <rc>, expected <status>" to stderr and exits 1, in every mode, so a
+#     PASS_REGULAR_EXPRESSION cannot match and a -T comparison fails. CTest's
+#     PASS_REGULAR_EXPRESSION alone ignores the exit status.
 #   * -s sorts the captured output with `LC_ALL=C sort` (data-plane results come
 #     back in DynamoDB hash order; EXPLAIN output is deterministic and unsorted).
 #   * -T <golden>: diff captured output against the golden; exit 0 on match,
@@ -47,7 +52,8 @@
 #   * -R <record>: write the captured output to the record file (record mode).
 #   * no -T / -R: print the captured output to stdout so CTest's
 #     PASS_REGULAR_EXPRESSION / FAIL_REGULAR_EXPRESSION applies (used by the
-#     symbol-table family), and propagate the shell's exit code.
+#     symbol-table family), and propagate the shell's exit code (exit 0 under
+#     -x, once the status has matched).
 
 set -u
 
@@ -63,10 +69,11 @@ output_format=""
 json_flavor=""
 have_output=0
 have_flavor=0
+expect_status=""
 # -q and -d are accepted for CLI-surface parity. -q is always forwarded (see
 # below); -d (debug) has no effect in ddbsh, so it is swallowed here.
 
-while getopts "c:f:T:R:sqedo:j:" opt; do
+while getopts "c:f:T:R:sqedo:j:x:" opt; do
     case "$opt" in
         c) cmd="$OPTARG"; have_cmd=1 ;;
         o) output_format="$OPTARG"; have_output=1 ;;
@@ -74,6 +81,7 @@ while getopts "c:f:T:R:sqedo:j:" opt; do
         f) file="$OPTARG"; have_file=1 ;;
         T) golden="$OPTARG" ;;
         R) record="$OPTARG" ;;
+        x) expect_status="$OPTARG" ;;
         s) sort_output=1 ;;
         e) abort_on_error=1 ;;
         q) : ;;  # always quiet; see shell_args below
@@ -81,6 +89,12 @@ while getopts "c:f:T:R:sqedo:j:" opt; do
         *) echo "golden-runner: bad option" >&2; exit 2 ;;
     esac
 done
+
+if [ -n "$expect_status" ] &&
+    { ! [[ "$expect_status" =~ ^(0|[1-9][0-9]{0,2})$ ]] || [ "$expect_status" -gt 255 ]; }; then
+    echo "golden-runner: -x needs an exit status from 0 to 255, not '$expect_status'" >&2
+    exit 2
+fi
 
 # The shell binary and SDK library path are baked in at configure time
 # (configure_file substitutes @DDBSH_SHELL_BIN@ / @DDBSH_SDK_LIB@) so that a
@@ -124,6 +138,12 @@ else
     exit 2
 fi
 
+# -x: a different exit status fails the test whatever the output.
+if [ -n "$expect_status" ] && [ "$shell_rc" -ne "$expect_status" ]; then
+    echo "golden-runner: exit status $shell_rc, expected $expect_status" >&2
+    exit 1
+fi
+
 # Optional deterministic sort of the captured output.
 if [ "$sort_output" -eq 1 ]; then
     LC_ALL=C sort "$tmp" -o "$tmp"
@@ -154,6 +174,7 @@ if [ -n "$record" ]; then
 fi
 
 # No -T / -R: emit the captured output so CTest's regex properties apply, and
-# propagate the shell's exit code.
+# propagate the shell's exit code (0 under -x, whose status has matched).
 cat "$tmp"
+[ -n "$expect_status" ] && exit 0
 exit "$shell_rc"

@@ -58,8 +58,10 @@ add_test(NAME itxt-9 COMMAND ddbshtest -s -T ${RD}/itxt-9.exp -c "begin; select 
                                                                    select * from balances where id = \"alice\"; commit;")
 add_test(NAME itxt-10 COMMAND ddbshtest -s -T ${RD}/itxt-10.exp -c "begin; select * from transactions where id = 101; commit;")
 
-add_test(NAME itxt-11 COMMAND ddbshtest -c "begin; delete from itxt2 where a = 1 and b = 1; exists select * from itxt1 where a = 5; commit;")
-set_property(TEST itxt-11 PROPERTY WILL_FAIL PROPERTY PASS_REGULAR_EXPRESSION "Transaction failed. TransactionCanceledException. [A-Z0-9]*. Transaction cancelled, please refer cancellation reasons for specific reasons.*None, ConditionalCheckFailed")
+# The transaction is cancelled, its reasons are printed, and the shell exits
+# 1; -x 1 checks the exit status and the regex the message.
+add_test(NAME itxt-11 COMMAND ddbshtest -x 1 -c "begin; delete from itxt2 where a = 1 and b = 1; exists select * from itxt1 where a = 5; commit;")
+set_property(TEST itxt-11 PROPERTY PASS_REGULAR_EXPRESSION "Transaction failed. TransactionCanceledException. [A-Z0-9]*. Transaction cancelled, please refer cancellation reasons for specific reasons.*None, ConditionalCheckFailed")
 
 add_test(NAME itxt-12 COMMAND ddbshtest -c "begin; delete from itxt2 where a = 1 and b = 1; exists select * from itxt1 where a = 1; commit;")
 

@@ -497,6 +497,13 @@ if(DDBSH_BUILD_TESTS)
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests_endpoint_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
+    # The golden runner's -x option (tests/golden/golden-runner.sh.in), run
+    # in a scratch CTest project on a stub shell, and the family files' use
+    # of WILL_FAIL. Offline.
+    add_test(NAME golden_runner_check
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden_runner_check.sh"
+                     "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_COMMAND}" "${CMAKE_CTEST_COMMAND}")
+
     # OFFLINE embedding sample: built in-tree against the SDK-free engine
     # and run as a default-on, credential-less CTest. It drives the embedding
     # API (ddbsh::Connection) over the in-memory ddbsh::testing::MemoryClient,
