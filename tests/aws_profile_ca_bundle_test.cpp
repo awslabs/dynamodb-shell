@@ -10,7 +10,8 @@
 // it explicitly via Aws::Config::GetCachedConfigProfile(profile).GetValue(
 // "ca_bundle"). This test pins that read against a temp ~/.aws/config: the
 // resolved profile's `ca_bundle` is returned; an absent key yields nullopt; the
-// resolved profile follows explicit-profile / AWS_PROFILE / default.
+// resolved profile follows the explicit profile, else the profile the SDK
+// selects (AWS_DEFAULT_PROFILE, else AWS_PROFILE, else default).
 //
 // The SDK config cache loads once, so this binary provides its own main(): it
 // writes the temp config and points AWS_CONFIG_FILE at it BEFORE Aws::InitAPI
@@ -18,6 +19,9 @@
 // GTest::gtest (not gtest_main). It makes NO network call — the read is a pure
 // config-file parse. The real ~/.aws is never touched.
 
+#include <unistd.h>
+
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <optional>
@@ -25,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <aws/core/auth/AWSCredentialsProvider.h>
 #include <aws/core/config/ConfigAndCredentialsCacheManager.h>
 
 #include "ddbsh/aws/aws_api_guard.hpp"
@@ -64,6 +69,31 @@ TEST(AwsProfileCaBundle, EmptyExplicitProfileUsesAwsProfileEnv) {
     unsetenv("AWS_PROFILE");
 }
 
+TEST(AwsProfileCaBundle, DefaultProfileEnvWinsLikeSdk) {
+    // With both set, AWS_DEFAULT_PROFILE selects the profile, as it does for
+    // the SDK's credentials.
+    setenv("AWS_PROFILE", "noca", 1);
+    setenv("AWS_DEFAULT_PROFILE", "withca", 1);
+    const auto r = profile_ca_bundle(std::nullopt);
+    ASSERT_TRUE(r.has_value());
+    EXPECT_EQ(*r, kWithCaPath);
+    EXPECT_EQ(std::string(Aws::Auth::GetConfigProfileName().c_str()), "withca");
+    setenv("AWS_PROFILE", "withca", 1);
+    setenv("AWS_DEFAULT_PROFILE", "noca", 1);
+    EXPECT_FALSE(profile_ca_bundle(std::nullopt).has_value());
+    unsetenv("AWS_PROFILE");
+    unsetenv("AWS_DEFAULT_PROFILE");
+}
+
+TEST(AwsProfileCaBundle, DefaultProfileEnvAloneSelects) {
+    unsetenv("AWS_PROFILE");
+    setenv("AWS_DEFAULT_PROFILE", "withca", 1);
+    const auto r = profile_ca_bundle(std::nullopt);
+    ASSERT_TRUE(r.has_value());
+    EXPECT_EQ(*r, kWithCaPath);
+    unsetenv("AWS_DEFAULT_PROFILE");
+}
+
 TEST(AwsProfileCaBundle, FallsBackToDefaultProfile) {
     // No explicit profile and no AWS_PROFILE / AWS_DEFAULT_PROFILE => "default".
     unsetenv("AWS_PROFILE");
@@ -84,10 +114,43 @@ TEST(AwsProfileCaBundle, ExplicitProfileWinsOverAwsProfileEnv) {
 
 }  // namespace
 
+namespace {
+
+// A temporary file under $TMPDIR (or /tmp), removed when this goes out of
+// scope.
+struct TempFile {
+    std::string path;
+    TempFile() {
+        const char* dir = std::getenv("TMPDIR");
+        std::string tmpl = std::string(dir != nullptr && dir[0] != '\0' ? dir : "/tmp") +
+                           "/ddbsh-test-aws-config-XXXXXX";
+        const int fd = mkstemp(tmpl.data());
+        if (fd >= 0) {
+            close(fd);
+            path = tmpl;
+        }
+    }
+    ~TempFile() {
+        if (!path.empty()) {
+            std::remove(path.c_str());
+        }
+    }
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+};
+
+}  // namespace
+
 int main(int argc, char** argv) {
     // Write an isolated AWS config file and point the SDK at it BEFORE InitAPI,
-    // so the config cache loads from the temp file, not the real ~/.aws.
-    const std::string cfg_path = "/tmp/ddbsh-test-aws-config-profile-ca-bundle.ini";
+    // so the config cache loads from the temp file, not the real ~/.aws. The
+    // file is declared before the guard, so it outlives the SDK's use of it.
+    const TempFile cfg_file;
+    if (cfg_file.path.empty()) {
+        std::perror("mkstemp");
+        return 2;
+    }
+    const std::string& cfg_path = cfg_file.path;
     {
         std::ofstream cfg(cfg_path);
         cfg << "[default]\n"

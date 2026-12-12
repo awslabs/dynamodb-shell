@@ -83,9 +83,8 @@ SDK client's `caFile` verbatim — use an **absolute path** (no `~` expansion).
 Whatever source supplies it, the trust setting is preserved across a `CONNECT` to
 another region/endpoint.
 
-The profile `ca_bundle` is read from the explicit profile if one is set, else
-`AWS_PROFILE`, else
-`AWS_DEFAULT_PROFILE`, else `default`. Set and verify it with the AWS CLI (it is
+The profile `ca_bundle` is read from the profile the AWS SDK selects:
+`AWS_DEFAULT_PROFILE` if set, else `AWS_PROFILE`, else `default`. Set and verify it with the AWS CLI (it is
 written under `[profile <profile_name>]` in `~/.aws/config`, not the credentials
 file):
 
