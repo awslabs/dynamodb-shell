@@ -49,10 +49,10 @@
 //     the same primary-key store, atomically — every sub-item's condition is
 //     validated first, and if any fails NO mutation is applied and
 //     Errc::conditional_check_failed is returned.
-//   * Minimal control-plane state: update_time_to_live,
-//     update_continuous_backups (PITR), and update_table (deletion protection,
-//     table class, billing mode) record state that the matching describe_*
-//     reflects, so an embedder's ALTER -> DESCRIBE round-trip works offline.
+//   * Minimal control-plane state: create_table's attribute definitions,
+//     update_time_to_live, update_continuous_backups (PITR), and update_table
+//     (deletion protection, table class, billing mode, added attribute
+//     definitions) record state that the matching describe_* reflects, so an embedder's ALTER -> DESCRIBE round-trip works offline.
 //     Report FORMATTING fidelity remains the golden suite's job (real DDB);
 //     this is only enough state for an offline round-trip assertion.
 //   * Still NOT modeled (documented, not hidden): backups/restore, vector
@@ -236,6 +236,7 @@ public:
         t.name = in.table_name;
         t.schema.hash_keys = in.key_schema.hash;
         t.schema.range_keys = in.key_schema.range;
+        t.attribute_definitions = in.attribute_definitions;
         t.deletion_protection = in.deletion_protection;
         tables_.emplace(in.table_name, std::move(t));
         return CreateTableOut{};
@@ -264,6 +265,8 @@ public:
         DescribeTableOut out;
         out.table_name = t->name;
         out.key_schema = t->schema;
+        // The planner reads the declared key types from these.
+        out.attribute_definitions = t->attribute_definitions;
         // Minimal control-plane state recorded by update_table so an
         // ALTER -> DESCRIBE round-trip reflects it offline.
         out.deletion_protection_enabled = t->deletion_protection;
@@ -303,6 +306,16 @@ public:
         Table* t = find_table(in.table_name);
         if (t == nullptr) {
             return fail(Errc::no_such_table, "Table: " + in.table_name + " not found");
+        }
+        // Definitions an UpdateTable carries (for a new GSI's keys) add to
+        // the table's; a name already defined keeps its first type.
+        for (const auto& def : in.attribute_definitions) {
+            const bool known = std::any_of(
+                t->attribute_definitions.begin(), t->attribute_definitions.end(),
+                [&](const AttributeDef& d) { return d.name == def.name; });
+            if (!known) {
+                t->attribute_definitions.push_back(def);
+            }
         }
         if (in.deletion_protection.has_value()) {
             t->deletion_protection = *in.deletion_protection;
@@ -400,6 +413,7 @@ private:
     struct Table {
         std::string name;
         TableKeySchema schema;
+        std::vector<AttributeDef> attribute_definitions;
         std::vector<ItemRow> items;
 
         // ---- control-plane state -------------------------------------------

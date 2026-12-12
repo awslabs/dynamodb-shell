@@ -500,4 +500,50 @@ TEST(MemoryClientControlPlane, DeletionProtectionRoundTrips) {
     EXPECT_TRUE(desc->deletion_protection_enabled);
 }
 
+TEST(MemoryClientControlPlane, AttributeDefinitionsRoundTrip) {
+    MemoryClient client;
+    ddbsh::CreateTableIn ct;
+    ct.table_name = "t";
+    ct.key_schema.hash = {"pk"};
+    ct.key_schema.range = {"sk"};
+    ct.attribute_definitions = {{"pk", ddbsh::ScalarType::n}, {"sk", ddbsh::ScalarType::b}};
+    ASSERT_TRUE(client.create_table(ct).has_value());
+
+    auto desc = client.describe_table(ddbsh::DescribeTableIn{"t"});
+    ASSERT_TRUE(desc.has_value());
+    ASSERT_EQ(desc->attribute_definitions.size(), 2u);
+    EXPECT_EQ(desc->attribute_definitions[0].name, "pk");
+    EXPECT_EQ(desc->attribute_definitions[0].type, ddbsh::ScalarType::n);
+    EXPECT_EQ(desc->attribute_definitions[1].name, "sk");
+    EXPECT_EQ(desc->attribute_definitions[1].type, ddbsh::ScalarType::b);
+
+    // An UpdateTable that defines a new GSI key adds it; one already defined
+    // keeps its type.
+    ddbsh::UpdateTableIn up;
+    up.table_name = "t";
+    up.attribute_definitions = {{"g", ddbsh::ScalarType::s}, {"pk", ddbsh::ScalarType::s}};
+    ASSERT_TRUE(client.update_table(up).has_value());
+    desc = client.describe_table(ddbsh::DescribeTableIn{"t"});
+    ASSERT_TRUE(desc.has_value());
+    ASSERT_EQ(desc->attribute_definitions.size(), 3u);
+    EXPECT_EQ(desc->attribute_definitions[0].type, ddbsh::ScalarType::n);
+    EXPECT_EQ(desc->attribute_definitions[2].name, "g");
+    EXPECT_EQ(desc->attribute_definitions[2].type, ddbsh::ScalarType::s);
+}
+
+TEST(MemoryClientControlPlane, DeclaredKeyTypesReachThePlanner) {
+    // A string literal against a Number sort key is no key condition: with
+    // the declared type the planner does not split `sk <> "10"` into two
+    // key-condition legs, and the filter keeps both rows (a Number is never
+    // equal to a String).
+    MemoryClient client;
+    Connection db(SessionConfig{"us-east-1", ""}, client);
+    ASSERT_TRUE(db.exec("create table kt ( pk number, sk number ) primary key ( pk hash, sk range );")
+                    .has_value());
+    ASSERT_TRUE(db.exec("insert into kt ( pk, sk ) values ( 1, 10 ), ( 1, 2 );").has_value());
+    auto rows = db.query("select * from kt where pk = 1 and sk <> \"10\";");
+    ASSERT_TRUE(rows.has_value());
+    EXPECT_EQ(rows->size(), 2u);
+}
+
 }  // namespace
