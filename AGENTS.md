@@ -125,10 +125,12 @@ vendored files.
   `AWS_PROFILE`, `AWS_REGION`; `devtools/run-tests` itself reads the access
   key id from `AWS_ACCESS_KEY_ID` or the profile's `aws_access_key_id`); the
   cross-account family uses the `cross-acct`
-  profile. There is no DynamoDB Local and no endpoint override. Make sure no
-  override is set: `DDBSH_ENDPOINT_OVERRIDE`, and the AWS SDK for C++'s own
-  `AWS_ENDPOINT_URL`, `AWS_ENDPOINT_URL_DYNAMODB` and the `endpoint_url`
-  settings in `~/.aws/config`. `devtools/run-tests` checks none of them. The
+  profile. There is no DynamoDB Local and no endpoint override.
+  `devtools/run-tests` refuses to run when `DDBSH_ENDPOINT_OVERRIDE` or an
+  `AWS_ENDPOINT_URL*` variable is set, when `AWS_PROFILE` and
+  `AWS_DEFAULT_PROFILE` name different profiles, or when the profile in use
+  or `cross-acct` has an `endpoint_url` or `services` key in the AWS config
+  or credentials file. The
   web golden gate refuses only `DDBSH_ENDPOINT_OVERRIDE`; the Python gate
   refuses it too, and stops unless botocore resolves an endpoint beginning
   with `https://dynamodb.<region>.amazonaws.com` for at least one of its two
@@ -146,10 +148,10 @@ vendored files.
   leave a table, or an index still building, that makes a later run fail.
 - **Check the account before you start.** Run `aws sts get-caller-identity`
   (and `--profile cross-acct`) first. The script then prints a target echo
-  (commit, region, endpoint, access key id, caller ARN) and starts the tests
-  at once, so the echo is a record to check afterwards, not a prompt. Its
-  endpoint line is built from the region; it does not show the endpoint the
-  SDK resolves.
+  (commit, region, endpoint, access key id, and the caller ARN of the
+  default and `cross-acct` profiles) and starts the tests at once, so the
+  echo is a record to check afterwards, not a prompt. Its endpoint line is
+  built from the region; it does not show the endpoint the SDK resolves.
 - **Do not skip a test to get a pass.** A missing credential or tool is an
   infrastructure failure to fix.
 - **Artifacts** land in `test-results/`, named by the HEAD short hash:

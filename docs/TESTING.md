@@ -20,9 +20,13 @@ two parts, and a failure in either fails the run:
 The golden suite creates and drops real tables, which costs money: run it in a
 dedicated test account. Credentials and the region come from the standard AWS
 chain (`~/.aws`, `AWS_PROFILE`, `AWS_REGION`; the default region is
-`us-east-1`), and the cross-account family uses the `cross-acct` profile. Before
-any test runs, the script echoes the target (endpoint, access key id and caller
-ARN). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
+`us-east-1`), and the cross-account family uses the `cross-acct` profile. The
+script refuses to run when an endpoint override is set: `DDBSH_ENDPOINT_OVERRIDE`
+or an `AWS_ENDPOINT_URL*` variable, `AWS_PROFILE` and `AWS_DEFAULT_PROFILE`
+naming different profiles, or an `endpoint_url` or `services` key in the
+profile in use or in `cross-acct` (in the AWS config or credentials file).
+Before any test runs, the script echoes the target (endpoint, access key id,
+and the caller ARN of the default and `cross-acct` profiles). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
 id only by its first and last four characters. The script's artifacts are
 `test-results/test-<suite>-<hash>.{log,txt}`, named by the commit.
 

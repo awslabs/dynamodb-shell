@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/lib-web.sh — shared setup for the browser-edition devtools
-# (run-web-smoke, run-web-golden, serve-web, vendor-aws-sdk-js). Source it; do
-# not execute it.
+# (run-web-smoke, run-web-golden, serve-web, vendor-aws-sdk-js), plus the
+# golden-run lock and the endpoint-override check that devtools/run-tests
+# uses. Source it; do not execute it.
 #
 # Provides:
 #   web_select_node      make `node` on PATH a Node >= 20 (the floor of the
@@ -410,4 +411,66 @@ web_golden_lock() {
     else
         echo "warning: flock(1) not found; not guarding against a concurrent golden run." >&2
     fi
+}
+
+# ddbsh_profile_endpoint_keys <file> <profile>
+# Print "<file>:<line>: <key>" for each endpoint_url or services key in the
+# profile's section of an AWS config or credentials file (`[<profile>]` or
+# `[profile <profile>]`), nested ones included (an indented endpoint_url under
+# `dynamodb =`). Keys and section names compare without case and with runs of
+# blanks as one. A missing file prints nothing.
+ddbsh_profile_endpoint_keys() {
+    [ -f "$1" ] || return 0
+    awk -v file="$1" -v p="$2" '
+        function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return tolower(s) }
+        BEGIN { want = norm(p); insec = 0 }
+        /^[ \t]*\[/ {
+            s = $0; sub(/^[ \t]*\[/, "", s); sub(/\][ \t]*$/, "", s); s = norm(s)
+            insec = (s == want || s == "profile " want)
+            next
+        }
+        insec && /=/ {
+            k = $0; sub(/=.*/, "", k); k = norm(k)
+            if (k == "endpoint_url" || k == "services") { printf "%s:%d: %s\n", file, NR, k }
+        }
+    ' "$1"
+}
+
+# ddbsh_check_no_endpoint_override
+# Return 1, naming the source, when the run could reach an endpoint other
+# than the real regional DynamoDB one: DDBSH_ENDPOINT_OVERRIDE or any
+# AWS_ENDPOINT_URL* variable set; AWS_PROFILE and AWS_DEFAULT_PROFILE both set
+# to different profiles (the AWS CLI that prints the target echo reads
+# AWS_PROFILE first, the AWS SDK for C++ that ddbsh uses reads
+# AWS_DEFAULT_PROFILE first); or an endpoint_url or services key in the
+# profile ddbsh uses or in cross-acct, in the AWS config file
+# (AWS_CONFIG_FILE, default ~/.aws/config) or the credentials file
+# (AWS_SHARED_CREDENTIALS_FILE, default ~/.aws/credentials). It refuses even
+# when AWS_IGNORE_CONFIGURED_ENDPOINT_URLS would make the SDK ignore such a
+# key.
+ddbsh_check_no_endpoint_override() {
+    local v p f hits found=0
+    while IFS= read -r v; do
+        [ -n "$v" ] || continue
+        if [ -n "${!v:-}" ]; then
+            echo "error: $v is set; the golden gate runs against the real regional DynamoDB endpoint only." >&2
+            found=1
+        fi
+    done < <({ echo DDBSH_ENDPOINT_OVERRIDE; compgen -e | grep '^AWS_ENDPOINT_URL' | sort; } || true)
+    if [ -n "${AWS_PROFILE:-}" ] && [ -n "${AWS_DEFAULT_PROFILE:-}" ] &&
+        [ "$AWS_PROFILE" != "$AWS_DEFAULT_PROFILE" ]; then
+        echo "error: AWS_PROFILE ($AWS_PROFILE) and AWS_DEFAULT_PROFILE ($AWS_DEFAULT_PROFILE) differ; the AWS CLI and ddbsh would use different profiles." >&2
+        found=1
+    fi
+    for p in "${AWS_DEFAULT_PROFILE:-${AWS_PROFILE:-default}}" cross-acct; do
+        for f in "${AWS_CONFIG_FILE:-$HOME/.aws/config}" "${AWS_SHARED_CREDENTIALS_FILE:-$HOME/.aws/credentials}"; do
+            hits="$(ddbsh_profile_endpoint_keys "$f" "$p")"
+            if [ -n "$hits" ]; then
+                printf '%s\n' "$hits" >&2
+                echo "error: profile '$p' sets an endpoint (endpoint_url or services); the golden gate runs against the real regional DynamoDB endpoint only." >&2
+                found=1
+            fi
+        done
+    done
+    return "$found"
 }

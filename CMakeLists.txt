@@ -489,6 +489,14 @@ if(DDBSH_BUILD_TESTS)
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_credentials_refresh_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
+    # devtools/run-tests refuses a run that could reach another endpoint
+    # (ddbsh_check_no_endpoint_override in devtools/lib-web.sh): override
+    # variables, differing profile variables, and endpoint keys in the AWS
+    # config and credentials files. Offline: scratch config files only.
+    add_test(NAME run_tests_endpoint_check
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests_endpoint_check.sh"
+                     "${CMAKE_CURRENT_SOURCE_DIR}")
+
     # OFFLINE embedding sample: built in-tree against the SDK-free engine
     # and run as a default-on, credential-less CTest. It drives the embedding
     # API (ddbsh::Connection) over the in-memory ddbsh::testing::MemoryClient,
