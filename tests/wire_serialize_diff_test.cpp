@@ -742,6 +742,18 @@ TEST_F(WireDiff, RestoreToPitrMilliseconds) {
     expect_parity(in, "RestoreTableToPointInTime");
 }
 
+TEST_F(WireDiff, RestoreToPitrUtcOffset) {
+    // "+00:00" is the one numeric offset the SDK's parser reads as UTC.
+    for (const char* iso : {"2023-11-14T22:13:20+00:00", "2024-02-29T12:34:56.500+00:00"}) {
+        SCOPED_TRACE(iso);
+        RestoreToPitrIn in;
+        in.source_table_name = "t";
+        in.target_table_name = "t2";
+        in.restore_datetime = iso;
+        expect_parity(in, "RestoreTableToPointInTime");
+    }
+}
+
 // ---- Transactions ----------------------------------------------------------
 
 TEST_F(WireDiff, TransactGetItems) {

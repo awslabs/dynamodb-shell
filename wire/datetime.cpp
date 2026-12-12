@@ -12,13 +12,12 @@
 // ISO_8601DateParser (aws-cpp-sdk-core/source/utils/DateTimeCommon.cpp) — the
 // oracle the adapter's RestoreTableToPointInTime path uses — NOT the lenient
 // aws-c-common s_parse_iso_8601. That parser requires the full date-time with
-// strict '-'/'T'/':' separators and an uppercase 'T', then either 'Z' (UTC,
-// no fraction) or '.' followed by 3..9 fractional digits and 'Z' (UTC, the
-// first three digits are milliseconds). It does NOT accept a bare date, lenient
-// separators, or a lowercase 't'. A trailing numeric offset (+/-HH:MM) is a
-// deliberate divergence here (see iso8601_to_epoch below): the SDK
-// would accept it, but the wire codec rejects it because ddbsh's T_TIMESTAMP
-// lexer can only produce the 'Z' form.
+// strict '-'/'T'/':' separators and an uppercase 'T', optionally '.' and 3..9
+// fractional digits (the first three are milliseconds), then a zone
+// designator. It does NOT accept a bare date, lenient separators, or a
+// lowercase 't'. This codec accepts the designators 'Z' and "+00:00", which
+// the SDK reads as UTC; any other designator is rejected, because the SDK's
+// result for it depends on the host time zone.
 
 #include "wire/datetime.hpp"
 
@@ -95,19 +94,13 @@ struct Cursor {
 std::optional<double> iso8601_to_epoch(std::string_view iso) {
     // Mirror the AWS SDK's Aws::Utils::DateTime ISO_8601DateParser
     // (aws-cpp-sdk-core DateTimeCommon.cpp), the oracle the adapter's
-    // RestoreTableToPointInTime path uses. That parser is STRICT:
-    //   YYYY '-' MM '-' DD 'T' HH ':' MM ':' SS  then one of
-    //     'Z'                         (UTC, no fraction), or
-    //     '.' <3..9 digits> 'Z'       (UTC, first 3 digits are milliseconds).
-    // DELIBERATE DIVERGENCE: the SDK parser also ACCEPTS a trailing
-    // numeric offset form "YYYY-MM-DDTHH:MM:SS+HH:MM" / "-HH:MM" (its state
-    // machine reaches a final accepting state and WasParseSuccessful() returns
-    // true; "+00:00" even sets m_utcAssumed). The wire codec rejects every
-    // offset form, accepting only the UTC 'Z' spelling, because ddbsh's
-    // T_TIMESTAMP lexer ("YYYY-MM-DDThh:mm:ssZ" only) can never produce an
-    // offset — so the divergence is unreachable via the SQL grammar and only
-    // observable by handing a hand-built RestoreToPitrIn straight to a
-    // WireClient. SecondsWithMSPrecision returns whole-second + ms/1000.
+    // RestoreTableToPointInTime path uses:
+    //   YYYY '-' MM '-' DD 'T' HH ':' MM ':' SS ['.' <3..9 digits>] then
+    //     'Z' or "+00:00"             (UTC; the first 3 fraction digits are
+    //                                  milliseconds).
+    // Any other designator is rejected, because the SDK's result for it
+    // depends on the host time zone. SecondsWithMSPrecision returns
+    // whole-second + ms/1000.
     Cursor cur{iso.data(), iso.data() + iso.size()};
 
     int year = 0, month = 0, mday = 0, hour = 0, minute = 0, second = 0;
@@ -156,8 +149,9 @@ std::optional<double> iso8601_to_epoch(std::string_view iso) {
             return std::nullopt;
         }
     }
-    if (c != 'Z' || !cur.eof()) {
-        return std::nullopt;  // only the UTC 'Z' form is accepted (and lexed)
+    const std::string_view zone(cur.p - 1, static_cast<std::size_t>(cur.end - cur.p + 1));
+    if (zone != "Z" && zone != "+00:00") {
+        return std::nullopt;  // only the two designators the SDK reads as UTC
     }
 
     const long long days =
