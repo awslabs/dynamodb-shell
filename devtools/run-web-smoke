@@ -19,8 +19,9 @@
 #      check that deploy.sh and docs/HOSTING.md carry the same seven upload
 #      commands;
 #   3. a LIVE UI-path smoke (web/live-smoke.mjs, DdbshSession.run and
-#      runStreaming) against real DynamoDB with STS-minted short-term
-#      credentials for the default profile: creates and drops one
+#      runStreaming) against real DynamoDB with short-term credentials for the
+#      default profile (web_mint_credentials: STS get-session-token, or the
+#      profile's own session credentials): creates and drops one
 #      ddbsh_web_smoke_<pid> table.
 #
 # Output: test-results/test-websmoke-<HEAD-short>.log.
@@ -70,7 +71,7 @@ web_mint_credentials "$CRED_DIR" default
 export DDBSH_WEB_CREDS_FILE="$CRED_DIR/creds.json"
 {
     echo "  endpoint:      dynamodb.${AWS_REGION}.amazonaws.com (real DynamoDB)"
-    echo "  access key id: $(web_creds_field "$DDBSH_WEB_CREDS_FILE" default AccessKeyId) (minted, short-term)"
+    echo "  access key id: $(web_creds_field "$DDBSH_WEB_CREDS_FILE" default AccessKeyId) (short-term, $(web_creds_source "$CRED_DIR" default))"
     echo "  caller arn:    $(web_caller_arn "$DDBSH_WEB_CREDS_FILE" default)"
 } | tee -a "$LOG_FILE"
 if tail -n 3 "$LOG_FILE" | grep -q "(sts unavailable)"; then

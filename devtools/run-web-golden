@@ -19,10 +19,14 @@
 #      use (default, cross-acct) into a private temp dir (0700/0600, removed on
 #      exit). Long-term keys never reach the browser path; ddbsh-node.mjs runs
 #      them through the page's own validation.
-#   3. Echo + verify the target: endpoint, the minted access key id (ASIA…),
-#      and sts get-caller-identity run WITH the minted credentials.
+#   3. Echo + verify the target: endpoint, the short-term access key id
+#      (ASIA…) and how it was obtained, and sts get-caller-identity run WITH
+#      those credentials.
 #   4. Configure the golden project in its own build dir with DDBSH_SHELL_BIN
-#      pointing at a wrapper that execs `node ddbsh-node.mjs`, and run ctest.
+#      pointing at a wrapper (web_write_shell_wrapper) that mints the
+#      credentials again once they are DDBSH_WEB_CRED_REFRESH_SECONDS old and
+#      then execs `node ddbsh-node.mjs`, and run ctest. Each re-mint adds a
+#      line to the log.
 #
 # The one golden whose expectation is backend-specific, ishow-connection (the
 # SHOW CONNECTION Backend line), is configured with the browser edition's
@@ -38,7 +42,8 @@
 #   devtools/run-tests --web-golden [ctest args]      (same, via the gate entry)
 #
 # Env: AWS_REGION (default us-east-1), DDBSH_WEB_CRED_SECONDS (STS lifetime,
-# default 7200), DDBSH_WEB_GOLDEN_BUILD_DIR, plus devtools/lib-web.sh's.
+# default 7200), DDBSH_WEB_CRED_REFRESH_SECONDS (re-mint age, default 600),
+# DDBSH_WEB_GOLDEN_BUILD_DIR, plus devtools/lib-web.sh's.
 #
 # Must not run concurrently with devtools/run-tests (both take one exclusive
 # lock where flock(1) is available): both suites create and drop the same
@@ -65,6 +70,9 @@ export AWS_REGION="$REGION"
 export AWS_STS_REGIONAL_ENDPOINTS="${AWS_STS_REGIONAL_ENDPOINTS:-regional}"
 
 web_golden_lock "$REPO_DIR"
+
+REFRESH="${DDBSH_WEB_CRED_REFRESH_SECONDS:-600}"
+web_check_refresh_seconds "$REFRESH" || exit 1
 
 # A stray config file would make the native and web suites differ: the native
 # CLI executes ~/.ddbsh_config at startup, the shim never does.
@@ -114,10 +122,11 @@ export DDBSH_WEB_CREDS_FILE="$CRED_DIR/creds.json"
     echo "  node:          $("$NODE_BIN" --version)"
     for p in "${PROFILES[@]}"; do
         echo "  profile $p:"
-        echo "    access key id: $(web_creds_field "$DDBSH_WEB_CREDS_FILE" "$p" AccessKeyId) (minted, short-term)"
-        echo "    expires:       $(web_creds_field "$DDBSH_WEB_CREDS_FILE" "$p" Expiration)"
+        echo "    access key id: $(web_creds_field "$DDBSH_WEB_CREDS_FILE" "$p" AccessKeyId) (short-term, $(web_creds_source "$CRED_DIR" "$p"))"
+        echo "    expires:       $(web_creds_expires "$DDBSH_WEB_CREDS_FILE" "$p")"
         echo "    caller arn:    $(web_caller_arn "$DDBSH_WEB_CREDS_FILE" "$p")"
     done
+    echo "  re-mint age:   ${REFRESH} s"
 } | tee "$SUMMARY_FILE" | tee -a "$LOG_FILE"
 if grep -q "(sts unavailable)" "$SUMMARY_FILE"; then
     echo "error: a minted credential set could not be verified with sts get-caller-identity." | tee -a "$SUMMARY_FILE" >&2
@@ -126,11 +135,8 @@ fi
 
 # --- 4. golden suite through the browser path -----------------------------------
 SHELL_WRAPPER="$CRED_DIR/ddbsh-web"
-cat >"$SHELL_WRAPPER" <<EOF
-#!/usr/bin/env bash
-exec "$NODE_BIN" "$WEB_OUT/ddbsh-node.mjs" "\$@"
-EOF
-chmod 700 "$SHELL_WRAPPER"
+web_write_shell_wrapper "$SHELL_WRAPPER" "$WEB_OUT/ddbsh-node.mjs" "$CRED_DIR" "${PROFILES[@]}"
+export DDBSH_WEB_CRED_REFRESH_SECONDS="$REFRESH"
 
 echo "=== Configuring golden project (shell = browser edition) ===" | tee -a "$LOG_FILE"
 cmake -S "$REPO_DIR/tests/golden" -B "$GOLDEN_BUILD" \
@@ -147,6 +153,11 @@ ctest --test-dir "$GOLDEN_BUILD" --output-on-failure "$@" 2>&1 | tee "$CTEST_LOG
 RC_GOLDEN=${PIPESTATUS[0]}
 set -e
 cat "$CTEST_LOG" >>"$LOG_FILE"
+REMINTS=0
+if [ -f "$CRED_DIR/remint.log" ]; then
+    cat "$CRED_DIR/remint.log" >>"$LOG_FILE"
+    REMINTS="$(grep -c . "$CRED_DIR/remint.log" || true)"
+fi
 
 line="$(grep -E "tests passed|tests failed" "$CTEST_LOG" | tail -1 || true)"
 total="$(grep -oE "out of [0-9]+" <<<"$line" | grep -oE "[0-9]+" || echo 0)"
@@ -163,6 +174,7 @@ RC=0
     echo "  offline web gates:              $([ "$RC_OFFLINE" -eq 0 ] && echo passed || echo FAILED)"
     echo "  golden (browser edition):       $((total - failed))/${total} passed"
     grep -E "Total Test time" "$CTEST_LOG" || true
+    echo "  credential re-mints:            ${REMINTS}"
     echo "  exit codes: golden=$RC_GOLDEN offline=$RC_OFFLINE (combined=$RC)"
 } | tee -a "$SUMMARY_FILE" | tee -a "$LOG_FILE"
 

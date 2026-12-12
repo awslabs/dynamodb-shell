@@ -105,12 +105,20 @@ the live parts talk to real DynamoDB.
   Artifact: `test-results/test-<label>-<hash>.log` (label default `s3host`, or
   `anonymous`).
 
-`run-web-golden` and `run-web-smoke` mint short-term credentials with
-`aws sts get-session-token` (for
-the `default` profile, plus `cross-acct` for the golden suite; lifetime
-`DDBSH_WEB_CRED_SECONDS`, default 7200) into a private temporary directory that
-is removed on exit, and echo the minted access key id and the caller ARN. A
-minting failure fails the run; nothing is skipped.
+`run-web-golden` and `run-web-smoke` get short-term credentials for the
+`default` profile, plus `cross-acct` for the golden suite, into a private
+temporary directory that is removed on exit. They try
+`aws sts get-session-token` (lifetime `DDBSH_WEB_CRED_SECONDS`, default 7200)
+and, for a profile that cannot call it, use the profile's own session
+credentials (`aws configure export-credentials`). The echo shows each access
+key id with how it was obtained, its expiry (or `(not reported)`), and the
+caller ARN. During `run-web-golden`, each golden command first gets the
+credentials again once they are `DDBSH_WEB_CRED_REFRESH_SECONDS` old
+(default 600), and the log gets a line with the time and the new access key
+ids. Getting them again reads the source profile again, so a run outlasts the
+first credential session only when that source refreshes (a
+`credential_process`, SSO, a role profile, or keys rewritten during the run).
+A failure to get credentials fails the run; nothing is skipped.
 
 ## Python package gates
 
