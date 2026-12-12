@@ -17,11 +17,10 @@
 // Scope and honest limitations (documented, not hidden):
 //   * Primary-key addressing: a get_item by full key, a query by a
 //     partition-key equality (plus an optional sort-key predicate: =, <, <=, >,
-//     >=, begins_with, BETWEEN), and a scan of the whole table all work, except,
-//     for example, that a get_item key lookup matches a number only when it is spelled the same way
-//     (1 vs 1.0; see value_key), distinct keys can collide when a key
-//     string contains `\x1f`, and a query returns matches in insertion order,
-//     not sort-key order.
+//     >=, begins_with, BETWEEN), and a scan of the whole table all work. A
+//     query returns matches in insertion order, not sort-key order. Numbers
+//     compare exactly by value (1, 1.0 and 1E0 are one key); binaries compare
+//     by their bytes.
 //   * FilterExpressions ARE evaluated. A query/scan
 //     applies the serialized FilterExpression the engine emits over its alias
 //     maps: comparisons (=, <>, <, <=, >, >=; `!=` arrives as `NOT (#a = :v)`),
@@ -38,9 +37,6 @@
 //   * UpdateItem applies simple `SET #a = :v` assignments and `REMOVE #a`
 //     clauses; arithmetic (`#a = #a + :v`) and if_not_exists are not
 //     interpreted.
-//   * Index (`.index`) queries filter by the same predicates over the whole
-//     table (the index key attributes are ordinary item attributes here); the
-//     paging cursor keys off the base-table primary key.
 //   * Conditions honored: attribute_not_exists(pk) (INSERT) and
 //     attribute_exists(pk) (UPDATE/DELETE guards) by primary-key presence; a
 //     mismatch returns Errc::conditional_check_failed.
@@ -52,9 +48,9 @@
 //   * Minimal control-plane state: create_table's attribute definitions,
 //     update_time_to_live, update_continuous_backups (PITR), and update_table
 //     (deletion protection, table class, billing mode, added attribute
-//     definitions) record state that the matching describe_* reflects, so an embedder's ALTER -> DESCRIBE round-trip works offline.
-//     Report FORMATTING fidelity remains the golden suite's job (real DDB);
-//     this is only enough state for an offline round-trip assertion.
+//     definitions) record state that the matching describe_* reflects, so an embedder's ALTER ->
+//     DESCRIBE round-trip works offline. Report FORMATTING fidelity remains the golden suite's job
+//     (real DDB); this is only enough state for an offline round-trip assertion.
 //   * Still NOT modeled (documented, not hidden): backups/restore, vector
 //     search, SHOW LIMITS figures, and EXPLAIN serialization (this header-only
 //     client does not use the ddbsh-wire serializer). Those methods return
@@ -310,9 +306,9 @@ public:
         // Definitions an UpdateTable carries (for a new GSI's keys) add to
         // the table's; a name already defined keeps its first type.
         for (const auto& def : in.attribute_definitions) {
-            const bool known = std::any_of(
-                t->attribute_definitions.begin(), t->attribute_definitions.end(),
-                [&](const AttributeDef& d) { return d.name == def.name; });
+            const bool known =
+                std::any_of(t->attribute_definitions.begin(), t->attribute_definitions.end(),
+                            [&](const AttributeDef& d) { return d.name == def.name; });
             if (!known) {
                 t->attribute_definitions.push_back(def);
             }
@@ -475,60 +471,233 @@ private:
         return fail(Errc::not_implemented, std::string("MemoryClient does not implement ") + op);
     }
 
-    // A key segment: type tag + payload. Each scalar segment is distinct for
-    // distinct values, and values of different types never collide. The
-    // separators are not escaped, so a key string containing \x1f (see
-    // key_string), or a set, list or map element or a map name containing
-    // \x1e or '=', can make two distinct keys or values encode alike.
+    // A segment of an encoded key or value: its length, ':' and its bytes,
+    // so that no byte inside it can be read as a separator.
+    static std::string seg(const std::string& bytes) {
+        return std::to_string(bytes.size()) + ":" + bytes;
+    }
+
+    // The canonical encoding of a value: a type tag, then length-prefixed
+    // segments. Distinct values encode differently, values of different types
+    // never collide, numbers that DynamoDB treats as equal (1, 1.0, 1E0)
+    // encode alike (number_key), and set elements are sorted, since DynamoDB
+    // sets are unordered.
     static std::string value_key(const Value& v) {
         switch (v.type) {
             case Value::Type::S:
-                return "S:" + v.s;
+                return "S" + seg(v.s);
             case Value::Type::N:
-                return "N:" + v.s;
+                return "N" + seg(number_key(v.s));
             case Value::Type::B:
-                return "B:" + v.s;
+                return "B" + seg(v.s);
             case Value::Type::BOOL:
-                return v.boolean ? "BOOL:1" : "BOOL:0";
+                return v.boolean ? "BOOL1" : "BOOL0";
             case Value::Type::NUL:
-                return "NUL:";
+                return "NUL";
             case Value::Type::SS:
             case Value::Type::NS:
             case Value::Type::BS: {
-                std::string s = (v.type == Value::Type::SS   ? "SS:"
-                                 : v.type == Value::Type::NS ? "NS:"
-                                                             : "BS:");
-                // DynamoDB sets are UNORDERED: sort the elements so a key
-                // is canonical regardless of element order, i.e. a bound
-                // {"b","a"} keys identically to a stored {"a","b"}.
-                std::vector<std::string> elems = v.set;
+                std::string s = (v.type == Value::Type::SS   ? "SS"
+                                 : v.type == Value::Type::NS ? "NS"
+                                                             : "BS");
+                std::vector<std::string> elems;
+                for (const auto& e : v.set) {
+                    elems.push_back(seg(v.type == Value::Type::NS ? number_key(e) : e));
+                }
                 std::sort(elems.begin(), elems.end());
+                s += std::to_string(elems.size()) + ":";
                 for (const auto& e : elems) {
                     s += e;
-                    s += '\x1e';
                 }
                 return s;
             }
             case Value::Type::L: {
-                std::string s = "L:";
+                std::string s = "L" + std::to_string(v.list.size()) + ":";
                 for (const auto& e : v.list) {
-                    s += value_key(e);
-                    s += '\x1e';
+                    s += seg(value_key(e));
                 }
                 return s;
             }
             case Value::Type::M: {
-                std::string s = "M:";
+                std::string s = "M" + std::to_string(v.map.size()) + ":";
                 for (const auto& [name, value] : v.map) {
-                    s += name;
-                    s += '=';
-                    s += value_key(value);
-                    s += '\x1e';
+                    s += seg(name);
+                    s += seg(value_key(value));
                 }
                 return s;
             }
         }
-        return "?:";
+        return "?";
+    }
+
+    // A DynamoDB number as sign, exponent and significant digits, so that two
+    // spellings of one number compare equal and every comparison is exact
+    // (DynamoDB numbers carry up to 38 digits, more than a double holds).
+    struct Decimal {
+        int sign = 0;        // -1, 0 (the number is zero) or +1
+        long long exp = 0;   // the value is 0.<digits> x 10^exp
+        std::string digits;  // no leading or trailing zeros; empty for zero
+    };
+
+    // Parse [+-]digits[.digits][(e|E)[+-]digits]. Returns nullopt for any other
+    // text, which then compares as text.
+    static std::optional<Decimal> parse_decimal(const std::string& text) {
+        std::size_t i = 0;
+        int sign = 1;
+        if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+            sign = text[i] == '-' ? -1 : 1;
+            ++i;
+        }
+        std::string mantissa;
+        long long point = -1;  // digits before the decimal point
+        bool any = false;
+        for (; i < text.size(); ++i) {
+            const char c = text[i];
+            if (c >= '0' && c <= '9') {
+                mantissa.push_back(c);
+                any = true;
+            } else if (c == '.' && point < 0) {
+                point = static_cast<long long>(mantissa.size());
+            } else {
+                break;
+            }
+        }
+        if (!any) {
+            return std::nullopt;
+        }
+        if (point < 0) {
+            point = static_cast<long long>(mantissa.size());
+        }
+        long long e = 0;
+        if (i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
+            ++i;
+            int esign = 1;
+            if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+                esign = text[i] == '-' ? -1 : 1;
+                ++i;
+            }
+            const std::size_t first = i;
+            for (; i < text.size() && text[i] >= '0' && text[i] <= '9'; ++i) {
+                if (e < 1000000000) {
+                    e = e * 10 + (text[i] - '0');
+                }
+            }
+            if (i == first) {
+                return std::nullopt;
+            }
+            e *= esign;
+        }
+        if (i != text.size()) {
+            return std::nullopt;
+        }
+        std::size_t lead = 0;
+        while (lead < mantissa.size() && mantissa[lead] == '0') {
+            ++lead;
+        }
+        Decimal d;
+        if (lead == mantissa.size()) {
+            return d;  // zero, whatever its sign or exponent
+        }
+        std::size_t last = mantissa.size();
+        while (mantissa[last - 1] == '0') {
+            --last;
+        }
+        d.sign = sign;
+        d.digits = mantissa.substr(lead, last - lead);
+        d.exp = point - static_cast<long long>(lead) + e;
+        return d;
+    }
+
+    // The canonical text of a number (its spelling when it does not parse).
+    static std::string number_key(const std::string& text) {
+        const auto d = parse_decimal(text);
+        if (!d.has_value()) {
+            return "?" + text;
+        }
+        if (d->sign == 0) {
+            return "0";
+        }
+        return (d->sign < 0 ? "-" : "+") + std::to_string(d->exp) + "." + d->digits;
+    }
+
+    // -1 / 0 / +1 ordering of two parsed numbers.
+    static int compare_decimal(const Decimal& a, const Decimal& b) {
+        if (a.sign != b.sign) {
+            return a.sign < b.sign ? -1 : 1;
+        }
+        if (a.sign == 0) {
+            return 0;
+        }
+        int mag = 0;  // ordering of the magnitudes
+        if (a.exp != b.exp) {
+            mag = a.exp < b.exp ? -1 : 1;
+        } else {
+            const int c = a.digits.compare(b.digits);
+            mag = c < 0 ? -1 : (c > 0 ? 1 : 0);
+        }
+        return a.sign < 0 ? -mag : mag;
+    }
+
+    // The bytes a standard-base64 text (with '=' padding) encodes, or nullopt
+    // when it is not such a text.
+    static std::optional<std::string> decode_base64(const std::string& text) {
+        auto sextet = [](char c) -> int {
+            if (c >= 'A' && c <= 'Z')
+                return c - 'A';
+            if (c >= 'a' && c <= 'z')
+                return c - 'a' + 26;
+            if (c >= '0' && c <= '9')
+                return c - '0' + 52;
+            if (c == '+')
+                return 62;
+            if (c == '/')
+                return 63;
+            return -1;
+        };
+        if (text.size() % 4 != 0) {
+            return std::nullopt;
+        }
+        std::string out;
+        for (std::size_t i = 0; i < text.size(); i += 4) {
+            const bool final_quad = i + 4 == text.size();
+            int pad = 0;
+            if (final_quad && text[i + 3] == '=') {
+                pad = text[i + 2] == '=' ? 2 : 1;
+            }
+            unsigned int bits = 0;
+            for (std::size_t j = 0; j < 4; ++j) {
+                int v = 0;
+                if (j >= 4 - static_cast<std::size_t>(pad)) {
+                    if (text[i + j] != '=') {
+                        return std::nullopt;
+                    }
+                } else if ((v = sextet(text[i + j])) < 0) {
+                    return std::nullopt;
+                }
+                bits = (bits << 6) | static_cast<unsigned int>(v);
+            }
+            out.push_back(static_cast<char>((bits >> 16) & 0xFF));
+            if (pad < 2) {
+                out.push_back(static_cast<char>((bits >> 8) & 0xFF));
+            }
+            if (pad < 1) {
+                out.push_back(static_cast<char>(bits & 0xFF));
+            }
+        }
+        return out;
+    }
+
+    // Whether `v` begins with `prefix`: on the bytes for two B values, on the
+    // text otherwise.
+    static bool value_begins_with(const Value& v, const Value& prefix) {
+        if (v.type == Value::Type::B && prefix.type == Value::Type::B) {
+            const auto a = decode_base64(v.s);
+            const auto b = decode_base64(prefix.s);
+            if (a.has_value() && b.has_value()) {
+                return a->size() >= b->size() && a->compare(0, b->size(), *b) == 0;
+            }
+        }
+        return v.s.size() >= prefix.s.size() && v.s.compare(0, prefix.s.size(), prefix.s) == 0;
     }
 
     static ValueMap extract_key(const ItemRow& item, const TableKeySchema& schema) {
@@ -550,13 +719,18 @@ private:
         return key;
     }
 
+    // The store's key for a primary key: each attribute's name and value
+    // encoding, length-prefixed and sorted by name, so that the order the
+    // caller lists the key attributes in does not matter.
     static std::string key_string(const ValueMap& key) {
-        std::string s;
+        std::vector<std::string> parts;
         for (const auto& [name, value] : key) {
-            s += name;
-            s += '=';
-            s += value_key(value);
-            s += '\x1f';
+            parts.push_back(seg(name) + seg(value_key(value)));
+        }
+        std::sort(parts.begin(), parts.end());
+        std::string s;
+        for (const auto& p : parts) {
+            s += p;
         }
         return s;
     }
@@ -821,20 +995,24 @@ private:
         return nullptr;
     }
 
-    // -1 / 0 / +1 ordering of two values (numbers compared numerically, else
-    // lexicographically on the stored string).
+    // -1 / 0 / +1 ordering of two values: two numbers exactly by value, two
+    // binaries by their bytes as unsigned values, else the stored strings
+    // byte by byte (a text that does not parse as its type also compares as
+    // a string).
     static int compare(const Value& a, const Value& b) {
         if (a.type == Value::Type::N && b.type == Value::Type::N) {
-            try {
-                double da = std::stod(a.s);
-                double db = std::stod(b.s);
-                if (da < db)
-                    return -1;
-                if (da > db)
-                    return 1;
-                return 0;
-            } catch (...) {
-                // fall through to string compare
+            const auto da = parse_decimal(a.s);
+            const auto db = parse_decimal(b.s);
+            if (da.has_value() && db.has_value()) {
+                return compare_decimal(*da, *db);
+            }
+        }
+        if (a.type == Value::Type::B && b.type == Value::Type::B) {
+            const auto ba = decode_base64(a.s);
+            const auto bb = decode_base64(b.s);
+            if (ba.has_value() && bb.has_value()) {
+                const int c = ba->compare(*bb);
+                return c < 0 ? -1 : (c > 0 ? 1 : 0);
             }
         }
         if (a.s < b.s)
@@ -856,8 +1034,7 @@ private:
         if (p.op == ">=")
             return compare(item_v, p.v1) >= 0;
         if (p.op == "begins_with") {
-            return item_v.s.size() >= p.v1.s.size() &&
-                   item_v.s.compare(0, p.v1.s.size(), p.v1.s) == 0;
+            return value_begins_with(item_v, p.v1);
         }
         if (p.op == "between") {
             return compare(item_v, p.v1) >= 0 && compare(item_v, p.v2) <= 0;
@@ -1002,7 +1179,7 @@ private:
                 return false;
             }
             if (fn == "begins_with") {
-                return iv->s.size() >= arg.s.size() && iv->s.compare(0, arg.s.size(), arg.s) == 0;
+                return value_begins_with(*iv, arg);
             }
             if (fn == "contains") {
                 return value_contains(*iv, arg);
@@ -1151,15 +1328,14 @@ private:
     }
 
     static bool value_equal(const Value& a, const Value& b) {
-        if (a.type == Value::Type::N && b.type == Value::Type::N) {
-            return compare(a, b) == 0;  // 2 == 2.0
+        if ((a.type == Value::Type::N || a.type == Value::Type::B) && a.type == b.type) {
+            return compare(a, b) == 0;  // 2 == 2.0; binaries by their bytes
         }
         if (a.type != b.type) {
             return false;
         }
         switch (a.type) {
             case Value::Type::S:
-            case Value::Type::B:
                 return a.s == b.s;
             case Value::Type::BOOL:
                 return a.boolean == b.boolean;
@@ -1168,8 +1344,7 @@ private:
             case Value::Type::SS:
             case Value::Type::NS:
             case Value::Type::BS:
-                // Order-insensitive: DynamoDB sets are unordered, so
-                // compare canonicalized (sorted) element lists.
+                // Order-insensitive: value_key sorts the elements.
                 return value_key(a) == value_key(b);
             default:
                 return value_key(a) == value_key(b);
