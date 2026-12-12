@@ -145,7 +145,9 @@ runs, against real DynamoDB:
 
 It needs a Python 3.9 or later with its C headers (`DDBSH_PYTHON`, default
 `python3`; on Amazon Linux install `python3.11-devel`), and network access to
-PyPI for the build requirements. Credentials come from the standard AWS chain,
+PyPI for the build requirements. `DDBSH_PYTHON` only creates the virtualenv:
+a virtualenv left by an earlier run is reused with its own interpreter, which
+the log names. Credentials come from the standard AWS chain,
 as for the native suite. Artifacts: `test-results/test-python-<hash>.{log,txt}`.
 
 In CI, `python.yml` runs the offline suite against every wheel it builds (25

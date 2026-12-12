@@ -33,8 +33,10 @@
 #   devtools/run-tests --python [ctest args]          (same, via the gate entry)
 #
 # Env:
-#   DDBSH_PYTHON        the interpreter to build with (default python3); it needs
-#                       its C headers (python3-devel) and Python >= 3.9.
+#   DDBSH_PYTHON        the interpreter that creates the virtualenv when it has
+#                       no python yet (default python3); it needs its C headers
+#                       (python3-devel) and Python >= 3.9. An existing
+#                       virtualenv is reused as it is, with its own interpreter.
 #   DDBSH_PYTHON_VENV   the virtualenv to build into (default build-python/venv-gate)
 #   DDBSH_PYTHON_GOLDEN_BUILD_DIR  the golden ctest build dir (default build-golden-python)
 #   CC, CXX             the C++23 compiler (default gcc14 where installed)
@@ -96,13 +98,15 @@ fi
 # --- 1. build the package ------------------------------------------------------
 {
     echo "=== Python gate: build ($HASH) ==="
-    echo "  interpreter: $("$PYTHON" -c 'import sys; print(sys.executable, sys.version.split()[0])')"
+    echo "  venv from:   $("$PYTHON" -c 'import sys; print(sys.executable, sys.version.split()[0])') (used only when $VENV has no python)"
     echo "  compiler:    ${CXX:-c++} ($("${CXX:-c++}" --version | head -1))"
 } | tee "$LOG_FILE"
 if [ ! -x "$VENV/bin/python" ]; then
     "$PYTHON" -m venv "$VENV" 2>&1 | tee -a "$LOG_FILE"
 fi
 PY="$VENV/bin/python"
+# The interpreter every step below runs: the venv's, which may predate this run.
+echo "  interpreter: $("$PY" -c 'import sys; print(sys.executable, sys.version.split()[0], "(base", getattr(sys, "_base_executable", sys.executable) + ")")')" | tee -a "$LOG_FILE"
 set +e
 {
     "$PY" -m pip install --quiet --upgrade pip &&
