@@ -19,8 +19,10 @@
 //     ratelimit/RCC mutual-exclusion parse error.
 
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -223,6 +225,46 @@ TEST(RateLimiterMath, ZeroRateDisablesAndNeverSleeps) {
     limiter.readlimit();
     limiter.writelimit();
     EXPECT_TRUE(ft.sleeps->empty());  // rate 0 => no throttling, no divide-by-zero
+}
+
+// A sleep that records like FakeTime's and throws after 1000 calls, so a
+// limiter that loops fails the test instead of hanging it.
+RateLimiter::Sleep capped_sleep(const FakeTime& ft) {
+    auto inner = ft.sleep();
+    auto calls = std::make_shared<int>(0);
+    return [inner, calls](std::chrono::duration<double> d) {
+        if (++*calls > 1000) {
+            throw std::runtime_error("rate limiter did not stop sleeping");
+        }
+        inner(d);
+    };
+}
+
+TEST(RateLimiterMath, NegativeRateDisablesAndNeverSleeps) {
+    FakeTime ft;
+    RateLimiter limiter(-5.0, -1.0, ft.clock(), capped_sleep(ft));
+    limiter.consume_reads(total_cc(100.0));
+    limiter.consume_writes(total_cc(100.0));
+    *ft.now += 2.0;  // time passes between the calls, as in a real Scan
+    EXPECT_NO_THROW(limiter.readlimit());
+    EXPECT_NO_THROW(limiter.writelimit());
+    EXPECT_TRUE(ft.sleeps->empty());
+}
+
+TEST(RateLimiterMath, NonFiniteRateDisablesAndNeverSleeps) {
+    for (double rate :
+         {std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+          std::numeric_limits<double>::quiet_NaN()}) {
+        SCOPED_TRACE(rate);
+        FakeTime ft;
+        RateLimiter limiter(rate, rate, ft.clock(), capped_sleep(ft));
+        limiter.consume_reads(total_cc(100.0));
+        limiter.consume_writes(total_cc(100.0));
+        *ft.now += 2.0;
+        EXPECT_NO_THROW(limiter.readlimit());
+        EXPECT_NO_THROW(limiter.writelimit());
+        EXPECT_TRUE(ft.sleeps->empty());
+    }
 }
 
 TEST(RateLimiterMath, PositiveTokensDoNotSleep) {
