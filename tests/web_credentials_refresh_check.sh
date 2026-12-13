@@ -2,13 +2,10 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# web_credentials_refresh_check.sh — check that the browser-edition golden
-# gate mints its short-term credentials again during a long run.
-#
-# devtools/run-web-golden runs every golden command through a wrapper that
-# web_write_shell_wrapper (devtools/lib-web.sh) writes. Before it starts
-# node, the wrapper mints the credentials again (web_refresh_credentials)
-# once creds.json is DDBSH_WEB_CRED_REFRESH_SECONDS old.
+# web_credentials_refresh_check.sh — check that the shell wrapper that
+# web_write_shell_wrapper (devtools/lib-web.sh) writes mints the short-term
+# credentials again (web_refresh_credentials) before it starts node, once
+# creds.json is DDBSH_WEB_CRED_REFRESH_SECONDS old.
 #
 # A stub `aws` stands in for the AWS CLI: `sts get-session-token` fails (as it
 # does for session credentials) and `configure export-credentials` returns

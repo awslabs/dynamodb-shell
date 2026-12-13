@@ -20,8 +20,8 @@
 #      commands;
 #   3. a LIVE UI-path smoke (web/live-smoke.mjs, DdbshSession.run and
 #      runStreaming) against real DynamoDB with short-term credentials for the
-#      default profile (web_mint_credentials: STS get-session-token, or the
-#      profile's own session credentials): creates and drops one
+#      default profile (web_mint_credentials: STS get-session-token, or
+#      `aws configure export-credentials`): creates and drops one
 #      ddbsh_web_smoke_<pid> table.
 #
 # Output: test-results/test-websmoke-<HEAD-short>.log.

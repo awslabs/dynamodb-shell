@@ -131,7 +131,7 @@ std::optional<double> iso8601_to_epoch(std::string_view iso) {
     }
     if (c == '.') {
         // Fractional seconds: at least 3 digits (the SDK requires >= 3 before
-        // the zone), first 3 taken as milliseconds, up to 9 total, then 'Z'.
+        // the zone), first 3 taken as milliseconds, up to 9 total.
         int frac_digits = 0;
         int ms = 0;
         while (!cur.eof() && *cur.p >= '0' && *cur.p <= '9') {

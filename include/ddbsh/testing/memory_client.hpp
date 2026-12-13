@@ -539,8 +539,8 @@ private:
         std::string digits;  // no leading or trailing zeros; empty for zero
     };
 
-    // Parse [+-]digits[.digits][(e|E)[+-]digits]. Returns nullopt for any other
-    // text, which then compares as text.
+    // Returns nullopt for text that does not parse, which then compares as
+    // text.
     static std::optional<Decimal> parse_decimal(const std::string& text) {
         std::size_t i = 0;
         int sign = 1;

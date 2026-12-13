@@ -115,11 +115,12 @@ the live parts talk to real DynamoDB.
 `default` profile, plus `cross-acct` for the golden suite, into a private
 temporary directory that is removed on exit. They try
 `aws sts get-session-token` (lifetime `DDBSH_WEB_CRED_SECONDS`, default 7200)
-and, for a profile that cannot call it, use the profile's own session
-credentials (`aws configure export-credentials`). The echo shows each access
+and, for a profile that cannot call it, use
+`aws configure export-credentials`. The echo shows each access
 key id with how it was obtained and the caller ARN; `run-web-golden` also
-shows its expiry (or `(not reported)`). During `run-web-golden`, each golden
-command first gets the credentials again once they are
+shows its expiry (or `(not reported)`). During `run-web-golden`, each command
+the golden runner sends to the browser edition first gets the credentials
+again once they are
 `DDBSH_WEB_CRED_REFRESH_SECONDS` old (default 600), and the log gets a line
 with the time and the new access key ids.
 A failure to get credentials fails the run; nothing is skipped.

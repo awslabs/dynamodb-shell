@@ -205,8 +205,7 @@ web_offline_gates() {
 # get-session-token, DDBSH_WEB_CRED_SECONDS, default 7200; for a profile that
 # cannot call it — session credentials, a role_arn/source_profile or SSO
 # profile — fall back to `aws configure export-credentials --format process`,
-# which passes the profile's own credentials through and must yield ASIA…
-# credentials) and write
+# which must yield ASIA… credentials) and write
 # <dir>/creds.json = { "<profile>": {AccessKeyId, SecretAccessKey,
 # SessionToken, Expiration}, ... } — the DDBSH_WEB_CREDS_FILE format
 # web/ddbsh-node.mjs reads — and <dir>/creds-sources, one line per profile:
