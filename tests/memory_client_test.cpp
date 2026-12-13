@@ -625,6 +625,77 @@ TEST(MemoryClientKeys, SetElementsDoNotRunTogether) {
     EXPECT_EQ(scan_count(client, "se", "#a = :v", {{":v", Value::string_set({"c", "ab"})}}), 1u);
 }
 
+Value list_of(Value element) {
+    Value v;
+    v.type = Value::Type::L;
+    v.list.push_back(std::move(element));
+    return v;
+}
+
+Value map_of(const std::string& name, Value member) {
+    Value v;
+    v.type = Value::Type::M;
+    v.map.emplace_back(name, std::move(member));
+    return v;
+}
+
+// With seg() writing no length prefix for a map name, both maps would encode
+// as M1:a9:L1:4:S1:x.
+TEST(MemoryClientKeys, MapNamesDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "mn", "id");
+    put_raw(
+        client, "mn",
+        {{"id", Value::string_value("a")}, {"n", map_of("a", list_of(Value::string_value("x")))}});
+    EXPECT_EQ(
+        scan_count(client, "mn", "#a = :v", {{":v", map_of("a9:L1:", Value::string_value("x"))}}),
+        0u);
+    EXPECT_EQ(scan_count(client, "mn", "#a = :v",
+                         {{":v", map_of("a", list_of(Value::string_value("x")))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a string, both lists would encode
+// as L1:7:SS1:1:a.
+TEST(MemoryClientKeys, StringsDoNotReadAsSets) {
+    MemoryClient client;
+    create_raw(client, "ls", "id");
+    put_raw(client, "ls",
+            {{"id", Value::string_value("a")}, {"n", list_of(Value::string_value("S1:1:a"))}});
+    EXPECT_EQ(scan_count(client, "ls", "#a = :v", {{":v", list_of(Value::string_set({"a"}))}}), 0u);
+    EXPECT_EQ(scan_count(client, "ls", "#a = :v", {{":v", list_of(Value::string_value("S1:1:a"))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a binary, both lists would encode
+// as L1:5:BOOL1.
+TEST(MemoryClientKeys, BinariesDoNotReadAsBooleans) {
+    MemoryClient client;
+    create_raw(client, "lb", "id");
+    put_raw(client, "lb",
+            {{"id", Value::string_value("a")}, {"n", list_of(Value::binary_value("OOL1"))}});
+    EXPECT_EQ(scan_count(client, "lb", "#a = :v", {{":v", list_of(Value::bool_value(true))}}), 0u);
+    EXPECT_EQ(scan_count(client, "lb", "#a = :v", {{":v", list_of(Value::binary_value("OOL1"))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a key name, both keys would encode
+// as pk10:S7:X4:S1:a. The get with the other name may fail or find no item.
+TEST(MemoryClientKeys, KeyNamesDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "kn", "pk");
+    put_raw(client, "kn", {{"pk", Value::string_value("X4:S1:a")}});
+    ddbsh::GetItemIn get;
+    get.table_name = "kn";
+    get.key = {{"pk10:S7:X", Value::string_value("a")}};
+    auto got = client.get_item(get);
+    EXPECT_TRUE(!got.has_value() || !got->item.has_value());
+    get.key = {{"pk", Value::string_value("X4:S1:a")}};
+    got = client.get_item(get);
+    ASSERT_TRUE(got.has_value());
+    EXPECT_TRUE(got->item.has_value());
+}
+
 TEST(MemoryClientKeys, KeyAttributeOrderDoesNotMatter) {
     MemoryClient client;
     create_raw(client, "ok", "pk", "sk");
