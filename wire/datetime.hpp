@@ -16,12 +16,11 @@
 //     the SDK's STRICT Aws::Utils::DateTime ISO_8601DateParser
 //     (aws-cpp-sdk-core DateTimeCommon.cpp) for "YYYY-MM-DDTHH:MM:SS",
 //     optionally ".<3..9 digits>" (the first three are milliseconds), then
-//     'Z' or "+00:00" (UTC). It returns nullopt on a string the SDK itself
-//     rejects (its WasParseSuccessful() == false path: a bare date, lenient
-//     separators, a lowercase 't'), which the WireClient surfaces as the same
-//     invalid_argument Error the adapter returns. It also returns nullopt for
-//     any other zone designator, because the SDK's result for it depends on
-//     the host time zone.
+//     'Z' or "+00:00" (UTC). It returns nullopt on a bare date, lenient
+//     separators and a lowercase 't', which the WireClient surfaces as the
+//     same invalid_argument Error the adapter returns. It also returns
+//     nullopt for any other zone designator, because the SDK's result for it
+//     depends on the host time zone.
 //
 //   * epoch_to_iso8601 — the inverse the response parsers need: a DynamoDB
 //     response timestamp (epoch-seconds JSON number) -> the exact string

@@ -40,9 +40,9 @@
 #     unknown one, which the formats family itself tests).
 #   * -x <status>: the shell must exit with <status> (0-255). When it exits
 #     with another status, the runner prints only "golden-runner: exit status
-#     <rc>, expected <status>" to stderr and exits 1, in every mode, so a
-#     PASS_REGULAR_EXPRESSION cannot match and a -T comparison fails. CTest's
-#     PASS_REGULAR_EXPRESSION alone ignores the exit status.
+#     <rc>, expected <status>" to stderr and exits 1, in every mode, so a -T
+#     comparison fails. CTest's PASS_REGULAR_EXPRESSION alone ignores the
+#     exit status.
 #   * -s sorts the captured output with `LC_ALL=C sort` (data-plane results come
 #     back in DynamoDB hash order; EXPLAIN output is deterministic and unsorted).
 #   * -T <golden>: diff captured output against the golden; exit 0 on match,

@@ -483,16 +483,17 @@ if(DDBSH_BUILD_TESTS)
     # The browser-edition golden gate's credential refresh
     # (web_write_shell_wrapper and web_refresh_credentials in
     # devtools/lib-web.sh): the wrapper mints the credentials again once they
-    # pass an age, so a run longer than one credential session works.
+    # pass an age.
     # Offline: a stub aws stands in for the AWS CLI; needs node on PATH.
     add_test(NAME web_credentials_refresh_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_credentials_refresh_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
-    # devtools/run-tests refuses a run that could reach another endpoint
-    # (ddbsh_check_no_endpoint_override in devtools/lib-web.sh): override
-    # variables, differing profile variables, and endpoint keys in the AWS
-    # config and credentials files. Offline: scratch config files only.
+    # ddbsh_check_no_endpoint_override in devtools/lib-web.sh, which
+    # devtools/run-tests calls, refuses a run that could reach another
+    # endpoint: override variables, differing profile variables, and endpoint
+    # keys in the AWS config and credentials files. Offline: scratch config
+    # files only.
     add_test(NAME run_tests_endpoint_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests_endpoint_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")

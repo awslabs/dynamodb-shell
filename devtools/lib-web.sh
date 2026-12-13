@@ -322,9 +322,7 @@ web_check_refresh_seconds() {
 # not the set's Expiration, which `aws configure export-credentials` does not
 # always report. Concurrent callers serialize on <dir>/mint.lock with flock(1)
 # where it is available, and a caller that waited re-reads the age, so one
-# expiry mints once. A re-mint reads the source profile again: it yields new
-# credentials only when the source refreshes (a credential_process, SSO, a
-# role profile, or keys rewritten during the run). Returns nonzero when the
+# expiry mints once. Returns nonzero when the
 # age is not a positive whole number of seconds, when creds.json is missing,
 # or when minting fails; the old file is then left as it was.
 web_refresh_credentials() {

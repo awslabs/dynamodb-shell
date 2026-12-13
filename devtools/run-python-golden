@@ -106,7 +106,7 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 PY="$VENV/bin/python"
 # The interpreter every step below runs: the venv's, which may predate this run.
-echo "  interpreter: $("$PY" -c 'import sys; print(sys.executable, sys.version.split()[0], "(base", getattr(sys, "_base_executable", sys.executable) + ")")')" | tee -a "$LOG_FILE"
+echo "  interpreter: $("$PY" -c 'import sys; print(sys.executable, sys.version.split()[0])')" | tee -a "$LOG_FILE"
 set +e
 {
     "$PY" -m pip install --quiet --upgrade pip &&

@@ -10,9 +10,8 @@
 # runner (tests/golden/golden-runner.sh.in). This check builds a scratch CTest
 # project whose tests run the runner on a stub shell that prints a chosen text
 # and exits with a chosen status, and checks which tests pass. It also checks
-# that no family file sets WILL_FAIL together with another property in one
-# set_property call, or misspells PROPERTY: CTest then sets WILL_FAIL wrongly
-# or not at all, and the line checks less than it says.
+# that no family line has WILL_FAIL followed by blanks and PROP, and none has
+# PROPARTY.
 #
 # Usage: golden_runner_check.sh <repo-root> <cmake> <ctest>
 # Prints one line per case and exits nonzero if any case fails. Offline.
@@ -106,12 +105,12 @@ else
     fail "status mismatch: rc $rc, output '$out'"
 fi
 
-# No family line sets WILL_FAIL with another property in one call, and none
-# misspells PROPERTY.
+# No family line has WILL_FAIL followed by blanks and PROP, and none has
+# PROPARTY.
 bad="$(grep -nE 'WILL_FAIL[[:space:]]+PROP|PROPARTY' \
     "$ROOT"/tests/golden/families/*.txt || true)"
 if [ -z "$bad" ]; then
-    pass "no family line combines WILL_FAIL with another property"
+    pass "no family line has WILL_FAIL then PROP, or PROPARTY"
 else
     fail "family lines: $bad"
 fi

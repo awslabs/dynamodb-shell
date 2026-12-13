@@ -98,8 +98,6 @@ TEST(WireDatetime, AcceptsPlusZeroOffsetAsUtc) {
 }
 
 TEST(WireDatetime, RejectsOtherZoneDesignators) {
-    // The SDK accepts these too, but reads them in the host's time zone, so no
-    // fixed result matches it.
     for (const char* iso :
          {"2023-11-14T22:13:20+01:00", "2023-11-14T22:13:20-05:00", "2023-11-14T22:13:20-00:00",
           "2023-11-14T22:13:20+0000", "2023-11-14T22:13:20+00", "2023-11-14T22:13:20+00:00Z",
