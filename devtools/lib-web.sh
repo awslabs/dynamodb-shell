@@ -417,21 +417,34 @@ web_golden_lock() {
 # Print "<file>:<line>: <key>" for each endpoint_url or services key in the
 # profile's section of an AWS config or credentials file (`[<profile>]` or
 # `[profile <profile>]`), nested ones included (an indented endpoint_url under
-# `dynamodb =`). Keys and section names compare without case and with runs of
-# blanks as one. A missing file prints nothing.
+# `dynamodb =`). Each line is read as the AWS SDK for C++ reads it: a
+# trailing carriage return is dropped, a line that starts with # or ; is a
+# comment, and a comment that starts with a blank and then # or ; is cut off,
+# so a header such as `[default] # note` still opens the section. A line
+# whose first non-blank is [ and that holds a ] is a header; its name runs to
+# the first ]. Keys and
+# section names compare without case and with runs of blanks as one. A
+# missing file prints nothing.
 ddbsh_profile_endpoint_keys() {
     [ -f "$1" ] || return 0
     awk -v file="$1" -v p="$2" '
         function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return tolower(s) }
         BEGIN { want = norm(p); insec = 0 }
-        /^[ \t]*\[/ {
-            s = $0; sub(/^[ \t]*\[/, "", s); sub(/\][ \t]*$/, "", s); s = norm(s)
-            insec = (s == want || s == "profile " want)
-            next
-        }
-        insec && /=/ {
-            k = $0; sub(/=.*/, "", k); k = norm(k)
-            if (k == "endpoint_url" || k == "services") { printf "%s:%d: %s\n", file, NR, k }
+        {
+            line = $0
+            sub(/\r$/, "", line)
+            if (line ~ /^[#;]/) next
+            if (match(line, /[ \t][#;]/)) line = substr(line, 1, RSTART - 1)
+            if (line ~ /^[ \t]*\[/) {
+                s = line; sub(/^[ \t]*\[/, "", s)
+                e = index(s, "]")
+                if (e > 0) { s = norm(substr(s, 1, e - 1)); insec = (s == want || s == "profile " want) }
+                next
+            }
+            if (insec && index(line, "=") > 0) {
+                k = line; sub(/=.*/, "", k); k = norm(k)
+                if (k == "endpoint_url" || k == "services") { printf "%s:%d: %s\n", file, NR, k }
+            }
         }
     ' "$1"
 }

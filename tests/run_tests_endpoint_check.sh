@@ -2,8 +2,9 @@
 # Copyright 2026 ddbsh reimplementation contributors.
 # SPDX-License-Identifier: Apache-2.0
 #
-# run_tests_endpoint_check.sh — check that devtools/run-tests refuses a run
-# that could reach an endpoint other than the real regional DynamoDB one.
+# run_tests_endpoint_check.sh — check that ddbsh_check_no_endpoint_override
+# refuses a run that could reach an endpoint other than the real regional
+# DynamoDB one.
 #
 # devtools/run-tests calls ddbsh_check_no_endpoint_override
 # (devtools/lib-web.sh) before its target echo, which says "no override".
@@ -111,7 +112,25 @@ services = local
         "$CLEAN_CONFIG" "[$prof]
 endpoint_url = http://localhost:8000
 "
+    for comment in ' # local' ' ; local' $'\t# local' '# local'; do
+        run_case "$prof: a comment after the header ('$comment') does not hide a key" 1 \
+            "profile '$prof' sets an endpoint" "$CLEAN_CONFIG
+$header$comment
+endpoint_url = http://localhost:8000
+" ""
+    done
+    run_case "$prof: CRLF line endings do not hide a key" 1 "profile '$prof' sets an endpoint" \
+        "$(printf '%s\n%s\nendpoint_url = http://localhost:8000\n' "$CLEAN_CONFIG" "$header" |
+            sed 's/$/\r/')" ""
+    run_case "$prof: CRLF line endings in the credentials file do not hide a key" 1 \
+        "$T/credentials:" "$CLEAN_CONFIG" \
+        "$(printf '[%s]\r\nendpoint_url = http://localhost:8000\r\n' "$prof")"
 done
+run_case "a commented-out endpoint_url passes" 0 "" "$CLEAN_CONFIG
+[default]
+# endpoint_url = http://localhost:8000
+  ; endpoint_url = http://localhost:8000
+" ""
 run_case "the profile in use comes from AWS_DEFAULT_PROFILE first" 1 "profile 'other'" \
     "$CLEAN_CONFIG" "" AWS_DEFAULT_PROFILE=other
 run_case "the profile in use comes from AWS_PROFILE next" 1 "profile 'other'" \
