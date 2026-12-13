@@ -8,8 +8,7 @@
 # devtools/run-web-golden runs every golden command through a wrapper that
 # web_write_shell_wrapper (devtools/lib-web.sh) writes. Before it starts
 # node, the wrapper mints the credentials again (web_refresh_credentials)
-# once creds.json is DDBSH_WEB_CRED_REFRESH_SECONDS old, so a run longer than
-# one credential session does not fail on expired credentials.
+# once creds.json is DDBSH_WEB_CRED_REFRESH_SECONDS old.
 #
 # A stub `aws` stands in for the AWS CLI: `sts get-session-token` fails (as it
 # does for session credentials) and `configure export-credentials` returns
@@ -132,13 +131,27 @@ out="$(DDBSH_WEB_CRED_REFRESH_SECONDS=3 "$T/wrapper")"
     fail "refresh 3 s: '$out', count $(count)"
 
 # Five wrappers start together on an old set: the lock and the second age
-# check make one of them mint, once.
+# check make one of them mint, once, and every one of them runs node with the
+# new set.
 age_creds 700
 before="$(count)"
-for i in 1 2 3 4 5; do "$T/wrapper" >"$T/par.$i" & done
-wait
+pids=()
+for i in 1 2 3 4 5; do
+    "$T/wrapper" >"$T/par.$i" 2>&1 &
+    pids+=("$!")
+done
+want="$(printf 'ASIAFAKE%04d ' $((before + 1)))"
+par_bad=""
+for i in 1 2 3 4 5; do
+    rc=0
+    wait "${pids[$((i - 1))]}" || rc=$?
+    [ "$rc" -eq 0 ] && [ "$(cat "$T/par.$i")" = "$want" ] ||
+        par_bad="$par_bad [$i: exit $rc, '$(cat "$T/par.$i")']"
+done
 [ "$(count)" = $((before + 2)) ] && pass "concurrent wrappers mint once" ||
     fail "concurrent: count $(count), wanted $((before + 2))"
+[ -z "$par_bad" ] && pass "every concurrent wrapper exits 0 and runs node with the new set" ||
+    fail "concurrent wrappers:$par_bad"
 
 for bad in 0 -5 abc 1.5 " 9"; do
     if out="$(DDBSH_WEB_CRED_REFRESH_SECONDS="$bad" "$T/wrapper" 2>&1)"; then
