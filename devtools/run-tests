@@ -6,11 +6,7 @@
 #
 # Runs the CTest golden suite against REAL DynamoDB (us-east-1 by default)
 # using the standard AWS resolution chain (~/.aws credentials/config,
-# AWS_PROFILE, AWS_REGION). It sets no endpoint override, and it refuses to
-# run when one is set (ddbsh_check_no_endpoint_override in devtools/lib-web.sh:
-# DDBSH_ENDPOINT_OVERRIDE, an AWS_ENDPOINT_URL* variable, AWS_PROFILE and
-# AWS_DEFAULT_PROFILE naming different profiles, or an endpoint_url or
-# services key in the profile in use or in cross-acct).
+# AWS_PROFILE, AWS_REGION).
 #
 # Every golden family runs against the shipping `ddbsh` binary, driven through
 # the external harness in tests/golden/ (families/ manifests, results/

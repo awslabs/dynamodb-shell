@@ -477,8 +477,7 @@ private:
         return std::to_string(bytes.size()) + ":" + bytes;
     }
 
-    // The canonical encoding of a value: a type tag, then length-prefixed
-    // segments. Distinct values encode differently, values of different types
+    // Distinct values encode differently, values of different types
     // never collide, numbers that DynamoDB treats as equal (1, 1.0, 1E0)
     // encode alike (number_key), and set elements are sorted, since DynamoDB
     // sets are unordered.

@@ -2220,8 +2220,7 @@ std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& e
     // Resolve the profile name: the explicit profile, else the profile the
     // SDK selects for credentials and client configuration
     // (Aws::Auth::GetConfigProfileName: AWS_DEFAULT_PROFILE, else AWS_PROFILE,
-    // else "default"), so the CA bundle and the credentials come from one
-    // profile.
+    // else "default").
     std::string profile;
     if (explicit_profile.has_value() && !explicit_profile->empty()) {
         profile = *explicit_profile;
