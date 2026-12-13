@@ -128,11 +128,13 @@ vendored files.
   profile. There is no DynamoDB Local and no endpoint override.
   `devtools/run-tests` refuses to run when `DDBSH_ENDPOINT_OVERRIDE` or an
   `AWS_ENDPOINT_URL*` variable is set, when `AWS_PROFILE` and
-  `AWS_DEFAULT_PROFILE` name different profiles, or when the profile in use
-  or `cross-acct` has an `endpoint_url` or `services` key in the AWS config
-  or credentials file. The
-  web golden gate refuses only `DDBSH_ENDPOINT_OVERRIDE`; the Python gate
-  refuses it too, and stops unless botocore resolves an endpoint beginning
+  `AWS_DEFAULT_PROFILE` name different profiles, when `DDBSH_CONFIG_FILE` is
+  set or `~/.ddbsh_config` exists, when `AWS_CONFIG_FILE` or
+  `AWS_SHARED_CREDENTIALS_FILE` names something other than a regular file,
+  or when the profile in use or `cross-acct` has an `endpoint_url` or
+  `services` key in the AWS config or credentials file. The
+  web golden gate refuses `DDBSH_ENDPOINT_OVERRIDE` and a ddbsh config file;
+  the Python gate refuses the same two, and stops unless botocore resolves an endpoint beginning
   with `https://dynamodb.<region>.amazonaws.com` for at least one of its two
   profiles.
 - **Runs cost money and are irreversible.** The suite creates and drops real

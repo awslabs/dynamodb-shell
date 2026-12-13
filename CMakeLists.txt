@@ -489,11 +489,11 @@ if(DDBSH_BUILD_TESTS)
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_credentials_refresh_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
 
-    # ddbsh_check_no_endpoint_override in devtools/lib-web.sh, which
-    # devtools/run-tests calls, refuses a run that could reach another
-    # endpoint: override variables, differing profile variables, and endpoint
-    # keys in the AWS config and credentials files. Offline: scratch config
-    # files only.
+    # What ddbsh_check_no_endpoint_override in devtools/lib-web.sh, which
+    # devtools/run-tests calls, refuses: override variables, differing profile
+    # variables, a ddbsh config file, an AWS file variable that names no
+    # regular file, and endpoint keys in the AWS config and credentials files.
+    # Offline: scratch config files only.
     add_test(NAME run_tests_endpoint_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests_endpoint_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")

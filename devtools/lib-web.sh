@@ -413,21 +413,23 @@ web_golden_lock() {
 
 # ddbsh_profile_endpoint_keys <file> <profile>
 # Print "<file>:<line>: <key>" for each endpoint_url or services key in the
-# profile's section of an AWS config or credentials file (`[<profile>]` or
-# `[profile <profile>]`), nested ones included (an indented endpoint_url under
-# `dynamodb =`). Each line is read as the AWS SDK for C++ reads it: a
-# trailing carriage return is dropped, a line that starts with # or ; is a
-# comment, and a comment that starts with a blank and then # or ; is cut off,
-# so a header such as `[default] # note` still opens the section. A line
-# whose first non-blank is [ and that holds a ] is a header; its name runs to
-# the first ]. Keys and
+# profile's sections of an AWS config or credentials file, nested ones
+# included (an indented endpoint_url under `dynamodb =`). A trailing carriage
+# return is dropped, a line that starts with # or ; is a comment, and a
+# comment that starts with a blank and then # or ; is cut off, so a header
+# such as `[default] # note` still opens the section. A line whose first
+# non-blank is [ and that holds a ] is a header; its name runs to the first ],
+# with every ", ' and \ deleted. The name opens a section of the profile when
+# it is the profile's name, or starts with "profile" and ends with a blank and
+# the profile's name (in a config file, `[profile "x"]` and `[profilefoo x]`
+# both name x to the AWS CLI). A key runs to the first = or :. Keys and
 # section names compare without case and with runs of blanks as one. A
 # missing file prints nothing.
 ddbsh_profile_endpoint_keys() {
     [ -f "$1" ] || return 0
     awk -v file="$1" -v p="$2" '
         function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return tolower(s) }
-        BEGIN { want = norm(p); insec = 0 }
+        BEGIN { want = norm(p); tail = " " want; insec = 0 }
         {
             line = $0
             sub(/\r$/, "", line)
@@ -436,11 +438,15 @@ ddbsh_profile_endpoint_keys() {
             if (line ~ /^[ \t]*\[/) {
                 s = line; sub(/^[ \t]*\[/, "", s)
                 e = index(s, "]")
-                if (e > 0) { s = norm(substr(s, 1, e - 1)); insec = (s == want || s == "profile " want) }
+                if (e > 0) {
+                    s = substr(s, 1, e - 1); gsub(/["\047\\]/, "", s); s = norm(s)
+                    insec = (s == want || (substr(s, 1, 7) == "profile" && length(s) > length(tail) &&
+                        substr(s, length(s) - length(tail) + 1) == tail))
+                }
                 next
             }
-            if (insec && index(line, "=") > 0) {
-                k = line; sub(/=.*/, "", k); k = norm(k)
+            if (insec && line ~ /[=:]/) {
+                k = line; sub(/[=:].*/, "", k); k = norm(k)
                 if (k == "endpoint_url" || k == "services") { printf "%s:%d: %s\n", file, NR, k }
             }
         }
@@ -448,17 +454,20 @@ ddbsh_profile_endpoint_keys() {
 }
 
 # ddbsh_check_no_endpoint_override
-# Return 1, naming the source, when the run could reach an endpoint other
-# than the real regional DynamoDB one: DDBSH_ENDPOINT_OVERRIDE or any
-# AWS_ENDPOINT_URL* variable set; AWS_PROFILE and AWS_DEFAULT_PROFILE both set
-# to different profiles (the AWS CLI that prints the target echo reads
-# AWS_PROFILE first, the AWS SDK for C++ that ddbsh uses reads
-# AWS_DEFAULT_PROFILE first); or an endpoint_url or services key in the
-# profile ddbsh uses or in cross-acct, in the AWS config file
-# (AWS_CONFIG_FILE, default ~/.aws/config) or the credentials file
-# (AWS_SHARED_CREDENTIALS_FILE, default ~/.aws/credentials). It refuses even
-# when AWS_IGNORE_CONFIGURED_ENDPOINT_URLS would make the SDK ignore such a
-# key.
+# Return 1, naming the source, when it finds any of these:
+# DDBSH_ENDPOINT_OVERRIDE or any AWS_ENDPOINT_URL* variable set; AWS_PROFILE
+# and AWS_DEFAULT_PROFILE both set to different profiles (the AWS CLI that
+# prints the target echo reads AWS_PROFILE first, the AWS SDK for C++ that
+# ddbsh uses reads AWS_DEFAULT_PROFILE first); DDBSH_CONFIG_FILE set or
+# ~/.ddbsh_config present (the CLI runs that file at startup, and it can
+# CONNECT to an endpoint); AWS_CONFIG_FILE or AWS_SHARED_CREDENTIALS_FILE set
+# to a path that is not a regular file (the AWS CLI expands ~ and $VAR in
+# them, this check does not); or an endpoint_url or services key
+# (ddbsh_profile_endpoint_keys) in the profile ddbsh uses or in cross-acct, in
+# the AWS config file (AWS_CONFIG_FILE, default ~/.aws/config) or the
+# credentials file (AWS_SHARED_CREDENTIALS_FILE, default ~/.aws/credentials).
+# It refuses even when AWS_IGNORE_CONFIGURED_ENDPOINT_URLS would make the SDK
+# ignore such a key.
 ddbsh_check_no_endpoint_override() {
     local v p f hits found=0
     while IFS= read -r v; do
@@ -473,6 +482,16 @@ ddbsh_check_no_endpoint_override() {
         echo "error: AWS_PROFILE ($AWS_PROFILE) and AWS_DEFAULT_PROFILE ($AWS_DEFAULT_PROFILE) differ; the AWS CLI and ddbsh would use different profiles." >&2
         found=1
     fi
+    if [ -n "${DDBSH_CONFIG_FILE:-}" ] || { [ -n "${HOME:-}" ] && [ -e "$HOME/.ddbsh_config" ]; }; then
+        echo "error: DDBSH_CONFIG_FILE is set or ~/.ddbsh_config exists; the golden suites assume no config file." >&2
+        found=1
+    fi
+    for v in AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE; do
+        if [ -n "${!v:-}" ] && [ ! -f "${!v}" ]; then
+            echo "error: $v (${!v}) is not a regular file; the check reads that file for an endpoint, so point it at the file or unset it." >&2
+            found=1
+        fi
+    done
     for p in "${AWS_DEFAULT_PROFILE:-${AWS_PROFILE:-default}}" cross-acct; do
         for f in "${AWS_CONFIG_FILE:-$HOME/.aws/config}" "${AWS_SHARED_CREDENTIALS_FILE:-$HOME/.aws/credentials}"; do
             hits="$(ddbsh_profile_endpoint_keys "$f" "$p")"
