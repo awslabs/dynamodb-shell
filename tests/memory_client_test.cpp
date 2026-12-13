@@ -606,6 +606,25 @@ TEST(MemoryClientKeys, KeyBytesThatLookLikeSeparatorsDoNotCollide) {
     EXPECT_EQ(got->item->attributes[1].second.s, "y");
 }
 
+// With seg() writing no length prefix, both keys would encode as pkSaskSbskSc.
+TEST(MemoryClientKeys, KeyBytesThatLookLikeEncodingsDoNotCollide) {
+    MemoryClient client;
+    create_raw(client, "ek", "pk", "sk");
+    put_raw(client, "ek", {{"pk", Value::string_value("askSb")}, {"sk", Value::string_value("c")}});
+    put_raw(client, "ek", {{"pk", Value::string_value("a")}, {"sk", Value::string_value("bskSc")}});
+    EXPECT_EQ(scan_count(client, "ek"), 2u);
+}
+
+// With seg() writing no length prefix, both sets would encode as SS2:abc.
+TEST(MemoryClientKeys, SetElementsDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "se", "id");
+    put_raw(client, "se",
+            {{"id", Value::string_value("a")}, {"n", Value::string_set({"ab", "c"})}});
+    EXPECT_EQ(scan_count(client, "se", "#a = :v", {{":v", Value::string_set({"a", "bc"})}}), 0u);
+    EXPECT_EQ(scan_count(client, "se", "#a = :v", {{":v", Value::string_set({"c", "ab"})}}), 1u);
+}
+
 TEST(MemoryClientKeys, KeyAttributeOrderDoesNotMatter) {
     MemoryClient client;
     create_raw(client, "ok", "pk", "sk");
