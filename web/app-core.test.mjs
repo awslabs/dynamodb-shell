@@ -1202,7 +1202,15 @@ console.log("credentials notice");
     check(/els\.notice\.showModal\(\)/.test(app), "the notice is a modal dialog");
     check(/function onNoticeCancel\(ev\) \{\s*ev\.preventDefault\(\);/.test(app), "Escape does not dismiss the notice");
     check(/els\.notice\.addEventListener\("cancel", onNoticeCancel\)/.test(app), "the cancel handler is wired");
-    check(/notice\.discard\(\)/.test(app.slice(app.indexOf("function onPageHide()"))), "pagehide drops held credentials");
+    const pageHideStart = app.indexOf("function onPageHide()");
+    const pageHideEnd = app.indexOf("bridge.onCredentialProblem(", pageHideStart);
+    check(pageHideStart !== -1 && pageHideEnd > pageHideStart, "onPageHide is found, before the credential-problem handler");
+    const pageHide = app.slice(pageHideStart, pageHideEnd);
+    check(/notice\.discard\(\)/.test(pageHide), "pagehide drops held credentials");
+    check(pageHide.includes("bridge.clearCredentials()"), "pagehide clears the bridge's credentials");
+    check(pageHide.includes('els.credInput.value = "";'), "pagehide empties the credentials field");
+    eq((app.match(/window\.addEventListener\("pagehide", onPageHide\)/g) || []).length, 1,
+        "onPageHide is wired to pagehide once");
     const wiring = app.slice(app.indexOf("const notice = createCredentialNotice"), app.indexOf("function onForgetCredentials"));
     check(!/localStorage|sessionStorage|indexedDB|cookie/.test(wiring), "the notice wiring touches no storage and no cookie");
 }

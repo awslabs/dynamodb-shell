@@ -154,8 +154,9 @@ private:
 /// CLI passes the result to ddbsh::cli::resolve_ca_bundle beneath the
 /// `--ca-bundle` flag and the `AWS_CA_BUNDLE` environment variable.
 ///
-/// The profile honored is `explicit_profile` when non-empty, else
-/// `AWS_PROFILE`, else `AWS_DEFAULT_PROFILE`, else `"default"`.
+/// The profile honored is `explicit_profile` when non-empty, else the one the
+/// SDK selects for credentials (Aws::Auth::GetConfigProfileName):
+/// `AWS_DEFAULT_PROFILE`, else `AWS_PROFILE`, else `"default"`.
 ///
 /// @param explicit_profile  an explicitly selected profile (e.g. an embedder's
 ///                          OpenOptions profile); nullopt/empty => env/default.

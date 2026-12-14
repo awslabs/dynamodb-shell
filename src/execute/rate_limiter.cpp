@@ -6,6 +6,7 @@
 #include "execute/rate_limiter.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <thread>
 #include <utility>
 
@@ -20,11 +21,18 @@ std::chrono::duration<double> steady_now() {
         std::chrono::steady_clock::now().time_since_epoch());
 }
 
+/// A rate that is not a positive finite number sets no limit: stored as 0,
+/// which disables the bucket. With a negative rate the bucket could never
+/// refill, and the limiter would loop on negative sleeps.
+double usable_rate(double rate) {
+    return std::isfinite(rate) && rate > 0.0 ? rate : 0.0;
+}
+
 }  // namespace
 
 RateLimiter::RateLimiter(double rcu, double wcu, Clock clock, Sleep sleep)
-    : rcu_(rcu),
-      wcu_(wcu),
+    : rcu_(usable_rate(rcu)),
+      wcu_(usable_rate(wcu)),
       clock_(clock ? std::move(clock) : Clock(&steady_now)),
       sleep_(sleep ? std::move(sleep) : Sleep([](std::chrono::duration<double> d) {
           std::this_thread::sleep_for(d);

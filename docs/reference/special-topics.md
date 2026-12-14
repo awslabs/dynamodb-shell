@@ -183,6 +183,8 @@ ratelimit := WITH RATELIMIT ( RR RCU, WW WCU ) |
              WITH RATELIMIT ( WW WCU )
 ```
 
+A rate of 0 or less sets no limit for that unit.
+
 Consider this example.
 
 ``` SQL

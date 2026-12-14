@@ -5,8 +5,9 @@
 // original dynamodb/ratelimit.hpp CRateLimit).
 //
 // PRIVATE engine header (not installed). Two independent token buckets (read,
-// write), rates measured in capacity units per second. Semantics follow the
-// original for non-negative rates:
+// write), rates measured in capacity units per second. A rate of 0 or less,
+// or one that is not finite, is stored as 0 and sets no limit for that bucket.
+// Semantics follow the original for non-negative rates:
 //   * tokens start at 0, last-refresh time = construction time;
 //   * consume_reads/consume_writes subtract the TOTAL CapacityUnits of a
 //     response (NOT the read/write split — matching CRateLimit::consume_*,
@@ -37,7 +38,8 @@
 namespace ddbsh::engine {
 
 /// A two-bucket token-bucket limiter. Construct from a WITH RATELIMIT clause's
-/// (rcu, wcu); a zero rate disables that bucket.
+/// (rcu, wcu); a rate of 0 or less, or one that is not finite, disables that
+/// bucket.
 class RateLimiter {
 public:
     /// Seconds (as a double) read from a monotonic source. Injectable so tests

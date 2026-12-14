@@ -55,8 +55,9 @@ namespace {
 
 // ---- A minimal ordered JSON tree reproducing cJSON's readable output -------
 // Only the value kinds the request bodies need: object (ordered members),
-// array, string, and bool. Numbers never appear as JSON numbers in a DynamoDB
-// request body (AttributeValue N is a string; ConsistentRead etc. are bools).
+// array, string, bool and number. AttributeValue N travels as a string; the
+// JSON numbers are the integer members (make_number_int) and the one double,
+// RestoreDateTime (make_number_double).
 
 struct Json {
     enum class Kind { Object, Array, String, Bool, Number };
@@ -1246,8 +1247,7 @@ WireRequest serialize(const RestoreFromBackupIn& in) {
 // ---- RestoreTableToPointInTime ---------------------------------------------
 // Jsonize order (restricted to what the adapter sets): SourceTableName,
 // TargetTableName, RestoreDateTime (a JSON double = the SDK's
-// DateTime::SecondsWithMSPrecision() formatted by cJSON). The AWS parser
-// discards fractional seconds, so the value is a whole number. This serializer
+// DateTime::SecondsWithMSPrecision() formatted by cJSON). This serializer
 // is TOTAL: it assumes the caller (the WireClient / explain_request arm)
 // already validated the timestamp via iso8601_to_epoch and returned the SDK's
 // invalid_argument Error on failure; an unparseable string

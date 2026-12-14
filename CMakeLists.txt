@@ -36,7 +36,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ddbsh
-        VERSION 0.12.10
+        VERSION 0.12.11
         DESCRIPTION "A DynamoDB interactive shell (reimplementation)"
         HOMEPAGE_URL "https://www.ddbsh.org/"
         LANGUAGES CXX)
@@ -479,6 +479,30 @@ if(DDBSH_BUILD_TESTS)
     add_test(NAME web_node_selection_check
              COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_node_selection_check.sh"
                      "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    # The credential refresh in web_write_shell_wrapper and
+    # web_refresh_credentials (devtools/lib-web.sh): the wrapper mints the
+    # credentials again once they pass an age.
+    # Offline: a stub aws stands in for the AWS CLI; needs node on PATH.
+    add_test(NAME web_credentials_refresh_check
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_credentials_refresh_check.sh"
+                     "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    # What ddbsh_check_no_endpoint_override in devtools/lib-web.sh, which
+    # devtools/run-tests calls, refuses: override variables, differing profile
+    # variables, a ddbsh config file, an AWS file variable that names no
+    # regular file, and endpoint keys in the AWS config and credentials files.
+    # Offline: scratch config files only.
+    add_test(NAME run_tests_endpoint_check
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests_endpoint_check.sh"
+                     "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    # The golden runner's -x option (tests/golden/golden-runner.sh.in), run
+    # in a scratch CTest project on a stub shell, and the family files' use
+    # of WILL_FAIL. Offline.
+    add_test(NAME golden_runner_check
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden_runner_check.sh"
+                     "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_COMMAND}" "${CMAKE_CTEST_COMMAND}")
 
     # OFFLINE embedding sample: built in-tree against the SDK-free engine
     # and run as a default-on, credential-less CTest. It drives the embedding

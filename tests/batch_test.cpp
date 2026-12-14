@@ -167,8 +167,10 @@ TEST(Batch, ErrorLocationStaysContinuousAcrossStatements) {
     auto batch = session.parse_batch("show version; show bogus;");
     ASSERT_EQ(batch.statements.size(), 1u);
     ASSERT_TRUE(batch.error.has_value());
-    // The error string carries a [line, col] prefix past the first statement.
-    EXPECT_NE(batch.error->message.find("["), std::string::npos);
+    // The column counts from the start of the batch: the ';' after "bogus"
+    // is column 26, not column 13 of the second statement.
+    EXPECT_TRUE(batch.error->message.starts_with("[1, 26] syntax error at ;\n"))
+        << batch.error->message;
 }
 
 // ---- a statement ends only at ';' or at end of input ------------------------

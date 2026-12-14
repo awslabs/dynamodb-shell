@@ -90,15 +90,21 @@ TEST(WireDatetime, RejectsDateOnly) {
     EXPECT_FALSE(iso8601_to_epoch("2023-11-14").has_value());
 }
 
-TEST(WireDatetime, RejectsNonUtcOffset) {
-    // Deliberate divergence: the SDK's ISO_8601DateParser ACCEPTS a
-    // trailing +/-HH:MM offset (WasParseSuccessful() is true; "+00:00" is even
-    // treated as UTC), but the wire codec accepts only the 'Z' form. Safe
-    // because T_TIMESTAMP can never lex an offset, so this is unreachable via
-    // the SQL grammar.
-    EXPECT_FALSE(iso8601_to_epoch("2023-11-14T22:13:20+01:00").has_value());
-    // The one clean UTC form the SDK accepts and the wire deliberately rejects.
-    EXPECT_FALSE(iso8601_to_epoch("2023-11-14T22:13:20+00:00").has_value());
+TEST(WireDatetime, AcceptsPlusZeroOffsetAsUtc) {
+    // The SDK's ISO_8601DateParser reads "+00:00" as UTC, like 'Z'.
+    EXPECT_EQ(iso8601_to_epoch("2023-11-14T22:13:20+00:00"), std::optional<double>(1700000000.0));
+    EXPECT_EQ(iso8601_to_epoch("2023-11-14T22:13:20.500+00:00"),
+              std::optional<double>(1700000000.5));
+}
+
+TEST(WireDatetime, RejectsOtherZoneDesignators) {
+    for (const char* iso :
+         {"2023-11-14T22:13:20+01:00", "2023-11-14T22:13:20-05:00", "2023-11-14T22:13:20-00:00",
+          "2023-11-14T22:13:20+0000", "2023-11-14T22:13:20+00", "2023-11-14T22:13:20+00:00Z",
+          "2023-11-14T22:13:20Z+00:00", "2023-11-14T22:13:20.500+01:00"}) {
+        SCOPED_TRACE(iso);
+        EXPECT_FALSE(iso8601_to_epoch(iso).has_value());
+    }
 }
 
 TEST(WireDatetime, RejectsLenientNoSeparators) {

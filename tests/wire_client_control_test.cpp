@@ -277,6 +277,36 @@ TEST(WireClientControl, RestoreToPitrValidTimestampSends) {
     EXPECT_EQ(transport.calls()[0].operation, "RestoreTableToPointInTime");
 }
 
+TEST(WireClientControl, RestoreToPitrUtcOffsetSends) {
+    CannedTransport transport;
+    transport.push_response(R"({})");
+    WireClient client(transport);
+
+    ddbsh::RestoreToPitrIn in;
+    in.source_table_name = "s";
+    in.target_table_name = "t";
+    in.restore_datetime = "2023-11-14T22:13:20+00:00";
+    auto out = client.restore_table_to_point_in_time(in);
+    ASSERT_TRUE(out.has_value());
+    ASSERT_EQ(transport.calls().size(), 1u);
+    EXPECT_NE(transport.calls()[0].body.find("1700000000"), std::string::npos);
+}
+
+TEST(WireClientControl, RestoreToPitrOtherOffsetRejectedBeforeSend) {
+    CannedTransport transport;
+    WireClient client(transport);
+
+    ddbsh::RestoreToPitrIn in;
+    in.source_table_name = "s";
+    in.target_table_name = "t";
+    in.restore_datetime = "2023-11-14T22:13:20+01:00";
+    auto out = client.restore_table_to_point_in_time(in);
+    ASSERT_FALSE(out.has_value());
+    EXPECT_EQ(out.error().code, Errc::invalid_argument);
+    EXPECT_EQ(out.error().message, "Invalid restore timestamp: 2023-11-14T22:13:20+01:00");
+    EXPECT_TRUE(transport.calls().empty());
+}
+
 // ---- table waiters ---------------------------------------------------------
 
 TEST(WireClientControl, WaitForActivePollsThenSucceeds) {

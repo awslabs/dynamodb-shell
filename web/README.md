@@ -212,7 +212,9 @@ script or style. `app-core.test.mjs` fails if the CSP drifts from
 | `devtools/check-web-hosting --anonymous <url>` | the same checks of the served files by the site's address, with no credentials; `--bucket-domain` adds the anonymous S3 refusals and `--wait` first waits for the site to serve the bundle (the site publish workflow runs it) |
 | `devtools/run-tests --web-golden` | the offline gates, then the whole golden suite through `ddbsh-node.mjs` against real DynamoDB |
 
-`run-web-smoke` and `run-tests --web-golden` mint short-term STS credentials;
+`run-web-smoke` and `run-tests --web-golden` use short-term credentials only
+(how they get them, and when the golden run gets them again:
+[`docs/TESTING.md`](../docs/TESTING.md));
 `check-web-hosting` uses the caller's AWS CLI credentials only to read the
 stack and the bucket's settings, and none with `--anonymous`. See
 [`docs/TESTING.md`](../docs/TESTING.md).

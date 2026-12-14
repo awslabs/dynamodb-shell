@@ -283,6 +283,7 @@ the exact error column:
 
 ```
 us-east-1> create table foo ( a number ) primary key ( a hash ) gsi ( g on (a, b) hash, (c) range) projecting all ))
+us-east-1> go
 [1, 68] syntax error at ,
 create table foo ( a number ) primary key ( a hash ) gsi ( g on (a, b) hash, (c) range) projecting all ))
                                                                   ^

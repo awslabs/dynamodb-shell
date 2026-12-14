@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // memory_client_test.cpp — offline unit tests for MemoryClient's
-// FilterExpression evaluation, opt-in bounded paging, transactions, and the
-// minimal control-plane state round-trip.
+// FilterExpression evaluation, opt-in bounded paging, transactions, the
+// minimal control-plane state round-trip, its key encoding, and how it
+// compares numbers and binaries.
 //
 // These exercise the new surfaces the way an embedder would — through a
 // ddbsh::Connection driven against a genuine ddbsh::testing::MemoryClient (no
@@ -14,7 +15,9 @@
 
 #include "ddbsh/connection.hpp"
 
+#include <optional>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -498,6 +501,338 @@ TEST(MemoryClientControlPlane, DeletionProtectionRoundTrips) {
     auto desc = client.describe_table(in);
     ASSERT_TRUE(desc.has_value());
     EXPECT_TRUE(desc->deletion_protection_enabled);
+}
+
+TEST(MemoryClientControlPlane, AttributeDefinitionsRoundTrip) {
+    MemoryClient client;
+    ddbsh::CreateTableIn ct;
+    ct.table_name = "t";
+    ct.key_schema.hash = {"pk"};
+    ct.key_schema.range = {"sk"};
+    ct.attribute_definitions = {{"pk", ddbsh::ScalarType::n}, {"sk", ddbsh::ScalarType::b}};
+    ASSERT_TRUE(client.create_table(ct).has_value());
+
+    auto desc = client.describe_table(ddbsh::DescribeTableIn{"t"});
+    ASSERT_TRUE(desc.has_value());
+    ASSERT_EQ(desc->attribute_definitions.size(), 2u);
+    EXPECT_EQ(desc->attribute_definitions[0].name, "pk");
+    EXPECT_EQ(desc->attribute_definitions[0].type, ddbsh::ScalarType::n);
+    EXPECT_EQ(desc->attribute_definitions[1].name, "sk");
+    EXPECT_EQ(desc->attribute_definitions[1].type, ddbsh::ScalarType::b);
+
+    // An UpdateTable that defines a new GSI key adds it; one already defined
+    // keeps its type.
+    ddbsh::UpdateTableIn up;
+    up.table_name = "t";
+    up.attribute_definitions = {{"g", ddbsh::ScalarType::s}, {"pk", ddbsh::ScalarType::s}};
+    ASSERT_TRUE(client.update_table(up).has_value());
+    desc = client.describe_table(ddbsh::DescribeTableIn{"t"});
+    ASSERT_TRUE(desc.has_value());
+    ASSERT_EQ(desc->attribute_definitions.size(), 3u);
+    EXPECT_EQ(desc->attribute_definitions[0].type, ddbsh::ScalarType::n);
+    EXPECT_EQ(desc->attribute_definitions[2].name, "g");
+    EXPECT_EQ(desc->attribute_definitions[2].type, ddbsh::ScalarType::s);
+}
+
+TEST(MemoryClientControlPlane, DeclaredKeyTypesReachThePlanner) {
+    // A string literal against a Number sort key is no key condition: with
+    // the declared type the planner does not split `sk <> "10"` into two
+    // key-condition legs, and the filter keeps both rows (a Number is never
+    // equal to a String).
+    MemoryClient client;
+    Connection db(SessionConfig{"us-east-1", ""}, client);
+    ASSERT_TRUE(
+        db.exec("create table kt ( pk number, sk number ) primary key ( pk hash, sk range );")
+            .has_value());
+    ASSERT_TRUE(db.exec("insert into kt ( pk, sk ) values ( 1, 10 ), ( 1, 2 );").has_value());
+    auto rows = db.query("select * from kt where pk = 1 and sk <> \"10\";");
+    ASSERT_TRUE(rows.has_value());
+    EXPECT_EQ(rows->size(), 2u);
+}
+
+// ---- Keys, numbers and binaries ---------------------------------------------
+
+using ddbsh::Value;
+
+// Create table `name` with the given hash and optional range key directly on
+// the client.
+void create_raw(MemoryClient& client, const std::string& name, const std::string& hash,
+                const std::string& range = "") {
+    ddbsh::CreateTableIn ct;
+    ct.table_name = name;
+    ct.key_schema.hash = {hash};
+    if (!range.empty()) {
+        ct.key_schema.range = {range};
+    }
+    ASSERT_TRUE(client.create_table(ct).has_value());
+}
+
+void put_raw(MemoryClient& client, const std::string& table, ddbsh::ValueMap item) {
+    ddbsh::PutItemIn put;
+    put.table_name = table;
+    put.item = std::move(item);
+    ASSERT_TRUE(client.put_item(put).has_value());
+}
+
+std::size_t scan_count(MemoryClient& client, const std::string& table,
+                       std::optional<std::string> filter = std::nullopt,
+                       ddbsh::ValueMap values = {}) {
+    ddbsh::ScanIn scan;
+    scan.table_name = table;
+    scan.filter_expression = std::move(filter);
+    scan.expression_attribute_names = {{"#a", "n"}};
+    scan.expression_attribute_values = std::move(values);
+    auto out = client.scan(scan);
+    EXPECT_TRUE(out.has_value());
+    return out.has_value() ? out->items.size() : 0;
+}
+
+TEST(MemoryClientKeys, KeyBytesThatLookLikeSeparatorsDoNotCollide) {
+    MemoryClient client;
+    create_raw(client, "ck", "pk", "sk");
+    const std::string sep = "\x1f";
+    put_raw(client, "ck",
+            {{"pk", Value::string_value("a")}, {"sk", Value::string_value("x" + sep + "sk=S:y")}});
+    put_raw(client, "ck",
+            {{"pk", Value::string_value("a" + sep + "sk=S:x")}, {"sk", Value::string_value("y")}});
+    EXPECT_EQ(scan_count(client, "ck"), 2u);
+
+    ddbsh::GetItemIn get;
+    get.table_name = "ck";
+    get.key = {{"pk", Value::string_value("a" + sep + "sk=S:x")}, {"sk", Value::string_value("y")}};
+    auto got = client.get_item(get);
+    ASSERT_TRUE(got.has_value());
+    ASSERT_TRUE(got->item.has_value());
+    EXPECT_EQ(got->item->attributes[1].second.s, "y");
+}
+
+// With seg() writing no length prefix, both keys would encode as pkSaskSbskSc.
+TEST(MemoryClientKeys, KeyBytesThatLookLikeEncodingsDoNotCollide) {
+    MemoryClient client;
+    create_raw(client, "ek", "pk", "sk");
+    put_raw(client, "ek", {{"pk", Value::string_value("askSb")}, {"sk", Value::string_value("c")}});
+    put_raw(client, "ek", {{"pk", Value::string_value("a")}, {"sk", Value::string_value("bskSc")}});
+    EXPECT_EQ(scan_count(client, "ek"), 2u);
+}
+
+// With seg() writing no length prefix, both sets would encode as SS2:abc.
+TEST(MemoryClientKeys, SetElementsDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "se", "id");
+    put_raw(client, "se",
+            {{"id", Value::string_value("a")}, {"n", Value::string_set({"ab", "c"})}});
+    EXPECT_EQ(scan_count(client, "se", "#a = :v", {{":v", Value::string_set({"a", "bc"})}}), 0u);
+    EXPECT_EQ(scan_count(client, "se", "#a = :v", {{":v", Value::string_set({"c", "ab"})}}), 1u);
+}
+
+Value list_of(Value element) {
+    Value v;
+    v.type = Value::Type::L;
+    v.list.push_back(std::move(element));
+    return v;
+}
+
+Value map_of(const std::string& name, Value member) {
+    Value v;
+    v.type = Value::Type::M;
+    v.map.emplace_back(name, std::move(member));
+    return v;
+}
+
+// With seg() writing no length prefix for a map name, both maps would encode
+// as M1:a9:L1:4:S1:x.
+TEST(MemoryClientKeys, MapNamesDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "mn", "id");
+    put_raw(
+        client, "mn",
+        {{"id", Value::string_value("a")}, {"n", map_of("a", list_of(Value::string_value("x")))}});
+    EXPECT_EQ(
+        scan_count(client, "mn", "#a = :v", {{":v", map_of("a9:L1:", Value::string_value("x"))}}),
+        0u);
+    EXPECT_EQ(scan_count(client, "mn", "#a = :v",
+                         {{":v", map_of("a", list_of(Value::string_value("x")))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a string, both lists would encode
+// as L1:7:SS1:1:a.
+TEST(MemoryClientKeys, StringsDoNotReadAsSets) {
+    MemoryClient client;
+    create_raw(client, "ls", "id");
+    put_raw(client, "ls",
+            {{"id", Value::string_value("a")}, {"n", list_of(Value::string_value("S1:1:a"))}});
+    EXPECT_EQ(scan_count(client, "ls", "#a = :v", {{":v", list_of(Value::string_set({"a"}))}}), 0u);
+    EXPECT_EQ(scan_count(client, "ls", "#a = :v", {{":v", list_of(Value::string_value("S1:1:a"))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a binary, both lists would encode
+// as L1:5:BOOL1.
+TEST(MemoryClientKeys, BinariesDoNotReadAsBooleans) {
+    MemoryClient client;
+    create_raw(client, "lb", "id");
+    put_raw(client, "lb",
+            {{"id", Value::string_value("a")}, {"n", list_of(Value::binary_value("OOL1"))}});
+    EXPECT_EQ(scan_count(client, "lb", "#a = :v", {{":v", list_of(Value::bool_value(true))}}), 0u);
+    EXPECT_EQ(scan_count(client, "lb", "#a = :v", {{":v", list_of(Value::binary_value("OOL1"))}}),
+              1u);
+}
+
+// With seg() writing no length prefix for a key name, both keys would encode
+// as pk10:S7:X4:S1:a. The get with the other name may fail or find no item.
+TEST(MemoryClientKeys, KeyNamesDoNotRunTogether) {
+    MemoryClient client;
+    create_raw(client, "kn", "pk");
+    put_raw(client, "kn", {{"pk", Value::string_value("X4:S1:a")}});
+    ddbsh::GetItemIn get;
+    get.table_name = "kn";
+    get.key = {{"pk10:S7:X", Value::string_value("a")}};
+    auto got = client.get_item(get);
+    EXPECT_TRUE(!got.has_value() || !got->item.has_value());
+    get.key = {{"pk", Value::string_value("X4:S1:a")}};
+    got = client.get_item(get);
+    ASSERT_TRUE(got.has_value());
+    EXPECT_TRUE(got->item.has_value());
+}
+
+TEST(MemoryClientKeys, KeyAttributeOrderDoesNotMatter) {
+    MemoryClient client;
+    create_raw(client, "ok", "pk", "sk");
+    put_raw(client, "ok", {{"pk", Value::string_value("p")}, {"sk", Value::string_value("s")}});
+    ddbsh::GetItemIn get;
+    get.table_name = "ok";
+    get.key = {{"sk", Value::string_value("s")}, {"pk", Value::string_value("p")}};
+    auto got = client.get_item(get);
+    ASSERT_TRUE(got.has_value());
+    EXPECT_TRUE(got->item.has_value());
+}
+
+TEST(MemoryClientNumbers, CompareExactlyBeyondDoublePrecision) {
+    MemoryClient client;
+    Connection db(SessionConfig{"us-east-1", ""}, client);
+    ASSERT_TRUE(db.exec("create table nk ( pk number ) primary key ( pk hash );").has_value());
+    ASSERT_TRUE(db.exec("insert into nk ( pk ) values ( 12345678901234567890 ), "
+                        "( 12345678901234567891 );")
+                    .has_value());
+    EXPECT_EQ(scan_count(client, "nk"), 2u);
+    auto rows = db.query("select * from nk where pk > 12345678901234567890;");
+    ASSERT_TRUE(rows.has_value());
+    EXPECT_EQ(rows->size(), 1u);
+}
+
+TEST(MemoryClientNumbers, SpellingsOfOneNumberAreOneKey) {
+    MemoryClient client;
+    create_raw(client, "nk", "pk");
+    put_raw(client, "nk", {{"pk", Value::number_value("1")}});
+    for (const char* spelling : {"1", "1.0", "1E0", "0.1e1", "+1", "01.000"}) {
+        SCOPED_TRACE(spelling);
+        ddbsh::GetItemIn get;
+        get.table_name = "nk";
+        get.key = {{"pk", Value::number_value(spelling)}};
+        auto got = client.get_item(get);
+        ASSERT_TRUE(got.has_value());
+        EXPECT_TRUE(got->item.has_value());
+    }
+    put_raw(client, "nk", {{"pk", Value::number_value("1.00")}});  // replaces, not adds
+    EXPECT_EQ(scan_count(client, "nk"), 1u);
+    ddbsh::GetItemIn get;
+    get.table_name = "nk";
+    get.key = {{"pk", Value::number_value("10")}};
+    auto got = client.get_item(get);
+    ASSERT_TRUE(got.has_value());
+    EXPECT_FALSE(got->item.has_value());
+}
+
+TEST(MemoryClientNumbers, FilterComparesByValue) {
+    MemoryClient client;
+    create_raw(client, "nf", "id");
+    const char* ns[] = {"-1.5", "0", "-0.0", "0.5", "100", "2"};
+    int id = 0;
+    for (const char* n : ns) {
+        put_raw(client, "nf",
+                {{"id", Value::number_value(std::to_string(id++))}, {"n", Value::number_value(n)}});
+    }
+    EXPECT_EQ(scan_count(client, "nf", "#a = :v", {{":v", Value::number_value("1E2")}}), 1u);
+    EXPECT_EQ(scan_count(client, "nf", "#a = :v", {{":v", Value::number_value("0")}}), 2u);
+    EXPECT_EQ(scan_count(client, "nf", "#a < :v", {{":v", Value::number_value("0")}}), 1u);
+    EXPECT_EQ(scan_count(client, "nf", "#a > :v", {{":v", Value::number_value("-2")}}), 6u);
+    EXPECT_EQ(scan_count(client, "nf", "#a > :v", {{":v", Value::number_value("1.99")}}), 2u);
+    EXPECT_EQ(scan_count(client, "nf", "#a < :v", {{":v", Value::number_value("-1.4")}}), 1u);
+    EXPECT_EQ(scan_count(client, "nf", "#a IN ( :v , :w )",
+                         {{":v", Value::number_value("2.0")}, {":w", Value::number_value("5E-1")}}),
+              2u);
+}
+
+TEST(MemoryClientNumbers, NumberSetsCompareByValue) {
+    MemoryClient client;
+    create_raw(client, "ns", "id");
+    put_raw(client, "ns",
+            {{"id", Value::string_value("a")}, {"n", Value::number_set({"1", "20"})}});
+    EXPECT_EQ(scan_count(client, "ns", "#a = :v", {{":v", Value::number_set({"2E1", "1.0"})}}), 1u);
+    EXPECT_EQ(
+        scan_count(client, "ns", "contains ( #a , :v )", {{":v", Value::number_value("1E1")}}), 0u);
+    EXPECT_EQ(
+        scan_count(client, "ns", "contains ( #a , :v )", {{":v", Value::number_value("2E1")}}), 1u);
+}
+
+TEST(MemoryClientBinary, SortKeyComparesBytes) {
+    MemoryClient client;
+    create_raw(client, "bk", "pk", "sk");
+    put_raw(client, "bk", {{"pk", Value::string_value("p")}, {"sk", Value::binary_value("/w==")}});
+    put_raw(client, "bk", {{"pk", Value::string_value("p")}, {"sk", Value::binary_value("AA==")}});
+    ddbsh::QueryIn q;
+    q.table_name = "bk";
+    q.key_condition_expression = "#p = :p AND #s > :s";
+    q.expression_attribute_names = {{"#p", "pk"}, {"#s", "sk"}};
+    q.expression_attribute_values = {{":p", Value::string_value("p")},
+                                     {":s", Value::binary_value("AA==")}};
+    auto out = client.query(q);
+    ASSERT_TRUE(out.has_value());
+    ASSERT_EQ(out->items.size(), 1u);
+    EXPECT_EQ(out->items[0].attributes[1].second.s, "/w==");  // 0xFF > 0x00
+}
+
+TEST(MemoryClientBinary, BeginsWithComparesBytes) {
+    MemoryClient client;
+    create_raw(client, "bb", "pk", "sk");
+    put_raw(client, "bb", {{"pk", Value::string_value("p")}, {"sk", Value::binary_value("AA==")}});
+    put_raw(client, "bb", {{"pk", Value::string_value("p")}, {"sk", Value::binary_value("AAE=")}});
+    put_raw(client, "bb", {{"pk", Value::string_value("p")}, {"sk", Value::binary_value("AQ==")}});
+    ddbsh::QueryIn q;
+    q.table_name = "bb";
+    q.key_condition_expression = "#p = :p AND begins_with(#s, :s)";
+    q.expression_attribute_names = {{"#p", "pk"}, {"#s", "sk"}};
+    q.expression_attribute_values = {{":p", Value::string_value("p")},
+                                     {":s", Value::binary_value("AA==")}};
+    auto out = client.query(q);
+    ASSERT_TRUE(out.has_value());
+    EXPECT_EQ(out->items.size(), 2u);  // 0x00 and 0x00 0x01, not 0x01
+
+    ddbsh::ScanIn scan;
+    scan.table_name = "bb";
+    scan.filter_expression = "begins_with ( #s , :s )";
+    scan.expression_attribute_names = {{"#s", "sk"}};
+    scan.expression_attribute_values = {{":s", Value::binary_value("AA==")}};
+    auto filtered = client.scan(scan);
+    ASSERT_TRUE(filtered.has_value());
+    EXPECT_EQ(filtered->items.size(), 2u);
+}
+
+TEST(MemoryClientBinary, TextThatDoesNotParseComparesAsText) {
+    // Not standard base64 (bad length, a bad character, padding in the
+    // middle), and not a number: each compares as its text.
+    MemoryClient client;
+    create_raw(client, "bt", "id");
+    put_raw(client, "bt", {{"id", Value::string_value("1")}, {"n", Value::binary_value("QQ")}});
+    put_raw(client, "bt", {{"id", Value::string_value("2")}, {"n", Value::binary_value("Q*==")}});
+    put_raw(client, "bt", {{"id", Value::string_value("3")}, {"n", Value::binary_value("Q=Q=")}});
+    put_raw(client, "bt", {{"id", Value::string_value("4")}, {"n", Value::number_value("1e")}});
+    EXPECT_EQ(scan_count(client, "bt", "#a = :v", {{":v", Value::binary_value("QQ")}}), 1u);
+    // "QQ" and "Q=Q=" sort after "Q+" byte by byte; "Q*==" before it.
+    EXPECT_EQ(scan_count(client, "bt", "#a > :v", {{":v", Value::binary_value("Q+")}}), 2u);
+    EXPECT_EQ(scan_count(client, "bt", "#a = :v", {{":v", Value::number_value("1e")}}), 1u);
+    EXPECT_EQ(scan_count(client, "bt", "#a = :v", {{":v", Value::number_value("1")}}), 0u);
 }
 
 }  // namespace

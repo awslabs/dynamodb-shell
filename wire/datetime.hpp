@@ -14,15 +14,13 @@
 //     needs: an ISO-8601 string -> epoch-seconds-with-ms double, matching
 //     Aws::Utils::DateTime(str, ISO_8601).SecondsWithMSPrecision(). It mirrors
 //     the SDK's STRICT Aws::Utils::DateTime ISO_8601DateParser
-//     (aws-cpp-sdk-core DateTimeCommon.cpp), which accepts only
-//     "YYYY-MM-DDTHH:MM:SS" followed by 'Z' (UTC) or ".<3..9 digits>Z" (UTC
-//     with milliseconds). It returns nullopt on a string the SDK itself rejects
-//     (its WasParseSuccessful() == false path: a bare date, lenient separators,
-//     a lowercase 't'), which the WireClient surfaces as the same
-//     invalid_argument Error the adapter returns. It ALSO returns nullopt for a
-//     trailing numeric offset (+/-HH:MM) form, which the SDK would ACCEPT — a
-//     deliberate divergence, safe because ddbsh's T_TIMESTAMP lexer
-//     ("YYYY-MM-DDThh:mm:ssZ" only) can never produce an offset.
+//     (aws-cpp-sdk-core DateTimeCommon.cpp) for "YYYY-MM-DDTHH:MM:SS",
+//     optionally ".<3..9 digits>" (the first three are milliseconds), then
+//     'Z' or "+00:00" (UTC). It returns nullopt on a bare date, lenient
+//     separators and a lowercase 't', which the WireClient surfaces as the
+//     same invalid_argument Error the adapter returns. It also returns
+//     nullopt for any other zone designator, because the SDK's result for it
+//     depends on the host time zone.
 //
 //   * epoch_to_iso8601 — the inverse the response parsers need: a DynamoDB
 //     response timestamp (epoch-seconds JSON number) -> the exact string
@@ -57,15 +55,12 @@ std::string epoch_to_iso8601(double epoch_seconds);
 
 /// Parse an ISO-8601 timestamp to epoch-seconds, matching
 /// Aws::Utils::DateTime(str, ISO_8601).SecondsWithMSPrecision(). Accepts the
-/// SDK's strict ISO_8601DateParser grammar: "YYYY-MM-DDTHH:MM:SS" followed by
-/// 'Z' (UTC), or ".<3..9 digits>Z" (UTC, the first three digits are
-/// milliseconds). Returns nullopt for anything else. A bare date, lenient
+/// SDK's strict ISO_8601DateParser grammar: "YYYY-MM-DDTHH:MM:SS", optionally
+/// ".<3..9 digits>" (the first three digits are milliseconds), then 'Z' or
+/// "+00:00" (UTC). Returns nullopt for anything else. A bare date, lenient
 /// separators, or a lowercase 't' are rejected because the SDK rejects them too
-/// (its WasParseSuccessful() == false path). A trailing +/-HH:MM offset
-/// is ALSO rejected, but as a deliberate divergence: the SDK would
-/// accept that form ("+00:00" even succeeds as UTC), yet ddbsh's T_TIMESTAMP
-/// lexer can only produce the 'Z' form, so the offset grammar is unreachable
-/// via SQL.
+/// (its WasParseSuccessful() == false path). Any other zone designator is
+/// rejected because the SDK's result for it depends on the host time zone.
 std::optional<double> iso8601_to_epoch(std::string_view iso);
 
 }  // namespace ddbsh::wire

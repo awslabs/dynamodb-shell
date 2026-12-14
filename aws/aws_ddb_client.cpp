@@ -18,7 +18,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
 #include <thread>
 #include <type_traits>
 
@@ -633,9 +632,10 @@ void AwsDDBClient::rebuild(const std::string& region, const std::string& endpoin
             "ddbsh", profile_.c_str());
         client_ = std::make_unique<Aws::DynamoDB::DynamoDBClient>(provider, cfg);
     } else {
-        // Default-chain credential resolution (honors AWS_PROFILE and a
-        // profile's role_arn/source_profile AssumeRole), re-run on every rebuild
-        // so a cross-region CONNECT re-resolves credentials as the original did.
+        // Default-chain credential resolution (the profile named by
+        // AWS_DEFAULT_PROFILE, else AWS_PROFILE, and its
+        // role_arn/source_profile AssumeRole), re-run on every rebuild so a
+        // cross-region CONNECT re-resolves credentials as the original did.
         client_ = std::make_unique<Aws::DynamoDB::DynamoDBClient>(cfg);
     }
 }
@@ -2217,17 +2217,15 @@ std::string AwsDDBClient::connection_descriptor() const {
 }
 
 std::optional<std::string> profile_ca_bundle(const std::optional<std::string>& explicit_profile) {
-    // Resolve the profile name: explicit profile, else AWS_PROFILE, else
-    // AWS_DEFAULT_PROFILE, else "default".
+    // Resolve the profile name: the explicit profile, else the profile the
+    // SDK selects for credentials and client configuration
+    // (Aws::Auth::GetConfigProfileName: AWS_DEFAULT_PROFILE, else AWS_PROFILE,
+    // else "default").
     std::string profile;
     if (explicit_profile.has_value() && !explicit_profile->empty()) {
         profile = *explicit_profile;
-    } else if (const char* p = std::getenv("AWS_PROFILE"); p != nullptr && p[0] != '\0') {
-        profile = p;
-    } else if (const char* d = std::getenv("AWS_DEFAULT_PROFILE"); d != nullptr && d[0] != '\0') {
-        profile = d;
     } else {
-        profile = "default";
+        profile = Aws::Auth::GetConfigProfileName().c_str();
     }
 
     // `ca_bundle` is a CONFIG-file setting (written under [profile <p>] in

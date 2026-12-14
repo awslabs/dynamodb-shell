@@ -20,9 +20,15 @@ two parts, and a failure in either fails the run:
 The golden suite creates and drops real tables, which costs money: run it in a
 dedicated test account. Credentials and the region come from the standard AWS
 chain (`~/.aws`, `AWS_PROFILE`, `AWS_REGION`; the default region is
-`us-east-1`), and the cross-account family uses the `cross-acct` profile. Before
-any test runs, the script echoes the target (endpoint, access key id and caller
-ARN). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
+`us-east-1`), and the cross-account family uses the `cross-acct` profile. The
+script refuses to run when it finds any of these: `DDBSH_ENDPOINT_OVERRIDE`
+or an `AWS_ENDPOINT_URL*` variable, `AWS_PROFILE` and `AWS_DEFAULT_PROFILE`
+naming different profiles, `DDBSH_CONFIG_FILE` set or `~/.ddbsh_config`
+present, `AWS_CONFIG_FILE` or `AWS_SHARED_CREDENTIALS_FILE` naming something
+other than a regular file, or an `endpoint_url` or `services` key in the
+profile in use or in `cross-acct` (in the AWS config or credentials file).
+Before any test runs, the script echoes the target (endpoint, access key id,
+and the caller ARN of the default and `cross-acct` profiles). With `DDBSH_REDACT_KEY_ID=1`, which CI sets, the echo shows the access key
 id only by its first and last four characters. The script's artifacts are
 `test-results/test-<suite>-<hash>.{log,txt}`, named by the commit.
 
@@ -105,12 +111,19 @@ the live parts talk to real DynamoDB.
   Artifact: `test-results/test-<label>-<hash>.log` (label default `s3host`, or
   `anonymous`).
 
-`run-web-golden` and `run-web-smoke` mint short-term credentials with
-`aws sts get-session-token` (for
-the `default` profile, plus `cross-acct` for the golden suite; lifetime
-`DDBSH_WEB_CRED_SECONDS`, default 7200) into a private temporary directory that
-is removed on exit, and echo the minted access key id and the caller ARN. A
-minting failure fails the run; nothing is skipped.
+`run-web-golden` and `run-web-smoke` get short-term credentials for the
+`default` profile, plus `cross-acct` for the golden suite, into a private
+temporary directory that is removed on exit. They try
+`aws sts get-session-token` (lifetime `DDBSH_WEB_CRED_SECONDS`, default 7200)
+and, for a profile that cannot call it, use
+`aws configure export-credentials`. The echo shows each access
+key id with how it was obtained and the caller ARN; `run-web-golden` also
+shows its expiry (or `(not reported)`). During `run-web-golden`, each command
+the golden runner sends to the browser edition first gets the credentials
+again once they are
+`DDBSH_WEB_CRED_REFRESH_SECONDS` old (default 600), and the log gets a line
+with the time and the new access key ids.
+A failure to get credentials fails the run; nothing is skipped.
 
 ## Python package gates
 
@@ -133,7 +146,9 @@ runs, against real DynamoDB:
 
 It needs a Python 3.9 or later with its C headers (`DDBSH_PYTHON`, default
 `python3`; on Amazon Linux install `python3.11-devel`), and network access to
-PyPI for the build requirements. Credentials come from the standard AWS chain,
+PyPI for the build requirements. `DDBSH_PYTHON` only creates the virtualenv:
+a virtualenv left by an earlier run is reused with its own interpreter, which
+the log names. Credentials come from the standard AWS chain,
 as for the native suite. Artifacts: `test-results/test-python-<hash>.{log,txt}`.
 
 In CI, `python.yml` runs the offline suite against every wheel it builds (25

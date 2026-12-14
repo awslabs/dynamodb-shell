@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # devtools/lib-web.sh — shared setup for the browser-edition devtools
-# (run-web-smoke, run-web-golden, serve-web, vendor-aws-sdk-js). Source it; do
-# not execute it.
+# (run-web-smoke, run-web-golden, serve-web, vendor-aws-sdk-js), plus the
+# golden-run lock and the endpoint-override check that devtools/run-tests
+# uses. Source it; do not execute it.
 #
 # Provides:
 #   web_select_node      make `node` on PATH a Node >= 20 (the floor of the
@@ -202,12 +203,15 @@ web_offline_gates() {
 # web_mint_credentials <dir> <profile>...
 # Mint short-term STS session credentials for each profile (aws sts
 # get-session-token, DDBSH_WEB_CRED_SECONDS, default 7200; for a profile that
-# cannot call it — a role_arn/source_profile or SSO profile — fall back to
-# `aws configure export-credentials --format process`, which must yield ASIA…
-# credentials) and write
+# cannot call it — session credentials, a role_arn/source_profile or SSO
+# profile — fall back to `aws configure export-credentials --format process`,
+# which must yield ASIA… credentials) and write
 # <dir>/creds.json = { "<profile>": {AccessKeyId, SecretAccessKey,
 # SessionToken, Expiration}, ... } — the DDBSH_WEB_CREDS_FILE format
-# web/ddbsh-node.mjs reads. <dir> must be private (0700); files are 0600.
+# web/ddbsh-node.mjs reads — and <dir>/creds-sources, one line per profile:
+# "<profile> get-session-token" or "<profile> exported from profile". Both files
+# are written to a temporary name and renamed into place, so a reader sees the
+# old set or the new one. <dir> must be private (0700); files are 0600.
 # Secrets never appear on a command line or in a log. A minting failure is an
 # infrastructure failure (nonzero return), never a skip.
 web_mint_credentials() {
@@ -218,17 +222,20 @@ web_mint_credentials() {
     (
         umask 077
         # The STS JSON holds secrets: remove it however this subshell exits.
-        trap 'rm -f "$dir"/sts-*.json "$dir"/sts-*.err' EXIT
+        trap 'rm -f "$dir"/sts-*.json "$dir"/sts-*.err "$dir"/creds.json.tmp "$dir"/creds-sources.tmp' EXIT
+        : >"$dir/creds-sources.tmp"
         for p in "$@"; do
-            if ! AWS_STS_REGIONAL_ENDPOINTS=regional aws sts get-session-token \
+            if AWS_STS_REGIONAL_ENDPOINTS=regional aws sts get-session-token \
                     --duration-seconds "$seconds" --profile "$p" --region us-east-1 \
                     --output json >"$dir/sts-$p.json" 2>"$dir/sts-$p.err"; then
-                if ! AWS_STS_REGIONAL_ENDPOINTS=regional aws configure export-credentials \
-                        --profile "$p" --format process >"$dir/sts-$p.json"; then
-                    cat "$dir/sts-$p.err" >&2
-                    echo "error: could not mint short-term credentials for profile '$p' (sts get-session-token and configure export-credentials both failed)." >&2
-                    exit 1
-                fi
+                echo "$p get-session-token" >>"$dir/creds-sources.tmp"
+            elif AWS_STS_REGIONAL_ENDPOINTS=regional aws configure export-credentials \
+                    --profile "$p" --format process >"$dir/sts-$p.json"; then
+                echo "$p exported from profile" >>"$dir/creds-sources.tmp"
+            else
+                cat "$dir/sts-$p.err" >&2
+                echo "error: could not mint short-term credentials for profile '$p' (sts get-session-token and configure export-credentials both failed)." >&2
+                exit 1
             fi
             rm -f "$dir/sts-$p.err"
         done
@@ -246,19 +253,123 @@ web_mint_credentials() {
                 out[p] = { AccessKeyId: c.AccessKeyId, SecretAccessKey: c.SecretAccessKey,
                            SessionToken: c.SessionToken, Expiration: c.Expiration };
             }
-            fs.writeFileSync(`${dir}/creds.json`, JSON.stringify(out), { mode: 0o600 });
-        ' "$dir" "$@"
+            fs.writeFileSync(`${dir}/creds.json.tmp`, JSON.stringify(out), { mode: 0o600 });
+        ' "$dir" "$@" || exit 1
+        mv -f "$dir/creds.json.tmp" "$dir/creds.json" || exit 1
+        mv -f "$dir/creds-sources.tmp" "$dir/creds-sources" || exit 1
     )
 }
 
 # web_creds_field <creds.json> <profile> <field>
-# Print one non-secret field (AccessKeyId or Expiration) for the target echo.
+# Print one non-secret field (AccessKeyId or Expiration) for the target echo,
+# or nothing when the minted set has no such field (`aws configure
+# export-credentials` reports no Expiration for keys from a credentials file).
 web_creds_field() {
     "$NODE_BIN" -e '
         const [f, p, k] = process.argv.slice(1);
         if (k !== "AccessKeyId" && k !== "Expiration") { process.exit(2); }
-        process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(f, "utf8"))[p][k]));
+        process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(f, "utf8"))[p][k] ?? ""));
     ' "$1" "$2" "$3"
+}
+
+# web_creds_expires <creds.json> <profile>
+# The Expiration for the target echo, or "(not reported)" when there is none.
+web_creds_expires() {
+    local e
+    e="$(web_creds_field "$1" "$2" Expiration)" || return 1
+    printf '%s' "${e:-(not reported)}"
+}
+
+# web_creds_source <dir> <profile>
+# How web_mint_credentials obtained the profile's set: "get-session-token" or
+# "exported from profile".
+web_creds_source() {
+    local p s
+    while read -r p s; do
+        if [ "$p" = "$2" ]; then
+            printf '%s' "$s"
+            return 0
+        fi
+    done <"$1/creds-sources"
+    return 1
+}
+
+# web_file_age <file>
+# Seconds since <file> was last modified. Returns 1 when it does not exist.
+web_file_age() {
+    local now mtime
+    now="$(date +%s)" || return 1
+    mtime="$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null)" || return 1
+    [ -n "$mtime" ] || return 1
+    printf '%s' "$((now - mtime))"
+}
+
+# web_check_refresh_seconds <value>
+# Return 1, saying why, unless <value> (DDBSH_WEB_CRED_REFRESH_SECONDS) is a
+# positive whole number of seconds.
+web_check_refresh_seconds() {
+    if ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+        echo "error: DDBSH_WEB_CRED_REFRESH_SECONDS must be a positive whole number of seconds, not '$1'." >&2
+        return 1
+    fi
+}
+
+# web_refresh_credentials <dir> <max-age-seconds> <profile>...
+# Mint <dir>/creds.json again (web_mint_credentials) when it is <max-age-seconds>
+# old or older, and append one line to <dir>/remint.log: the UTC time and the
+# new access key id of each profile, never a secret. The age is the file's,
+# not the set's Expiration, which `aws configure export-credentials` does not
+# always report. Concurrent callers serialize on <dir>/mint.lock with flock(1)
+# where it is available, and a caller that waited re-reads the age, so one
+# expiry mints once. Returns nonzero when the
+# age is not a positive whole number of seconds, when creds.json is missing,
+# or when minting fails; the old file is then left as it was.
+web_refresh_credentials() {
+    local dir="$1" max="$2"
+    shift 2
+    local age line p
+    web_check_refresh_seconds "$max" || return 1
+    if ! age="$(web_file_age "$dir/creds.json")"; then
+        echo "error: $dir/creds.json is missing; nothing to refresh." >&2
+        return 1
+    fi
+    [ "$age" -ge "$max" ] || return 0
+    (
+        if command -v flock >/dev/null 2>&1; then
+            flock 8 || exit 1
+        fi
+        age="$(web_file_age "$dir/creds.json")" || exit 1
+        [ "$age" -ge "$max" ] || exit 0
+        web_mint_credentials "$dir" "$@" || exit 1
+        line="$(date -u +%Y-%m-%dT%H:%M:%SZ) re-minted:"
+        for p in "$@"; do
+            line="$line $p=$(web_creds_field "$dir/creds.json" "$p" AccessKeyId)"
+        done
+        printf '%s\n' "$line" >>"$dir/remint.log"
+    ) 8>"$dir/mint.lock"
+}
+
+# web_write_shell_wrapper <path> <ddbsh-node.mjs> <cred-dir> <profile>...
+# Write the golden runner's shell (DDBSH_SHELL_BIN) for the browser edition: a
+# script that runs web_refresh_credentials on <cred-dir> (age limit
+# DDBSH_WEB_CRED_REFRESH_SECONDS at the time it runs, default 600) and then
+# execs NODE_BIN on <ddbsh-node.mjs>. When the refresh fails it prints why and
+# exits 1, and does not run with the old credentials. Needs NODE_BIN.
+web_write_shell_wrapper() {
+    local path="$1" script="$2" dir="$3"
+    shift 3
+    local lib
+    lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-web.sh"
+    {
+        printf '#!/usr/bin/env bash\n'
+        printf 'NODE_BIN=%q\n' "$NODE_BIN"
+        printf '. %q\n' "$lib"
+        printf 'web_refresh_credentials %q "${DDBSH_WEB_CRED_REFRESH_SECONDS:-600}"' "$dir"
+        printf ' %q' "$@"
+        printf ' || { echo "ddbsh-web: could not refresh the short-term credentials; not running with the old ones." >&2; exit 1; }\n'
+        printf 'exec "$NODE_BIN" %q "$@"\n' "$script"
+    } >"$path"
+    chmod 700 "$path"
 }
 
 # web_caller_arn <creds.json> <profile>
@@ -297,4 +408,98 @@ web_golden_lock() {
     else
         echo "warning: flock(1) not found; not guarding against a concurrent golden run." >&2
     fi
+}
+
+# ddbsh_profile_endpoint_keys <file> <profile>
+# Print "<file>:<line>: <key>" for each endpoint_url or services key in the
+# profile's sections of an AWS config or credentials file, nested ones
+# included (an indented endpoint_url under `dynamodb =`). A trailing carriage
+# return is dropped, a line that starts with # or ; is a comment, and a
+# comment that starts with a blank and then # or ; is cut off, so a header
+# such as `[default] # note` still opens the section. A line whose first
+# non-blank is [ and that holds a ] is a header; its name runs to the first ],
+# with every ", ' and \ deleted. The name opens a section of the profile when
+# it is the profile's name, or starts with "profile" and ends with a blank and
+# the profile's name (in a config file, `[profile "x"]` and `[profilefoo x]`
+# both name x to the AWS CLI). A key runs to the first = or :. Keys and
+# section names compare without case and with runs of blanks as one. A
+# missing file prints nothing.
+ddbsh_profile_endpoint_keys() {
+    [ -f "$1" ] || return 0
+    awk -v file="$1" -v p="$2" '
+        function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return tolower(s) }
+        BEGIN { want = norm(p); tail = " " want; insec = 0 }
+        {
+            line = $0
+            sub(/\r$/, "", line)
+            if (line ~ /^[#;]/) next
+            if (match(line, /[ \t][#;]/)) line = substr(line, 1, RSTART - 1)
+            if (line ~ /^[ \t]*\[/) {
+                s = line; sub(/^[ \t]*\[/, "", s)
+                e = index(s, "]")
+                if (e > 0) {
+                    s = substr(s, 1, e - 1); gsub(/["\047\\]/, "", s); s = norm(s)
+                    insec = (s == want || (substr(s, 1, 7) == "profile" && length(s) > length(tail) &&
+                        substr(s, length(s) - length(tail) + 1) == tail))
+                }
+                next
+            }
+            if (insec && line ~ /[=:]/) {
+                k = line; sub(/[=:].*/, "", k); k = norm(k)
+                if (k == "endpoint_url" || k == "services") { printf "%s:%d: %s\n", file, NR, k }
+            }
+        }
+    ' "$1"
+}
+
+# ddbsh_check_no_endpoint_override
+# Return 1, naming the source, when it finds any of these:
+# DDBSH_ENDPOINT_OVERRIDE or any AWS_ENDPOINT_URL* variable set; AWS_PROFILE
+# and AWS_DEFAULT_PROFILE both set to different profiles (the AWS CLI that
+# prints the target echo reads AWS_PROFILE first, the AWS SDK for C++ that
+# ddbsh uses reads AWS_DEFAULT_PROFILE first); DDBSH_CONFIG_FILE set or
+# ~/.ddbsh_config present (the CLI runs that file at startup, and it can
+# CONNECT to an endpoint); AWS_CONFIG_FILE or AWS_SHARED_CREDENTIALS_FILE set
+# to a path that is not a regular file (the AWS CLI expands ~ and $VAR in
+# them, this check does not); or an endpoint_url or services key
+# (ddbsh_profile_endpoint_keys) in the profile ddbsh uses or in cross-acct, in
+# the AWS config file (AWS_CONFIG_FILE, default ~/.aws/config) or the
+# credentials file (AWS_SHARED_CREDENTIALS_FILE, default ~/.aws/credentials).
+# It refuses even when AWS_IGNORE_CONFIGURED_ENDPOINT_URLS would make the SDK
+# ignore such a key.
+ddbsh_check_no_endpoint_override() {
+    local v p f hits found=0
+    while IFS= read -r v; do
+        [ -n "$v" ] || continue
+        if [ -n "${!v:-}" ]; then
+            echo "error: $v is set; the golden gate runs against the real regional DynamoDB endpoint only." >&2
+            found=1
+        fi
+    done < <({ echo DDBSH_ENDPOINT_OVERRIDE; compgen -e | grep '^AWS_ENDPOINT_URL' | sort; } || true)
+    if [ -n "${AWS_PROFILE:-}" ] && [ -n "${AWS_DEFAULT_PROFILE:-}" ] &&
+        [ "$AWS_PROFILE" != "$AWS_DEFAULT_PROFILE" ]; then
+        echo "error: AWS_PROFILE ($AWS_PROFILE) and AWS_DEFAULT_PROFILE ($AWS_DEFAULT_PROFILE) differ; the AWS CLI and ddbsh would use different profiles." >&2
+        found=1
+    fi
+    if [ -n "${DDBSH_CONFIG_FILE:-}" ] || { [ -n "${HOME:-}" ] && [ -e "$HOME/.ddbsh_config" ]; }; then
+        echo "error: DDBSH_CONFIG_FILE is set or ~/.ddbsh_config exists; the golden suites assume no config file." >&2
+        found=1
+    fi
+    for v in AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE; do
+        if [ -n "${!v:-}" ] && [ ! -f "${!v}" ]; then
+            echo "error: $v (${!v}) is not a regular file; the check reads that file for an endpoint, so point it at the file or unset it." >&2
+            found=1
+        fi
+    done
+    for p in "${AWS_DEFAULT_PROFILE:-${AWS_PROFILE:-default}}" cross-acct; do
+        for f in "${AWS_CONFIG_FILE:-$HOME/.aws/config}" "${AWS_SHARED_CREDENTIALS_FILE:-$HOME/.aws/credentials}"; do
+            hits="$(ddbsh_profile_endpoint_keys "$f" "$p")"
+            if [ -n "$hits" ]; then
+                printf '%s\n' "$hits" >&2
+                echo "error: profile '$p' sets an endpoint (endpoint_url or services); the golden gate runs against the real regional DynamoDB endpoint only." >&2
+                found=1
+            fi
+        done
+    done
+    return "$found"
 }
